@@ -5,7 +5,7 @@ namespace SpaceTrauma.Game;
 
 public partial class Lamp : Node3D
 {
-    private const float Length = 0.55f;
+    private const float Length = 0.3f;
 
     private readonly Node3D _pivot = new();
     private readonly StandardMaterial3D _bulb = Shapes.Glow("ffd6a0", 3f);
@@ -20,17 +20,20 @@ public partial class Lamp : Node3D
         _ship = ship;
         _room = room;
         Position = position;
-        var shade = Shapes.Steel("3f4a3c", 0.7f, 5f, 5f, anchored: false, rivets: false);
-        AddChild(Shapes.Cylinder(0.09f, 0.06f, new Vector3(0f, -0.03f, 0f), shade));
+        var shell = Shapes.Steel("5a6265", 0.3f, 5f, 5f, anchored: false, rivets: false);
+        AddChild(Shapes.Box(new Vector3(0.26f, 0.05f, 0.7f), new Vector3(0f, -0.02f, 0f), shell));
         AddChild(_pivot);
-        _pivot.AddChild(Shapes.Cylinder(0.012f, Length, new Vector3(0f, -Length * 0.5f, 0f), Shapes.Paint("101010")));
-        _pivot.AddChild(Shapes.Cone(0.06f, 0.24f, 0.16f, new Vector3(0f, -Length, 0f), shade, 12));
-        _pivot.AddChild(Shapes.Ball(0.075f, new Vector3(0f, -Length - 0.08f, 0f), _bulb, 8));
-        for (var i = 0; i < 3; i++)
+        foreach (var end in new[] { -0.3f, 0.3f })
         {
-            var hoop = Shapes.Ring(0.095f, 0.105f, new Vector3(0f, -Length - 0.1f, 0f), Shapes.Paint("1b1b1b", 0.7f, 0.5f));
-            hoop.RotationDegrees = new Vector3(90f, i * 60f, 0f);
-            _pivot.AddChild(hoop);
+            _pivot.AddChild(Shapes.Rod(new Vector3(0f, 0f, end * 0.6f), new Vector3(0f, -Length, end), 0.012f, Shapes.Paint("15181a", 0.6f, 0.4f), 5));
+        }
+        _pivot.AddChild(Shapes.Box(new Vector3(0.34f, 0.07f, 1.1f), new Vector3(0f, -Length, 0f), shell));
+        _pivot.AddChild(Shapes.Box(new Vector3(0.2f, 0.02f, 0.94f), new Vector3(0f, -Length - 0.04f, 0f), _bulb));
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var fin = Shapes.Box(new Vector3(0.12f, 0.02f, 1.1f), new Vector3(side * 0.2f, -Length - 0.03f, 0f), shell);
+            fin.RotationDegrees = new Vector3(0f, 0f, side * -35f);
+            _pivot.AddChild(fin);
         }
         _light.Position = new Vector3(0f, -Length - 0.22f, 0f);
         _light.OmniRange = 9.5f;
@@ -48,7 +51,7 @@ public partial class Lamp : Node3D
         _light.LightColor = color;
         _light.LightEnergy = energy;
         _bulb.Emission = color;
-        _bulb.EmissionEnergyMultiplier = energy * 2.2f;
+        _bulb.EmissionEnergyMultiplier = energy * 1.5f;
     }
 
     public void Kick(Vector3 change) => _swing -= change * 1.6f;
@@ -83,8 +86,8 @@ public partial class Beacon : Node3D
 
     public Beacon()
     {
-        AddChild(Shapes.Cylinder(0.12f, 0.08f, new Vector3(0f, 0.12f, 0f), Shapes.Paint("191b19", 0.6f, 0.6f)));
-        AddChild(Shapes.Ball(0.1f, Vector3.Zero, _dome));
+        AddChild(Shapes.Box(new Vector3(0.34f, 0.08f, 0.24f), new Vector3(0f, 0.12f, 0f), Shapes.Paint("191b19", 0.6f, 0.6f)));
+        AddChild(Shapes.Box(new Vector3(0.26f, 0.14f, 0.16f), new Vector3(0f, 0.02f, 0f), _dome));
         AddChild(_head);
         for (var i = 0; i < 2; i++)
         {

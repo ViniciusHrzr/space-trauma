@@ -38,7 +38,7 @@ public partial class Player : CharacterBody3D
     private float _landing;
     private float _fall;
     private float _tilt;
-    private bool _thirdPerson = true;
+    private bool _thirdPerson;
     private bool _anchored;
 
     public int Peer { get; private set; } = 1;
@@ -177,8 +177,8 @@ public partial class Player : CharacterBody3D
 
     public override void _Process(double delta)
     {
-        _figure.Visible = !Controlled || (_thirdPerson && _arm.GetHitLength() > 1f);
-        _hands.Visible = Controlled && !_thirdPerson && !Crew.Down;
+        _figure.Visible = !_camera.Current || (_thirdPerson && _arm.GetHitLength() > 1f);
+        _hands.Visible = Controlled && _camera.Current && !_thirdPerson && !Crew.Down;
         var local = GlobalBasis.Inverse() * Velocity;
         var motion = new Motion(local, Stance, Work != WorkKind.None, Holding, Crew.Down, _pitch);
         _figure.Animate(motion, (float)delta);

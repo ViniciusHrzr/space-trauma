@@ -2,8 +2,9 @@
 set -eu
 godot="${1:?informe o executável do Godot .NET}"
 output="${2:?informe a pasta de saída}"
-version="${3:?informe a versão, como 0.1.0}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
+version="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' "$root/project.godot")"
+test -n "$version"
 "$root/tools/pacote.sh" "$godot" "$output"
 stage="$(mktemp -d)"
 folder="$stage/SpaceTrauma"

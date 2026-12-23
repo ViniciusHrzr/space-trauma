@@ -7,26 +7,26 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 {
     private static readonly Dictionary<RoomId, (string Wall, string Trim, string Pipe)> Palette = new()
     {
-        [RoomId.Bridge] = ("33433f", "5a4a2c", "2f5550"),
-        [RoomId.Quarters] = ("4a4636", "5a3b26", "4e4a3a"),
-        [RoomId.Cargo] = ("3a4038", "6a4a1c", "6a3420"),
-        [RoomId.LifeSupport] = ("2f4a40", "4a5530", "2c6552"),
-        [RoomId.Reactor] = ("3f3d38", "6b3518", "7a3a1c"),
-        [RoomId.Engine] = ("40382f", "6b3a1c", "7a4420"),
-        [RoomId.Dock] = ("3c444a", "6a5a1c", "46525a")
+        [RoomId.Bridge] = ("6a7678", "2b3336", "38474b"),
+        [RoomId.Quarters] = ("7d776a", "3a3632", "4a463e"),
+        [RoomId.Cargo] = ("646a64", "2f3432", "7a4a22"),
+        [RoomId.LifeSupport] = ("687a72", "2a3632", "2f5a4c"),
+        [RoomId.Reactor] = ("6c6a66", "34312f", "7a3f1e"),
+        [RoomId.Engine] = ("625e5a", "322f2d", "6a4326"),
+        [RoomId.Dock] = ("666e74", "2c3136", "6a5a24")
     };
 
     private readonly Random _random = new((int)room.Id * 31 + 7);
 
-    public static ShaderMaterial Wall(RoomId id) => Shapes.Steel(Palette[id].Wall, 0.5f);
+    public static ShaderMaterial Wall(RoomId id) => Shapes.Steel(Palette[id].Wall, 0.3f, 1.4f, 1.05f, metal: 0.25f);
 
-    public static ShaderMaterial Floor(RoomId id) => Shapes.Steel(id == RoomId.Quarters ? "39352c" : "2a2e2d", 0.42f, 2f, 1.4f, tread: true);
+    public static ShaderMaterial Floor(RoomId id) => Shapes.Steel(id == RoomId.Quarters ? "3a3834" : "2c3134", 0.3f, 1f, 1f, tread: id != RoomId.Quarters);
 
-    public static ShaderMaterial Ceiling(RoomId id) => Shapes.Steel(Palette[id].Wall, 0.62f, 2.4f, 1.2f);
+    public static ShaderMaterial Ceiling(RoomId id) => Shapes.Steel(Palette[id].Trim, 0.35f, 1.2f, 1.2f);
 
-    private ShaderMaterial Trim => Shapes.Steel(Palette[room.Id].Trim, 0.72f, 6f, 6f, rivets: false);
+    private ShaderMaterial Trim => Shapes.Steel(Palette[room.Id].Trim, 0.35f, 6f, 6f, rivets: false);
 
-    private ShaderMaterial Pipe => Shapes.Steel(Palette[room.Id].Pipe, 0.6f, 9f, 9f, rivets: false);
+    private ShaderMaterial Pipe => Shapes.Steel(Palette[room.Id].Pipe, 0.35f, 9f, 9f, rivets: false);
 
     private float Low => room.Min.Y;
 
@@ -46,52 +46,113 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
         Shapes.Merge(ceiling);
     }
 
+    private bool Glass(float side, float z, float pad) => ShipLayout.Windows.Any(window =>
+        window.Room == room.Id && window.Face == (side < 0f ? Face.Left : Face.Right) && Mathf.Abs(window.Center.Z - z) < window.Size.X * 0.5f + pad);
+
+    private bool Skylight(float z, float pad) => ShipLayout.Windows.Any(window =>
+        window.Room == room.Id && window.Face == Face.Up && Mathf.Abs(window.Center.Z - z) < window.Size.Y * 0.5f + pad);
+
     private void Frames()
     {
+        var shell = Shapes.Steel(Palette[room.Id].Wall, 0.28f, 1.4f, 1.4f, metal: 0.25f, rivets: false);
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var x = side * room.Max.X;
+            var brow = Shapes.Box(new Vector3(0.72f, 0.06f, room.Size.Z), new Vector3(x - side * 0.24f, High - 0.24f, room.Center.Z), shell);
+            brow.RotationDegrees = new Vector3(0f, 0f, side * -45f);
+            ceiling.AddChild(brow);
+            var kick = Shapes.Box(new Vector3(0.3f, 0.05f, room.Size.Z), new Vector3(x - side * 0.1f, Low + 0.1f, room.Center.Z), Trim);
+            kick.RotationDegrees = new Vector3(0f, 0f, side * 45f);
+            floor.AddChild(kick);
+            floor.AddChild(Shapes.Box(new Vector3(0.05f, 0.09f, room.Size.Z), new Vector3(x - side * 0.03f, Low + 0.78f, room.Center.Z), Trim));
+            floor.AddChild(Shapes.Box(new Vector3(0.05f, 0.05f, room.Size.Z), new Vector3(x - side * 0.03f, High - 0.56f, room.Center.Z), Trim));
+        }
         for (var z = room.Min.Z + 0.5f; z < room.Max.Z - 0.2f; z += 2.05f)
         {
             foreach (var side in new[] { -1f, 1f })
             {
                 var x = side * room.Max.X;
-                floor.AddChild(Shapes.Box(new Vector3(0.2f, High - Low, 0.07f), new Vector3(x - side * 0.1f, room.Center.Y, z), Trim));
-                floor.AddChild(Shapes.Box(new Vector3(0.05f, High - Low, 0.24f), new Vector3(x - side * 0.2f, room.Center.Y, z), Trim));
-                floor.AddChild(Shapes.Box(new Vector3(0.3f, 0.16f, 0.34f), new Vector3(x - side * 0.15f, Low + 0.08f, z), Trim));
-                var brace = Shapes.Box(new Vector3(0.07f, 0.95f, 0.18f), new Vector3(x - side * 0.42f, High - 0.38f, z), Trim);
-                brace.RotationDegrees = new Vector3(0f, 0f, side * -48f);
+                var brace = Shapes.Box(new Vector3(0.86f, 0.12f, 0.36f), new Vector3(x - side * 0.27f, High - 0.27f, z), Trim);
+                brace.RotationDegrees = new Vector3(0f, 0f, side * -45f);
                 ceiling.AddChild(brace);
+                if (Glass(side, z, 0.24f))
+                {
+                    continue;
+                }
+                floor.AddChild(Shapes.Box(new Vector3(0.14f, High - Low - 0.4f, 0.36f), new Vector3(x - side * 0.07f, Low + (High - Low - 0.4f) * 0.5f, z), Trim));
+                floor.AddChild(Shapes.Box(new Vector3(0.18f, 1.2f, 0.2f), new Vector3(x - side * 0.09f, Low + 1.5f, z), shell));
+                floor.AddChild(Shapes.Box(new Vector3(0.02f, 0.34f, 0.03f), new Vector3(x - side * 0.185f, Low + 1.5f, z), Shapes.Glow(Accent, 1.1f)));
             }
-            ceiling.AddChild(Shapes.Box(new Vector3(room.Size.X, 0.16f, 0.07f), new Vector3(0f, High - 0.08f, z), Trim));
-            ceiling.AddChild(Shapes.Box(new Vector3(room.Size.X, 0.05f, 0.24f), new Vector3(0f, High - 0.17f, z), Trim));
+            if (!Skylight(z, 0.24f))
+            {
+                ceiling.AddChild(Shapes.Box(new Vector3(room.Size.X - 1f, 0.12f, 0.36f), new Vector3(0f, High - 0.06f, z), Trim));
+            }
         }
-        foreach (var side in new[] { -1f, 1f })
+        Panes(shell);
+    }
+
+    private string Accent => room.Id switch
+    {
+        RoomId.Bridge or RoomId.Dock => "58c8d8",
+        RoomId.LifeSupport => "62d8a0",
+        RoomId.Reactor or RoomId.Engine => "ff7a30",
+        _ => "ffb060"
+    };
+
+    private void Panes(Material shell)
+    {
+        foreach (var window in ShipLayout.Windows.Where(window => window.Room == room.Id))
         {
-            floor.AddChild(Shapes.Box(new Vector3(0.1f, 0.22f, room.Size.Z), new Vector3(side * (room.Max.X - 0.05f), Low + 0.11f, room.Center.Z), Trim));
+            var normal = ShipLayout.InwardNormal(window.Face).ToGodot();
+            var center = window.Center.ToGodot() + normal * 0.05f;
+            var (along, across) = window.Face switch
+            {
+                Face.Left or Face.Right => (Vector3.Back, Vector3.Up),
+                Face.Up or Face.Down => (Vector3.Right, Vector3.Back),
+                _ => (Vector3.Right, Vector3.Up)
+            };
+            var parent = window.Face == Face.Up ? ceiling : floor;
+            var (width, height) = (window.Size.X, window.Size.Y);
+            var depth = normal.Abs() * 0.2f;
+            foreach (var side in new[] { -1f, 1f })
+            {
+                parent.AddChild(Shapes.Box(along * (width + 0.3f) + across * 0.15f + depth, center + across * (side * (height * 0.5f + 0.03f)), Trim));
+                parent.AddChild(Shapes.Box(across * (height + 0.3f) + along * 0.15f + depth, center + along * (side * (width * 0.5f + 0.03f)), Trim));
+                foreach (var end in new[] { -1f, 1f })
+                {
+                    var corner = Shapes.Box(new Vector3(0.42f, 0.16f, 0.17f), center + along * (side * (width * 0.5f - 0.07f)) + across * (end * (height * 0.5f - 0.07f)), shell);
+                    corner.Basis = new Basis(along, across, along.Cross(across)) * new Basis(Vector3.Back, side * end * -Mathf.Pi * 0.25f);
+                    parent.AddChild(corner);
+                }
+            }
+            var bars = Mathf.RoundToInt(width / 2.1f);
+            for (var i = 1; i < bars; i++)
+            {
+                parent.AddChild(Shapes.Box(along * 0.06f + across * height + normal.Abs() * 0.12f, center - normal * 0.12f + along * (width * (i / (float)bars - 0.5f)), Trim));
+            }
         }
     }
 
     private void Pipes()
     {
-        var colors = new[] { Pipe, Shapes.Steel("5b5f58", 0.55f, 9f, 9f, rivets: false), Shapes.Steel("6d2417", 0.6f, 9f, 9f, rivets: false) };
+        var gray = Shapes.Steel("4c5458", 0.3f, 9f, 9f, rivets: false);
         foreach (var side in new[] { -1f, 1f })
         {
+            var x = side * (room.Max.X - 0.78f);
+            if (!ShipLayout.Windows.Any(window => window.Room == room.Id && window.Face == Face.Up))
+            {
+                ceiling.AddChild(Shapes.Box(new Vector3(0.3f, 0.14f, room.Size.Z), new Vector3(x, High - 0.07f, room.Center.Z), gray));
+                Run(new Vector3(x - side * 0.26f, High - 0.07f, room.Min.Z), new Vector3(x - side * 0.26f, High - 0.07f, room.Max.Z), 0.045f, Pipe, ceiling);
+            }
+            var at = float.Lerp(room.Min.Z + 1.2f, room.Max.Z - 1.2f, _random.NextSingle());
+            if (Blocked(side, at, 0.5f) || Glass(side, at, 0.4f))
+            {
+                continue;
+            }
+            var wall = side * (room.Max.X - 0.08f);
             for (var i = 0; i < 3; i++)
             {
-                var radius = 0.045f + 0.03f * _random.NextSingle() + (i == 0 ? 0.05f : 0f);
-                var x = side * (room.Max.X - 0.34f - i * 0.2f);
-                var y = High - 0.34f + i * 0.05f;
-                Run(new Vector3(x, y, room.Min.Z), new Vector3(x, y, room.Max.Z), radius, colors[i], ceiling);
-            }
-            var drops = 1 + _random.Next(2);
-            for (var i = 0; i < drops; i++)
-            {
-                var z = float.Lerp(room.Min.Z + 1.4f, room.Max.Z - 1.4f, (_random.NextSingle() + i) / drops);
-                if (Blocked(side, z, 0.5f))
-                {
-                    continue;
-                }
-                var x = side * (room.Max.X - 0.2f);
-                Run(new Vector3(x, Low, z), new Vector3(x, High - 0.3f, z), 0.06f, colors[_random.Next(3)], floor);
-                Valve(new Vector3(x - side * 0.13f, Low + 1.15f, z), side);
+                Run(new Vector3(wall, Low, at + i * 0.12f), new Vector3(wall, High - 0.45f, at + i * 0.12f), 0.035f, i == 1 ? Pipe : gray, floor);
             }
         }
     }
@@ -108,21 +169,10 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
         }
     }
 
-    private void Valve(Vector3 position, float side)
-    {
-        var red = Shapes.Steel("7d1d12", 0.45f, 9f, 9f, rivets: false);
-        var wheel = Shapes.Ring(0.09f, 0.12f, position, red);
-        wheel.RotationDegrees = new Vector3(0f, 0f, 90f);
-        floor.AddChild(wheel);
-        floor.AddChild(Shapes.Box(new Vector3(0.02f, 0.2f, 0.025f), position, red));
-        floor.AddChild(Shapes.Box(new Vector3(0.02f, 0.025f, 0.2f), position, red));
-        floor.AddChild(Shapes.Rod(position, position + new Vector3(side * 0.12f, 0f, 0f), 0.02f, red));
-    }
-
     private void Cables()
     {
         var black = Shapes.Paint("0d0d0c", 0.05f, 0.6f);
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 3; i++)
         {
             var x = float.Lerp(-2.4f, 2.4f, _random.NextSingle());
             var start = new Vector3(x, High - 0.16f, float.Lerp(room.Min.Z + 0.4f, room.Max.Z - 2.6f, _random.NextSingle()));
@@ -142,14 +192,15 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 
     private void Walkway()
     {
-        if (room.Id == RoomId.Quarters)
-        {
-            return;
-        }
-        var hazard = Shapes.Steel("ffffff", 0.5f, 9f, 9f, stripes: true, rivets: false, metal: 0.1f);
+        var marker = Shapes.Glow(Accent, 0.9f);
+        var rail = Shapes.Steel("454d50", 0.3f, 9f, 9f, rivets: false);
         foreach (var side in new[] { -0.95f, 0.95f })
         {
-            floor.AddChild(Shapes.Box(new Vector3(0.07f, 0.012f, room.Size.Z - 0.1f), new Vector3(side, Low + 0.006f, room.Center.Z), hazard));
+            floor.AddChild(Shapes.Box(new Vector3(0.1f, 0.014f, room.Size.Z - 0.1f), new Vector3(side, Low + 0.007f, room.Center.Z), rail));
+            for (var z = room.Min.Z + 0.6f; z < room.Max.Z - 0.3f; z += 1.1f)
+            {
+                floor.AddChild(Shapes.Box(new Vector3(0.035f, 0.012f, 0.26f), new Vector3(side, Low + 0.012f, z), marker));
+            }
         }
     }
 
@@ -174,14 +225,19 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
             }
             var inward = Mathf.Sign(room.Center.Z - center.Z);
             var z = (inward > 0 ? room.Min.Z : room.Max.Z) + inward * 0.08f;
+            var pale = Shapes.Steel("868c88", 0.3f, 2f, 2f, rivets: false, metal: 0.25f);
             foreach (var side in new[] { -1f, 1f })
             {
-                var x = side * (door.Size.X * 0.5f + 0.12f);
-                floor.AddChild(Shapes.Box(new Vector3(0.24f, door.Size.Y + 0.24f, 0.16f), new Vector3(x, Low + door.Size.Y * 0.5f + 0.12f, z), Trim));
-                floor.AddChild(Shapes.Box(new Vector3(0.09f, door.Size.Y, 0.18f), new Vector3(x - side * 0.06f, Low + door.Size.Y * 0.5f, z), hazard));
+                var x = side * (door.Size.X * 0.5f + 0.16f);
+                floor.AddChild(Shapes.Box(new Vector3(0.32f, door.Size.Y + 0.3f, 0.2f), new Vector3(x, Low + door.Size.Y * 0.5f + 0.15f, z), pale));
+                floor.AddChild(Shapes.Box(new Vector3(0.05f, door.Size.Y * 0.5f, 0.21f), new Vector3(x + side * 0.02f, Low + 1.2f, z), Trim));
+                floor.AddChild(Shapes.Box(new Vector3(0.09f, 0.4f, 0.215f), new Vector3(x - side * 0.1f, Low + 0.22f, z), hazard));
+                var haunch = Shapes.Box(new Vector3(0.62f, 0.2f, 0.2f), new Vector3(side * (door.Size.X * 0.5f - 0.02f), Low + door.Size.Y + 0.03f, z), pale);
+                haunch.RotationDegrees = new Vector3(0f, 0f, side * -45f);
+                floor.AddChild(haunch);
             }
-            floor.AddChild(Shapes.Box(new Vector3(door.Size.X + 0.48f, 0.28f, 0.2f), new Vector3(0f, Low + door.Size.Y + 0.14f, z), Trim));
-            floor.AddChild(Shapes.Box(new Vector3(0.5f, 0.09f, 0.04f), new Vector3(0f, Low + door.Size.Y + 0.14f, z + inward * 0.11f), Shapes.Glow("d08a2a", 1.3f)));
+            floor.AddChild(Shapes.Box(new Vector3(door.Size.X + 0.2f, 0.34f, 0.24f), new Vector3(0f, Low + door.Size.Y + 0.2f, z), pale));
+            floor.AddChild(Shapes.Box(new Vector3(0.7f, 0.05f, 0.04f), new Vector3(0f, Low + door.Size.Y + 0.2f, z + inward * 0.13f), Shapes.Glow(Accent, 1.4f)));
         }
         foreach (var inward in new[] { -1f, 1f })
         {
@@ -192,21 +248,20 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
             var z = (inward > 0f ? room.Min.Z : room.Max.Z) + inward * 0.12f;
             foreach (var side in new[] { -1f, 1f })
             {
-                for (var i = 0; i < 3; i++)
+                Run(new Vector3(side * 1.85f, Low, z), new Vector3(side * 1.85f, High - 0.3f, z), 0.06f, Pipe, floor);
+                var plate = new Vector3(side * 2.75f, Low + 1.5f, z);
+                floor.AddChild(Shapes.Box(new Vector3(1.2f, 1.2f, 0.12f), plate, Shapes.Steel("3a4245", 0.3f, 3f, 3f, rivets: false)));
+                floor.AddChild(Shapes.Box(new Vector3(1f, 0.52f, 0.02f), plate + new Vector3(0f, 0.25f, inward * 0.065f), Shapes.Paint("0a0c0d", 0.2f, 0.3f)));
+                var screen = Shapes.Screen(new Vector2(0.92f, 0.44f), plate + new Vector3(0f, 0.25f, inward * 0.08f), Accent, _random.Next(2), _random.NextSingle() * 9f, 0.8f);
+                screen.RotationDegrees = new Vector3(0f, inward > 0f ? 0f : 180f, 0f);
+                floor.AddChild(screen);
+                for (var i = 0; i < 6; i++)
                 {
-                    var x = side * (1.75f + i * 0.24f + _random.NextSingle() * 0.08f);
-                    Run(new Vector3(x, Low, z), new Vector3(x, High, z), 0.04f + _random.NextSingle() * 0.05f, i == 1 ? Pipe : Shapes.Steel("5b5f58", 0.55f, 9f, 9f, rivets: false), floor);
+                    floor.AddChild(Shapes.Box(new Vector3(0.1f, 0.06f, 0.03f), plate + new Vector3(-0.42f + i * 0.165f, -0.2f, inward * 0.07f), _random.Next(3) == 0 ? Shapes.Glow(Accent, 1.2f) : Trim));
                 }
-                var plate = new Vector3(side * 3.05f, Low + 1.5f, z);
-                floor.AddChild(Shapes.Box(new Vector3(0.9f, 1.3f, 0.12f), plate, Shapes.Steel(Palette[room.Id].Wall, 0.7f, 3f, 3f)));
-                floor.AddChild(Shapes.Box(new Vector3(0.7f, 0.35f, 0.02f), plate + new Vector3(0f, 0.35f, inward * 0.065f), Shapes.Paint("0a0b0a", 0.2f, 0.4f)));
-                for (var i = 0; i < 3; i++)
+                for (var i = 0; i < 4; i++)
                 {
-                    var at = plate + new Vector3(-0.22f + i * 0.22f, 0.35f, inward * 0.08f);
-                    floor.AddChild(Shapes.Box(new Vector3(0.14f, 0.14f, 0.01f), at, Shapes.Paint("b8ad8a", 0f, 0.8f)));
-                    var needle = Shapes.Box(new Vector3(0.01f, 0.08f, 0.012f), at, Shapes.Paint("7d1d12", 0f, 0.8f));
-                    needle.RotationDegrees = new Vector3(0f, 0f, _random.NextSingle() * 140f - 70f);
-                    floor.AddChild(needle);
+                    floor.AddChild(Shapes.Box(new Vector3(0.95f, 0.02f, 0.03f), plate + new Vector3(0f, -0.34f - i * 0.055f, inward * 0.065f), Trim));
                 }
             }
         }
@@ -214,11 +269,15 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 
     private void WallLights()
     {
-        var warm = room.Id is RoomId.Bridge or RoomId.LifeSupport or RoomId.Dock ? "a8e0d0" : "ffb765";
+        var warm = room.Id is RoomId.Bridge or RoomId.LifeSupport or RoomId.Dock ? "b4e4ee" : "ffd0a0";
         foreach (var (side, share) in new[] { (-1f, 0.24f), (1f, 0.76f) })
         {
             var z = float.Lerp(room.Min.Z, room.Max.Z, share);
-            var at = new Vector3(side * (room.Max.X - 0.1f), Low + 2.05f, z);
+            for (var tries = 0; tries < 8 && Glass(side, z, 0.35f); tries++)
+            {
+                z = float.Lerp(room.Min.Z + 0.4f, room.Max.Z - 0.4f, (share + (tries + 1) * 0.13f) % 1f);
+            }
+            var at = new Vector3(side * (room.Max.X - 0.04f), Low + 1.75f, z);
             floor.AddChild(new WallLight(ship, room.Id, at, side, warm));
         }
     }
@@ -228,8 +287,8 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
         var dark = Shapes.Paint("080908", 0.4f, 0.9f);
         foreach (var side in new[] { -1f, 1f })
         {
-            var z = float.Lerp(room.Min.Z + 1f, room.Max.Z - 1f, side < 0f ? 0.62f : 0.36f);
-            if (Blocked(side, z, 0.7f))
+            var z = float.Lerp(room.Min.Z + 1f, room.Max.Z - 1f, side < 0f ? 0.5f : 0.4f);
+            if (Blocked(side, z, 0.7f) || Glass(side, z, 0.6f))
             {
                 continue;
             }
@@ -252,26 +311,31 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
     private void Furnish()
     {
         var number = (int)room.Id + 1;
-        floor.AddChild(Shapes.Stencil($"{room.Name.ToUpperInvariant()}  0{number}", new Vector3(-room.Max.X + 0.012f, Low + 1.75f, room.Center.Z + 0.7f), new Vector3(0f, 90f, 0f), 72, "b8a878"));
-        floor.AddChild(Shapes.Stencil($"SETOR {number}", new Vector3(room.Max.X - 0.012f, Low + 1.75f, room.Center.Z - 1f), new Vector3(0f, -90f, 0f), 60, "8d8468"));
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var z = Enumerable.Range(1, 9).Select(step => float.Lerp(room.Min.Z, room.Max.Z, step * 0.1f)).Where(z => !Glass(side, z, 1.1f) && !Blocked(side, z, 0.4f)).DefaultIfEmpty(room.Center.Z).MinBy(z => Mathf.Abs(z - room.Center.Z));
+            var text = side < 0f ? room.Name.ToUpperInvariant() : $"SETOR 0{number}";
+            floor.AddChild(Shapes.Stencil(text, new Vector3(side * (room.Max.X - 0.012f), Low + 2.15f, z), new Vector3(0f, side * -90f, 0f), 58, "20272a"));
+        }
         switch (room.Id)
         {
             case RoomId.Bridge:
-                Bank(new Vector3(-3.62f, Low, -12f), 90f, 2.6f, "4fe0b0");
-                Bank(new Vector3(3.62f, Low, -10.4f), -90f, 1.6f, "e0a24f");
-                Seat(new Vector3(1.5f, Low, -10.7f));
+                Bank(new Vector3(-3.62f, Low, -8.9f + 1.6f), 90f, 1.6f, "58c8d8");
+                Bank(new Vector3(3.62f, Low, -8.9f), -90f, 1.8f, "e0a24f");
+                Seat(new Vector3(1.7f, Low, -10.9f));
+                Seat(new Vector3(-1.7f, Low, -10.9f));
                 Locker(new Vector3(-3.74f, Low, -5.2f), 90f);
                 break;
             case RoomId.Quarters:
                 Bunks();
-                Table(new Vector3(-2.5f, Low, 3.1f));
+                Table(new Vector3(-2.7f, Low, 3.2f));
                 Locker(new Vector3(-3.74f, Low, -2.9f), 90f);
                 Locker(new Vector3(-3.74f, Low, -2.2f), 90f);
                 Locker(new Vector3(-3.74f, Low, -1.5f), 90f);
                 floor.AddChild(Shapes.Stencil("ELA OUVE", new Vector3(-0.012f + room.Max.X, Low + 1.05f, 5.1f), new Vector3(0f, -90f, 7f), 54, "6b1510"));
                 break;
             case RoomId.Cargo:
-                Shelf(new Vector3(-3.65f, Low, -12.6f), 90f);
+                Shelf(new Vector3(-3.65f, Low, -12.9f), 90f);
                 Barrels(new Vector3(3.4f, Low, -9.2f));
                 break;
             case RoomId.LifeSupport:
@@ -287,8 +351,8 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
                 Shelf(new Vector3(3.65f, Low, 11f), -90f);
                 break;
             default:
-                Container(new Vector3(2.9f, Low, -20.2f), "6b3a1c");
-                Container(new Vector3(2.9f, Low, -23.6f), "2f4a50");
+                Container(new Vector3(2.9f, Low, -20.2f), "8a5428");
+                Container(new Vector3(2.9f, Low, -23.6f), "4a6a74");
                 Barrels(new Vector3(-3.4f, Low, -25.6f));
                 break;
         }
@@ -337,7 +401,7 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
     private void Seat(Vector3 position)
     {
         var body = Block(position, 0f, new Vector3(0.6f, 0.55f, 0.55f), new Vector3(0f, 0.28f, 0f));
-        var leather = Shapes.Paint("2d1a12", 0f, 0.65f);
+        var leather = Shapes.Paint("23282b", 0f, 0.7f);
         body.AddChild(Shapes.Cylinder(0.08f, 0.45f, new Vector3(0f, 0.22f, 0f), Shapes.Paint("3a3d3c", 0.8f, 0.4f)));
         body.AddChild(Shapes.Box(new Vector3(0.58f, 0.12f, 0.55f), new Vector3(0f, 0.5f, 0f), leather));
         var back = Shapes.Box(new Vector3(0.56f, 0.8f, 0.12f), new Vector3(0f, 0.95f, 0.28f), leather);
@@ -348,8 +412,8 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
     private void Locker(Vector3 position, float turn)
     {
         var body = Block(position, turn, new Vector3(0.64f, 1.95f, 0.46f), new Vector3(0f, 0.97f, 0f));
-        body.AddChild(Shapes.Box(new Vector3(0.64f, 1.95f, 0.46f), new Vector3(0f, 0.97f, 0f), Shapes.Steel("44503f", 0.55f, 3f, 3f, rivets: false)));
-        body.AddChild(Shapes.Box(new Vector3(0.54f, 1.8f, 0.03f), new Vector3(0f, 0.97f, 0.235f), Shapes.Steel("56624c", 0.6f, 4f, 4f, rivets: false)));
+        body.AddChild(Shapes.Box(new Vector3(0.64f, 1.95f, 0.46f), new Vector3(0f, 0.97f, 0f), Shapes.Steel("6c7472", 0.3f, 3f, 3f, rivets: false, metal: 0.25f)));
+        body.AddChild(Shapes.Box(new Vector3(0.54f, 1.8f, 0.03f), new Vector3(0f, 0.97f, 0.235f), Shapes.Steel("858c88", 0.3f, 4f, 4f, rivets: false, metal: 0.25f)));
         for (var i = 0; i < 4; i++)
         {
             body.AddChild(Shapes.Box(new Vector3(0.3f, 0.015f, 0.02f), new Vector3(0f, 1.6f + i * 0.05f, 0.255f), Shapes.Paint("0a0a0a")));
@@ -359,23 +423,26 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 
     private void Bunks()
     {
-        var cloth = Shapes.Paint("3f3c2c", 0f, 1f);
-        var pillow = Shapes.Paint("8b8570", 0f, 1f);
+        var cloth = Shapes.Paint("4c5558", 0f, 1f);
+        var pillow = Shapes.Paint("b4b3a8", 0f, 1f);
+        var pale = Shapes.Steel("949890", 0.28f, 2f, 2f, rivets: false, metal: 0.2f);
         foreach (var z in new[] { 1f, 3.4f })
         {
             foreach (var height in new[] { 0.4f, 1.6f })
             {
                 var body = Block(new Vector3(3.35f, Low + height, z), 0f, new Vector3(1f, 0.22f, 2f), Vector3.Zero);
-                body.AddChild(Shapes.Box(new Vector3(1f, 0.08f, 2f), new Vector3(0f, -0.07f, 0f), Trim));
-                body.AddChild(Shapes.Box(new Vector3(0.9f, 0.16f, 1.9f), new Vector3(0f, 0.05f, 0f), cloth));
-                body.AddChild(Shapes.Box(new Vector3(0.6f, 0.12f, 0.35f), new Vector3(0f, 0.18f, -0.72f), pillow));
-                var blanket = Shapes.Box(new Vector3(0.95f, 0.05f, 0.9f), new Vector3(-0.02f, 0.15f, 0.4f), Shapes.Paint("4a2018", 0f, 1f));
-                blanket.RotationDegrees = new Vector3(0f, _random.NextSingle() * 10f - 5f, 2f);
-                body.AddChild(blanket);
-            }
-            foreach (var end in new[] { -0.98f, 0.98f })
-            {
-                floor.AddChild(Shapes.Box(new Vector3(0.06f, 2f, 0.06f), new Vector3(2.87f, Low + 1f, z + end), Trim));
+                body.AddChild(Shapes.Box(new Vector3(1.1f, 0.12f, 2.1f), new Vector3(0f, -0.07f, 0f), pale));
+                body.AddChild(Shapes.Box(new Vector3(0.9f, 0.14f, 1.86f), new Vector3(0f, 0.05f, 0f), cloth));
+                body.AddChild(Shapes.Box(new Vector3(0.6f, 0.11f, 0.35f), new Vector3(0f, 0.16f, -0.72f), pillow));
+                body.AddChild(Shapes.Box(new Vector3(0.93f, 0.05f, 0.9f), new Vector3(-0.02f, 0.13f, 0.4f), Shapes.Paint("8a4a22", 0f, 1f)));
+                body.AddChild(Shapes.Box(new Vector3(0.03f, 0.03f, 1.7f), new Vector3(-0.55f, -0.02f, 0f), Shapes.Glow(Accent, 0.8f)));
+                foreach (var end in new[] { -1f, 1f })
+                {
+                    body.AddChild(Shapes.Box(new Vector3(1.05f, 1.02f, 0.09f), new Vector3(0.02f, 0.45f, end * 1.04f), pale));
+                    var fin = Shapes.Box(new Vector3(0.09f, 0.42f, 0.1f), new Vector3(-0.42f, 0.88f, end * 0.94f), pale);
+                    fin.RotationDegrees = new Vector3(end * -45f, 0f, 0f);
+                    body.AddChild(fin);
+                }
             }
         }
     }
@@ -416,16 +483,16 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 
     private void Barrels(Vector3 position)
     {
-        foreach (var (x, z, color) in new[] { (0f, 0f, "6d2417"), (-0.05f, 0.7f, "3d4c34"), (-0.62f * Mathf.Sign(position.X), 0.3f, "6a5a1c") })
+        foreach (var (x, z, color) in new[] { (0f, 0f, "8a5428"), (-0.05f, 0.7f, "7c8480"), (-0.62f * Mathf.Sign(position.X), 0.3f, "4a6a74") })
         {
             var place = position + new Vector3(x, 0f, z);
             var body = Block(place, 0f, new Vector3(0.56f, 0.9f, 0.56f), new Vector3(0f, 0.45f, 0f));
-            var coat = Shapes.Steel(color, 0.62f, 4f, 4f, rivets: false);
-            body.AddChild(Shapes.Cylinder(0.28f, 0.88f, new Vector3(0f, 0.44f, 0f), coat, 14));
-            foreach (var height in new[] { 0.04f, 0.3f, 0.6f, 0.86f })
-            {
-                body.AddChild(Shapes.Cylinder(0.297f, 0.035f, new Vector3(0f, height, 0f), coat, 14));
-            }
+            var coat = Shapes.Steel(color, 0.3f, 4f, 4f, rivets: false, metal: 0.25f);
+            body.AddChild(Shapes.Cylinder(0.25f, 0.7f, new Vector3(0f, 0.44f, 0f), coat, 8));
+            body.AddChild(Shapes.Cone(0.16f, 0.27f, 0.1f, new Vector3(0f, 0.85f, 0f), Trim, 8));
+            body.AddChild(Shapes.Cylinder(0.28f, 0.1f, new Vector3(0f, 0.05f, 0f), Trim, 8));
+            body.AddChild(Shapes.Cylinder(0.275f, 0.07f, new Vector3(0f, 0.6f, 0f), Trim, 8));
+            body.AddChild(Shapes.Cylinder(0.253f, 0.035f, new Vector3(0f, 0.5f, 0f), Shapes.Glow(Accent, 0.7f), 8));
         }
     }
 
@@ -472,12 +539,8 @@ public partial class WallLight : Node3D
         _color = new Color(color);
         _bulb = Shapes.Glow(color, 2f);
         Position = position;
-        AddChild(Shapes.Box(new Vector3(0.08f, 0.34f, 0.2f), Vector3.Zero, Shapes.Paint("191b19", 0.6f, 0.6f)));
-        AddChild(Shapes.Pill(0.055f, 0.26f, new Vector3(-side * 0.08f, 0f, 0f), _bulb));
-        for (var i = -1; i <= 1; i++)
-        {
-            AddChild(Shapes.Box(new Vector3(0.15f, 0.012f, 0.16f), new Vector3(-side * 0.08f, i * 0.09f, 0f), Shapes.Paint("191b19", 0.6f, 0.6f)));
-        }
+        AddChild(Shapes.Box(new Vector3(0.08f, 0.95f, 0.22f), Vector3.Zero, Shapes.Steel("3a4245", 0.3f, 3f, 3f, rivets: false)));
+        AddChild(Shapes.Box(new Vector3(0.03f, 0.78f, 0.07f), new Vector3(-side * 0.04f, 0f, 0f), _bulb));
         _light.Position = new Vector3(-side * 0.3f, 0f, 0f);
         _light.OmniRange = 3.6f;
         _light.OmniAttenuation = 1.4f;
@@ -506,7 +569,7 @@ public partial class WallLight : Node3D
         _light.LightColor = color;
         _light.LightEnergy = energy;
         _bulb.Emission = color;
-        _bulb.EmissionEnergyMultiplier = energy * 3.4f;
+        _bulb.EmissionEnergyMultiplier = energy * 2.2f;
     }
 }
 
@@ -563,8 +626,8 @@ public partial class JunctionBox : Node3D
     {
         _ship = ship;
         Position = position;
-        AddChild(Shapes.Box(new Vector3(0.16f, 0.6f, 0.44f), Vector3.Zero, Shapes.Steel("6a5a1c", 0.55f, 3f, 3f, rivets: false)));
-        AddChild(Shapes.Box(new Vector3(0.02f, 0.5f, 0.36f), new Vector3(-0.09f, 0f, 0f), Shapes.Steel("7b6a24", 0.6f, 4f, 4f, rivets: false)));
+        AddChild(Shapes.Box(new Vector3(0.16f, 0.6f, 0.44f), Vector3.Zero, Shapes.Steel("555e62", 0.3f, 3f, 3f, rivets: false)));
+        AddChild(Shapes.Box(new Vector3(0.02f, 0.5f, 0.36f), new Vector3(-0.09f, 0f, 0f), Shapes.Steel("a8602a", 0.35f, 4f, 4f, rivets: false, metal: 0.2f)));
         AddChild(Shapes.Box(new Vector3(0.03f, 0.03f, 0.03f), new Vector3(-0.1f, 0.18f, 0.1f), _light));
         AddChild(Shapes.Stencil("ALTA TENSÃO", new Vector3(-0.102f, -0.05f, 0f), new Vector3(0f, -90f, 0f), 18, "160d04"));
         foreach (var z in new[] { -0.12f, 0f, 0.12f })

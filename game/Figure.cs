@@ -30,77 +30,104 @@ public partial class Figure : Node3D
 
     public Figure()
     {
-        var suit = Shapes.Steel("7a4a22", 0.34f, 9f, 9f, anchored: false, metal: 0f, rivets: false);
-        var dark = Shapes.Paint("1d1c19", 0.1f, 0.85f);
-        var brass = Shapes.Steel("8a6a34", 0.45f, 9f, 9f, anchored: false, metal: 0.85f, rivets: false);
-        var steel = Shapes.Steel("4c524e", 0.5f, 9f, 9f, anchored: false, metal: 0.7f, rivets: false);
+        var cloth = Shapes.Paint("8f9290", 0f, 0.95f);
+        var shell = Shapes.Paint("bdbeb6", 0.05f, 0.5f);
+        var dark = Shapes.Paint("23282b", 0.1f, 0.8f);
+        var steel = Shapes.Paint("5a6367", 0.6f, 0.45f);
+        var orange = Shapes.Paint("b0602a", 0.05f, 0.6f);
+        var lamp = Shapes.Glow("eaf4ff", 5f);
+        var status = Shapes.Glow("58c8d8", 2f);
         var visor = new StandardMaterial3D
         {
-            AlbedoColor = new Color("0b1a18"),
-            Metallic = 0.4f,
-            Roughness = 0.08f,
+            AlbedoColor = new Color("14202a"),
+            Metallic = 0.75f,
+            Roughness = 0.1f,
             EmissionEnabled = true,
-            Emission = new Color("2f8f78"),
-            EmissionEnergyMultiplier = 0.35f
+            Emission = new Color("3a6a80"),
+            EmissionEnergyMultiplier = 0.18f
         };
         AddChild(_hips);
         _hips.Position = new Vector3(0f, -0.02f, 0f);
-        _hips.AddChild(Shapes.Pill(0.19f, 0.42f, new Vector3(0f, 0f, 0f), suit));
-        _hips.AddChild(Shapes.Cylinder(0.215f, 0.09f, new Vector3(0f, 0.08f, 0f), dark, 12));
-        _hips.AddChild(Shapes.Box(new Vector3(0.12f, 0.13f, 0.08f), new Vector3(0.2f, 0.04f, -0.08f), dark));
-        _hips.AddChild(Shapes.Box(new Vector3(0.12f, 0.13f, 0.08f), new Vector3(-0.2f, 0.04f, -0.08f), dark));
-        _hips.AddChild(_spine);
-        _spine.Position = new Vector3(0f, 0.12f, 0f);
-        _spine.AddChild(Shapes.Pill(0.225f, 0.58f, new Vector3(0f, 0.2f, 0f), suit));
-        _spine.AddChild(Shapes.Box(new Vector3(0.36f, 0.26f, 0.12f), new Vector3(0f, 0.27f, -0.17f), steel));
-        _spine.AddChild(Shapes.Cylinder(0.045f, 0.03f, new Vector3(0.09f, 0.3f, -0.235f), brass));
-        _spine.AddChild(Shapes.Box(new Vector3(0.05f, 0.025f, 0.02f), new Vector3(-0.09f, 0.32f, -0.235f), Shapes.Glow("ffb030", 2.5f)));
+        _hips.AddChild(Shapes.Pill(0.185f, 0.42f, Vector3.Zero, cloth));
+        _hips.AddChild(Shapes.Cylinder(0.215f, 0.07f, new Vector3(0f, 0.09f, 0f), dark, 12));
+        _hips.AddChild(Shapes.Box(new Vector3(0.12f, 0.08f, 0.05f), new Vector3(0f, 0.09f, -0.205f), steel));
         foreach (var side in new[] { -1f, 1f })
         {
-            _spine.AddChild(Shapes.Pill(0.1f, 0.6f, new Vector3(side * 0.115f, 0.22f, 0.26f), brass));
-            _spine.AddChild(Shapes.Ball(0.13f, new Vector3(side * 0.27f, 0.38f, 0f), steel, 10));
-            _spine.AddChild(Shapes.Rod(new Vector3(side * 0.13f, 0.5f, 0.26f), new Vector3(side * 0.15f, 0.62f, 0.05f), 0.025f, dark));
+            _hips.AddChild(Shapes.Box(new Vector3(0.08f, 0.16f, 0.17f), new Vector3(side * 0.215f, 0f, 0f), shell));
         }
-        _spine.AddChild(Shapes.Ring(0.13f, 0.22f, new Vector3(0f, 0.49f, 0f), brass));
+        _hips.AddChild(_spine);
+        _spine.Position = new Vector3(0f, 0.12f, 0f);
+        _spine.AddChild(Shapes.Pill(0.2f, 0.56f, new Vector3(0f, 0.2f, 0f), cloth));
+        _spine.AddChild(Shapes.Box(new Vector3(0.43f, 0.3f, 0.34f), new Vector3(0f, 0.31f, -0.01f), shell));
+        var chest = Shapes.Box(new Vector3(0.36f, 0.2f, 0.08f), new Vector3(0f, 0.34f, -0.185f), shell);
+        chest.RotationDegrees = new Vector3(12f, 0f, 0f);
+        _spine.AddChild(chest);
+        _spine.AddChild(Shapes.Box(new Vector3(0.22f, 0.13f, 0.07f), new Vector3(0f, 0.2f, -0.2f), dark));
+        _spine.AddChild(Shapes.Box(new Vector3(0.09f, 0.05f, 0.01f), new Vector3(-0.04f, 0.215f, -0.238f), status));
+        _spine.AddChild(Shapes.Box(new Vector3(0.025f, 0.025f, 0.01f), new Vector3(0.05f, 0.215f, -0.238f), Shapes.Glow("ff7a30", 2f)));
+        _spine.AddChild(Shapes.Box(new Vector3(0.44f, 0.035f, 0.345f), new Vector3(0f, 0.43f, -0.01f), orange));
+        _spine.AddChild(Shapes.Box(new Vector3(0.4f, 0.52f, 0.17f), new Vector3(0f, 0.25f, 0.255f), shell));
+        _spine.AddChild(Shapes.Box(new Vector3(0.3f, 0.4f, 0.05f), new Vector3(0f, 0.25f, 0.35f), steel));
+        _spine.AddChild(Shapes.Box(new Vector3(0.41f, 0.06f, 0.18f), new Vector3(0f, 0.05f, 0.255f), orange));
+        _spine.AddChild(Shapes.Box(new Vector3(0.18f, 0.02f, 0.01f), new Vector3(0f, 0.38f, 0.38f), status));
+        for (var i = 0; i < 3; i++)
+        {
+            _spine.AddChild(Shapes.Box(new Vector3(0.22f, 0.02f, 0.02f), new Vector3(0f, 0.16f + i * 0.055f, 0.378f), dark));
+        }
+        foreach (var side in new[] { -1f, 1f })
+        {
+            _spine.AddChild(Shapes.Rod(new Vector3(side * 0.14f, 0.12f, 0.2f), new Vector3(side * 0.12f, 0.2f, -0.2f), 0.02f, dark));
+        }
+        _spine.AddChild(Shapes.Cylinder(0.19f, 0.06f, new Vector3(0f, 0.49f, 0f), steel, 16));
         _spine.AddChild(_neck);
         _neck.Position = new Vector3(0f, 0.5f, 0f);
-        _neck.AddChild(Shapes.Ball(0.205f, new Vector3(0f, 0.15f, 0f), brass, 14));
-        _neck.AddChild(Shapes.Ball(0.14f, new Vector3(0f, 0.15f, -0.095f), visor, 14));
-        var frame = Shapes.Ring(0.12f, 0.155f, new Vector3(0f, 0.15f, -0.145f), steel);
-        frame.RotationDegrees = new Vector3(90f, 0f, 0f);
+        _neck.AddChild(Shapes.Ball(0.2f, new Vector3(0f, 0.16f, 0.015f), shell, 18));
+        var frame = Shapes.Ball(0.186f, new Vector3(0f, 0.165f, -0.028f), dark, 18);
+        frame.Scale = new Vector3(0.98f, 0.76f, 1f);
         _neck.AddChild(frame);
-        _neck.AddChild(Shapes.Box(new Vector3(0.015f, 0.26f, 0.02f), new Vector3(0f, 0.15f, -0.24f), steel));
-        var light = Shapes.Cylinder(0.045f, 0.09f, new Vector3(0.17f, 0.3f, -0.05f), steel);
-        light.RotationDegrees = new Vector3(90f, 0f, 0f);
-        _neck.AddChild(light);
-        _neck.AddChild(Shapes.Ball(0.036f, new Vector3(0.17f, 0.3f, -0.1f), Shapes.Glow("eaf4ff", 5f), 8));
+        var glass = Shapes.Ball(0.18f, new Vector3(0f, 0.165f, -0.046f), visor, 18);
+        glass.Scale = new Vector3(0.94f, 0.68f, 1f);
+        _neck.AddChild(glass);
+        _neck.AddChild(Shapes.Box(new Vector3(0.05f, 0.02f, 0.3f), new Vector3(0f, 0.355f, 0.02f), orange));
+        foreach (var side in new[] { -1f, 1f })
+        {
+            _neck.AddChild(Shapes.Box(new Vector3(0.05f, 0.09f, 0.13f), new Vector3(side * 0.195f, 0.2f, 0f), steel));
+            _neck.AddChild(Shapes.Box(new Vector3(0.035f, 0.035f, 0.01f), new Vector3(side * 0.195f, 0.215f, -0.068f), lamp));
+        }
         for (var i = 0; i < 2; i++)
         {
             var side = i == 0 ? -1f : 1f;
             _hips.AddChild(_thighs[i]);
             _thighs[i].Position = new Vector3(side * 0.12f, -0.08f, 0f);
-            _thighs[i].AddChild(Shapes.Pill(0.105f, 0.44f, new Vector3(0f, -0.17f, 0f), suit));
+            _thighs[i].AddChild(Shapes.Pill(0.103f, 0.44f, new Vector3(0f, -0.17f, 0f), cloth));
+            _thighs[i].AddChild(Shapes.Box(new Vector3(0.13f, 0.17f, 0.05f), new Vector3(0f, -0.16f, -0.09f), shell));
             _thighs[i].AddChild(_shins[i]);
             _shins[i].Position = new Vector3(0f, -0.36f, 0f);
-            _shins[i].AddChild(Shapes.Ball(0.1f, Vector3.Zero, steel, 8));
-            _shins[i].AddChild(Shapes.Pill(0.09f, 0.4f, new Vector3(0f, -0.16f, 0f), suit));
+            _shins[i].AddChild(Shapes.Ball(0.098f, Vector3.Zero, dark, 10));
+            _shins[i].AddChild(Shapes.Box(new Vector3(0.12f, 0.1f, 0.05f), new Vector3(0f, 0f, -0.085f), steel));
+            _shins[i].AddChild(Shapes.Pill(0.088f, 0.4f, new Vector3(0f, -0.16f, 0f), cloth));
+            _shins[i].AddChild(Shapes.Cylinder(0.105f, 0.14f, new Vector3(0f, -0.24f, 0f), shell, 10));
+            _shins[i].AddChild(Shapes.Cylinder(0.108f, 0.03f, new Vector3(0f, -0.185f, 0f), orange, 10));
             _shins[i].AddChild(_feet[i]);
             _feet[i].Position = new Vector3(0f, -0.34f, 0f);
-            _feet[i].AddChild(Shapes.Box(new Vector3(0.17f, 0.12f, 0.32f), new Vector3(0f, 0.005f, -0.05f), dark));
-            _feet[i].AddChild(Shapes.Box(new Vector3(0.19f, 0.035f, 0.35f), new Vector3(0f, -0.05f, -0.05f), steel));
+            _feet[i].AddChild(Shapes.Box(new Vector3(0.17f, 0.12f, 0.31f), new Vector3(0f, 0.005f, -0.05f), shell));
+            _feet[i].AddChild(Shapes.Box(new Vector3(0.19f, 0.04f, 0.34f), new Vector3(0f, -0.048f, -0.05f), dark));
             _spine.AddChild(_arms[i]);
             _arms[i].Position = new Vector3(side * 0.29f, 0.36f, 0f);
-            _arms[i].AddChild(Shapes.Pill(0.078f, 0.36f, new Vector3(0f, -0.13f, 0f), suit));
+            _arms[i].AddChild(Shapes.Ball(0.115f, Vector3.Zero, shell, 12));
+            _arms[i].AddChild(Shapes.Pill(0.076f, 0.36f, new Vector3(0f, -0.13f, 0f), cloth));
+            _arms[i].AddChild(Shapes.Cylinder(0.081f, 0.04f, new Vector3(0f, -0.15f, 0f), orange, 10));
             _arms[i].AddChild(_elbows[i]);
             _elbows[i].Position = new Vector3(0f, -0.28f, 0f);
-            _elbows[i].AddChild(Shapes.Pill(0.07f, 0.33f, new Vector3(0f, -0.12f, 0f), suit));
-            _elbows[i].AddChild(Shapes.Cylinder(0.083f, 0.05f, new Vector3(0f, -0.23f, 0f), brass));
-            _elbows[i].AddChild(Shapes.Ball(0.078f, new Vector3(0f, -0.29f, 0f), dark, 8));
+            _elbows[i].AddChild(Shapes.Ball(0.074f, Vector3.Zero, dark, 8));
+            _elbows[i].AddChild(Shapes.Pill(0.068f, 0.33f, new Vector3(0f, -0.12f, 0f), cloth));
+            _elbows[i].AddChild(Shapes.Cylinder(0.08f, 0.12f, new Vector3(0f, -0.17f, 0f), shell, 10));
+            _elbows[i].AddChild(Shapes.Ball(0.074f, new Vector3(0f, -0.29f, 0f), dark, 8));
         }
         _elbows[1].AddChild(_torch);
         _torch.Position = new Vector3(0f, -0.33f, -0.03f);
         _torch.AddChild(Shapes.Cylinder(0.03f, 0.3f, new Vector3(0f, -0.1f, 0f), steel));
-        _torch.AddChild(Shapes.Cone(0.03f, 0.012f, 0.1f, new Vector3(0f, -0.29f, 0f), brass));
+        _torch.AddChild(Shapes.Cone(0.03f, 0.012f, 0.1f, new Vector3(0f, -0.29f, 0f), dark));
         _torch.Visible = false;
     }
 

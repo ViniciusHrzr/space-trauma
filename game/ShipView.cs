@@ -20,12 +20,13 @@ public partial class ShipView : Node3D
     private bool _dockShown = true;
     private readonly Node3D[] _decks = [new(), new()];
     private readonly Node3D[] _ceilings = [new(), new()];
-    private readonly Material _rib = Shapes.Steel("6a4a1c", 0.6f, 5f, 5f, rivets: false);
+    private readonly Material _rib = Shapes.Steel("4a5458", 0.35f, 5f, 5f, rivets: false);
     private readonly StandardMaterial3D _glass = new()
     {
-        AlbedoColor = new Color(0.35f, 0.5f, 0.55f, 0.18f),
+        AlbedoColor = new Color(0.55f, 0.75f, 0.8f, 0.03f),
         Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-        Roughness = 0.1f
+        Roughness = 0.05f,
+        MetallicSpecular = 0.15f
     };
     private readonly Node3D _dockCeiling = new();
     private Ship _ship = null!;
@@ -246,12 +247,12 @@ public partial class ShipView : Node3D
 
     private static Color Tint(RoomId id) => id switch
     {
-        RoomId.Bridge => new Color("9fd8c8"),
-        RoomId.Quarters => new Color("ffb870"),
-        RoomId.Cargo => new Color("e8c98a"),
-        RoomId.LifeSupport => new Color("a4e8a8"),
-        RoomId.Reactor => new Color("ff9a58"),
-        _ => new Color("ffa050")
+        RoomId.Bridge => new Color("c4e2ec"),
+        RoomId.Quarters => new Color("ffd2a0"),
+        RoomId.Cargo => new Color("e6dcc0"),
+        RoomId.LifeSupport => new Color("c0ecd8"),
+        RoomId.Reactor => new Color("ffbe90"),
+        _ => new Color("ffc490")
     };
 
     private void BuildRoom(RoomDef room)
@@ -271,7 +272,7 @@ public partial class ShipView : Node3D
         _lamps[room.Id] = new[] { -spread, spread }.Select(offset =>
         {
             var lamp = new Lamp();
-            lamp.Build(_ship, room.Id, new Vector3(offset > 0f ? 0.35f : -0.35f, top - 0.1f, center.Z + offset));
+            lamp.Build(_ship, room.Id, new Vector3(offset > 0f ? 0.35f : -0.35f, top - 0.04f, center.Z + (room.Id == RoomId.Bridge && offset < 0f ? -0.9f : offset)));
             FloorOf(room).AddChild(lamp);
             return lamp;
         }).ToArray();

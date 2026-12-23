@@ -29,6 +29,7 @@ public partial class Menu : CanvasLayer
         title.AddThemeFontSizeOverride("font_size", 44);
         title.AddThemeColorOverride("font_color", new Color("ff8a6b"));
         column.AddChild(title);
+        column.AddChild(new Updates());
         column.AddChild(_name);
         column.AddChild(Action("Jogar sem companhia", () => Alone?.Invoke()));
         column.AddChild(Action("Hospedar", () => Hosted?.Invoke(_name.Text)));
@@ -42,6 +43,12 @@ public partial class Menu : CanvasLayer
             Text = addresses.Length == 0 ? "Nenhuma rede encontrada" : $"Seu IP, para quem for entrar:\n{string.Join("\n", addresses)}",
             HorizontalAlignment = HorizontalAlignment.Center,
             Modulate = new Color("9fc8b0")
+        });
+        column.AddChild(new Label
+        {
+            Text = $"Versão {Updates.Current}",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Modulate = new Color(1f, 1f, 1f, 0.5f)
         });
     }
 
