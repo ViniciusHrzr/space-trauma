@@ -22,6 +22,7 @@ public partial class Main : Node3D
     public Ship Ship { get; private set; } = null!;
     public ShipView View { get; } = new();
     public Player Player { get; } = new();
+    public DreadNode Dread { get; } = new() { Name = "Dread" };
     public Link Link { get; } = new() { Name = "Link" };
     public IReadOnlyList<Crate> Crates => _crates;
     public int LostCrates => _crates.Count(crate => crate.Lost);
@@ -33,12 +34,15 @@ public partial class Main : Node3D
     {
         Controls.Register();
         var arguments = OS.GetCmdlineUserArgs();
-        var testing = arguments.Any(argument => argument.StartsWith("--check") || argument == "--shots");
+        var testing = arguments.Any(argument => argument.StartsWith("--check") || argument is "--shots" or "--dread-demo");
         Ship = new Ship(testing ? 7 : (int)(GD.Randi() & 0x7fffffff));
         Ship.Emergencies.Enabled = !testing;
+        Ship.Dread.Enabled = !testing;
         BuildSpace();
         AddChild(View);
         View.Build(Ship);
+        Dread.Build(this);
+        AddChild(Dread);
         Link.Build(this);
         AddChild(Link);
         Link.Closed += Leave;
@@ -51,7 +55,13 @@ public partial class Main : Node3D
         AddChild(_sound);
         BuildMenu();
         Player.MakeCurrent();
-        if (testing)
+        if (arguments.Contains("--check-dread") || arguments.Contains("--dread-demo"))
+        {
+            var probe = new DreadProbe();
+            probe.Build(this);
+            AddChild(probe);
+        }
+        else if (testing)
         {
             var probe = new Probe();
             probe.Build(this, arguments);
@@ -126,6 +136,7 @@ public partial class Main : Node3D
     {
         Player.Respawn(SpawnPoint);
         View.Clean();
+        Dread.Clear();
     }
 
     public void Restart()
@@ -198,7 +209,6 @@ public partial class Main : Node3D
         {
             return;
         }
-        _sound.Air = Mathf.Clamp(Ship.Room(id).Pressure / Tuning.StandardPressure, 0f, 1f);
         _sound.Wind = Mathf.Clamp(Ship.WindAt(id, Player.GlobalPosition.ToSim()).Length() / 18f, 0f, 1f);
         _sound.Power = Ship.Powered ? 1f : 0f;
         _sound.Fire = Mathf.Clamp(Ship.Fires.Where(fire => fire.Room == id).Sum(fire => fire.Intensity), 0f, 1f);
@@ -270,6 +280,10 @@ public partial class Main : Node3D
 
     private void React(SimEvent happened)
     {
+        if (happened is DreadStirred stirred)
+        {
+            Dread.Announce(stirred.Cue);
+        }
         if (happened is MeteorImpact impact)
         {
             var jolt = impact.Jolt.ToGodot();

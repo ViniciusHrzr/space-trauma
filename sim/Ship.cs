@@ -22,6 +22,7 @@ public sealed partial class Ship
         _pressureWarned = new bool[Rooms.Length];
         _systemWorking = Enumerable.Repeat(true, Systems.Length).ToArray();
         Emergencies = new EmergencyDirector(_random, 45f, 110f, 0.2f);
+        Dread = new DreadDirector(seed);
         RegisterCrises();
     }
 
@@ -29,6 +30,7 @@ public sealed partial class Ship
     public Door[] Doors { get; }
     public ShipSystem[] Systems { get; }
     public EmergencyDirector Emergencies { get; }
+    public DreadDirector Dread { get; }
     public IReadOnlyList<Breach> Breaches => _breaches;
     public IReadOnlyList<Meteor> Meteors => _meteors;
     public IReadOnlyList<Crew> Crew => _crew;
@@ -95,6 +97,7 @@ public sealed partial class Ship
         Array.Fill(_systemWorking, true);
         ClearCrises();
         Emergencies.Restart();
+        Dread.Restart();
         foreach (var id in crew)
         {
             AddCrew(id);
@@ -176,6 +179,7 @@ public sealed partial class Ship
         StepCrew(delta);
         ReportSystems();
         ReportPressure();
+        _events.AddRange(Dread.Step(this, delta).Select(cue => new DreadStirred(cue)));
         var happened = _events.ToArray();
         _events.Clear();
         return happened;

@@ -35,6 +35,8 @@ public partial class ShipView : Node3D
     public IReadOnlyList<MachineNode> Machines => _machines;
     public IReadOnlyList<DoorNode> Doors => _doors;
 
+    public Func<RoomId, float>? Dimmer { get; set; }
+
     public void Build(Ship ship)
     {
         _ship = ship;
@@ -156,6 +158,7 @@ public partial class ShipView : Node3D
             var flicker = reactor < 0.7f && GD.Randf() > reactor + 0.25f ? 0.25f : 1f;
             var color = alarm ? new Color(1f, 0.12f, 0.06f) : new Color(1f, 0.82f, 0.58f);
             var energy = alarm ? 0.5f + 1.4f * pulse : 1.5f * flicker;
+            energy *= Dimmer?.Invoke(id) ?? 1f;
             _lamps[id].LightColor = color;
             _lamps[id].LightEnergy = energy;
             _tubes[id].Emission = color;

@@ -187,6 +187,9 @@ public partial class Probe : Node
         GD.Print("HOST pronto");
         await Until("três convidados entram", () => _main.Link.Avatars.Count == 3, 30f);
         Check("tripulação tem quatro pessoas", ship.Crew.Count == 4);
+        _main.Dread.Announce(ship.Dread.Make(ship, DreadKind.Knock));
+        _main.Dread.Announce(ship.Dread.Make(ship, DreadKind.Whisper, _main.Link.Avatars.Keys.Min()));
+        Check("sussurro de outro tripulante não toca no anfitrião", _main.Dread.Heard == 1);
         await Until("convidado abre a escotilha", () => ship.Doors[4].Open, 15f);
         await Until("convidado muda a gravidade", () => ship.Room(RoomId.Quarters).GravityMode != GravityMode.Down, 15f);
         ship.Room(RoomId.Quarters).GravityMode = GravityMode.Down;
@@ -228,6 +231,9 @@ public partial class Probe : Node
             _main.Link.Request(RequestKind.Door, 4);
             _main.Link.Request(RequestKind.Gravity, (int)RoomId.Quarters);
         }
+        await Until("batida no casco chega ao convidado", () => _main.Dread.Heard > 0, 15f);
+        var alone = _main.Link.Avatars.Keys.Where(peer => peer != 1).All(peer => peer > player.Peer);
+        Check("sussurro chega só ao alvo", _main.Dread.Heard == (alone ? 2 : 1));
         await Until("escotilha aberta aparece para todos", () => ship.Doors[4].Open, 15f);
         if (lead)
         {

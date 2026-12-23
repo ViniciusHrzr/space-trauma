@@ -20,7 +20,6 @@ public partial class Soundscape : AudioStreamPlayer
 
     public float Wind { get; set; }
     public float Power { get; set; } = 1f;
-    public float Air { get; set; } = 1f;
     public float Fire { get; set; }
     public float Alarm { get; set; }
     public bool Welding { get; set; }
@@ -31,6 +30,7 @@ public partial class Soundscape : AudioStreamPlayer
     {
         Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = 0.12f };
         VolumeDb = -6f;
+        Bus = AudioSpace.ShipBus;
         Play();
         _playback = GetStreamPlayback() as AudioStreamGeneratorPlayback;
     }
@@ -76,8 +76,7 @@ public partial class Soundscape : AudioStreamPlayer
         {
             mix += (float)Math.Sin(Math.Tau * 410d * _phase) * 0.09f;
         }
-        var openness = 0.012f + 0.6f * Air * Air;
-        _output += (mix - _output) * openness;
-        return Math.Clamp(_output * (0.35f + 0.65f * Air), -1f, 1f);
+        _output += (mix - _output) * 0.61f;
+        return Math.Clamp(_output, -1f, 1f);
     }
 }

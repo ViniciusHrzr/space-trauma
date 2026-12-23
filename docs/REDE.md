@@ -7,6 +7,8 @@ O anfitrião roda a nave. Os convidados mostram o que ele manda e pedem mudança
 | Nave e volumes | anfitrião para todos | 20 vezes por segundo |
 | Posição, olhar, trabalho e volume carregado | cada jogador para o anfitrião, que repassa | 20 vezes por segundo |
 | Porta, gravidade e meteorito de teste | convidado para o anfitrião | quando acontece |
+| Susto coletivo | anfitrião para todos | quando acontece |
+| Sussurro e passos | anfitrião para uma pessoa | quando acontece |
 | Fala da nave, tranco e reinício | anfitrião para todos | quando acontece |
 
 Cada jogador move o próprio corpo, então o movimento não espera a rede. O anfitrião confia nessa posição: não há proteção contra trapaça. Solda, conserto e reanimação só contam se a pessoa estiver perto do alvo.

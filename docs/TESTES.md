@@ -16,6 +16,12 @@ godot --headless --path . --fixed-fps 60 -- --check
 
 A verificação anda, muda a gravidade, sobe e desce a escada, abre portas, abre um rombo, solda e chama um meteorito. A saída termina com `PROBE failures=0`.
 
+Sustos, som e luz, com a mesma saída `PROBE failures=0`:
+
+```
+godot --headless --path . --fixed-fps 60 -- --check-dread
+```
+
 Coop com quatro processos na mesma máquina, em cerca de um minuto. Compile antes com `dotnet build SpaceTrauma.csproj`:
 
 ```

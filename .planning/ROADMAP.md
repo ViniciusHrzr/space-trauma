@@ -12,7 +12,7 @@ Da nave habitável até a entrega completa em grupo. A rede vem antes dos sistem
 - [x] **Phase 4: Sistemas e crises** - Os sistemas quebram e derrubam uns aos outros
 - [ ] **Phase 5: Navegação e missão** - Uma entrega completa, do início ao resultado
 - [ ] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
-- [ ] **Phase 7: Terror** - O som e a luz deixam a tripulação insegura
+- [x] **Phase 7: Terror** - O som e a luz deixam a tripulação insegura
 - [ ] **Phase 8: Construção** - A visão isométrica serve para montar a nave
 
 ## Phase Details
@@ -95,7 +95,10 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. Sussurros e passos surgem atrás do jogador
   2. O silêncio repentino acontece de propósito
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [x] 07-01: O som e a luz deixam a tripulação insegura
 
 ### Phase 8: Construção
 **Goal**: A visão isométrica serve para montar a nave
@@ -115,5 +118,5 @@ Plans:
 | 4. Sistemas e crises | 1/1 | Complete | 2026-12-23 |
 | 5. Navegação e missão | 0/TBD | Not started | - |
 | 6. Criatura | 0/TBD | Not started | - |
-| 7. Terror | 0/TBD | Not started | - |
+| 7. Terror | 1/1 | Complete | 2026-12-23 |
 | 8. Construção | 0/TBD | Not started | - |

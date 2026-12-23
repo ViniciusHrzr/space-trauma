@@ -63,7 +63,7 @@ Marcado significa construído e verificado por teste automático ou captura de t
 
 - [x] **TER-01**: Luz, lanterna, sombras e vermelho na emergência
 - [x] **TER-02**: Som abafado sem ar
-- [ ] **TER-03**: Sussurros, passos, batidas no casco e silêncio
+- [x] **TER-03**: Sussurros, passos, batidas no casco e silêncio
 
 ### Construção
 
@@ -106,7 +106,7 @@ Marcado significa construído e verificado por teste automático ou captura de t
 | MIS-03 | Phase 5 | Pending |
 | TER-01 | Phase 2 | Complete |
 | TER-02 | Phase 2 | Complete |
-| TER-03 | Phase 7 | Pending |
+| TER-03 | Phase 7 | Complete |
 | CON-01 | Phase 8 | Pending |
 
 **Coverage:**

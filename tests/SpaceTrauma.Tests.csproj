@@ -11,5 +11,6 @@
     <Using Include="Xunit" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.*" />
     <ProjectReference Include="../sim/SpaceTrauma.Sim.csproj" />
+    <Compile Include="../game/Synth.cs" Link="Synth.cs" />
   </ItemGroup>
 </Project>
