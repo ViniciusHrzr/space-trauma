@@ -24,7 +24,7 @@ Esta parte é interpretação nossa. O diagrama não diz como organizar um jogo;
 |---|---|---|
 | Scene | nós de `game/`, como `ShipView`, `Player` e `Hud` | mostra o estado e recolhe comandos; não decide regra da nave |
 | Servers | `Ship` e as regras de `sim/`: ar, crises, viagem, criatura | dona do estado; não conhece cena, tela nem Godot |
-| Drivers | o próprio Godot e, na borda do jogo, `Link` (rede), `AudioSpace` (canais de áudio), `Updates` e `Installer` (internet, arquivos e processos) | só essas classes falam com rede, canais de áudio, internet e arquivos do computador |
+| Drivers | o próprio Godot e, na borda do jogo, `Link` (rede), `AudioSpace` (canais de áudio), `Updates`, `Installer` e `Installation` (internet, arquivos e processos) | só essas classes falam com rede, canais de áudio, internet e arquivos do computador |
 | Core | tipos comuns de `sim/`: `Layout`, `Tuning`, `State`, `Events`, `Snapshot` | não dependem das outras partes |
 | Main | `game/Main.cs` | monta tudo, chama `Ship.Step` e entrega os eventos |
 
@@ -35,7 +35,7 @@ Regras para código novo:
 3. Regra de jogo nova entra em `sim/` com teste, e só depois ganha visual.
 4. Prefira os nós do Godot. Use um servidor do motor direto só quando o nó não resolver.
 
-O código atual ainda não foi conferido por inteiro contra essas regras. A revisão vem quando as frentes em andamento terminarem.
+O código atual ainda não foi conferido por inteiro contra essas regras. `Installation` mexe em arquivos e hoje mora em `sim/`; a revisão decide se fica lá. A revisão vem quando as frentes em andamento terminarem.
 
 ## Pastas
 
