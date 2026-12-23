@@ -97,6 +97,8 @@ public partial class Probe : Node
         player.Respawn(new Vector3(0f, 0.95f, -10f));
         await Ticks(60);
 
+        await VerifyGrip();
+
         _main.Link.Request(RequestKind.Door, 4);
         await Ticks(2);
         player.GlobalPosition = new Vector3(-2.9f, 0.95f, -9f);
@@ -270,6 +272,7 @@ public partial class Probe : Node
     {
         var ship = _main.Ship;
         var player = _main.Player;
+        player.SetThirdPerson(false);
         Check("anfitrião abre a partida", _main.Link.Host("Anfitrião", TestPort) == Error.Ok);
         _main.Begin();
         GD.Print("HOST pronto");
@@ -306,6 +309,7 @@ public partial class Probe : Node
     {
         var ship = _main.Ship;
         var player = _main.Player;
+        player.SetThirdPerson(false);
         Check("convidado procura o anfitrião", _main.Link.Join(lead ? "Líder" : "Convidado", "127.0.0.1", TestPort) == Error.Ok);
         await Until("convidado entra", () => _main.Running, 10f);
         await Until("convidado vê os outros três", () => _main.Link.Avatars.Count == 3 && ship.Crew.Count == 4, 30f);
@@ -356,6 +360,58 @@ public partial class Probe : Node
         }
         await Until("saída do líder aparece", () => _main.Link.Avatars.Count == 2, 20f);
         await Ticks(120);
+    }
+
+    private async Task VerifyGrip()
+    {
+        var player = _main.Player;
+        var ship = _main.Ship;
+        var crate = _main.Crates[2];
+        player.GlobalPosition = new Vector3(0.2f, 0.95f, crate.GlobalPosition.Z);
+        player.LookAlong(new Vector3(1f, -0.55f, 0f));
+        await Ticks(20);
+        Check("mira em terceira pessoa encontra volume", player.Target is Crate);
+        Input.ActionPress(Controls.Grab);
+        await Ticks(3);
+        var held = player.CarriedCrate;
+        Check("clique direito pega volume", held >= 0);
+        player.LookAlong(Vector3.Back);
+        var start = player.GlobalPosition;
+        await Hold(Controls.Forward, 70);
+        Check("anda carregando", player.GlobalPosition.DistanceTo(start) > 2f && player.CarriedCrate == held);
+        Check("volume acompanha", held >= 0 && _main.Crates[held].GlobalPosition.DistanceTo(player.HoldPoint) < 0.8f);
+        Input.ActionRelease(Controls.Grab);
+        await Ticks(5);
+        Check("soltar o clique larga o volume", player.CarriedCrate < 0);
+        ship.TurnAllGravity(GravityMode.Zero);
+        player.GlobalPosition = new Vector3(-3.4f, 1.4f, -8f);
+        player.Velocity = Vector3.Zero;
+        player.LookAlong(Vector3.Forward);
+        await Ticks(10);
+        start = player.GlobalPosition;
+        Input.ActionPress(Controls.Grab);
+        await Hold(Controls.Forward, 60);
+        Check("anda agarrado na parede", player.Grabbing && player.GlobalPosition.DistanceTo(start) is > 0.8f and < 2.5f);
+        await Ticks(20);
+        Check("agarrado fica parado", player.Velocity.Length() < 0.1f);
+        Input.ActionRelease(Controls.Grab);
+        ship.TurnAllGravity(GravityMode.Down);
+        player.Respawn(new Vector3(0f, ShipLayout.UpperFloor + 0.95f, 2f));
+        await Ticks(60);
+        var toy = _main.Trinkets.Bodies.MinBy(body => body.GlobalPosition.DistanceTo(player.GlobalPosition))!;
+        player.GlobalPosition = new Vector3(toy.GlobalPosition.X, ShipLayout.UpperFloor + 0.95f, toy.GlobalPosition.Z + 1f);
+        player.LookAlong(toy.GlobalPosition - Eyes());
+        await Ticks(10);
+        Input.ActionPress(Controls.Grab);
+        await Ticks(50);
+        Check("clique direito pega objeto solto", player.Holding && toy.GlobalPosition.DistanceTo(player.HoldPoint) < 0.6f);
+        Input.ActionRelease(Controls.Grab);
+        await Ticks(5);
+        Check("objeto solto cai ao largar", !player.Holding);
+        Stow();
+        player.Respawn(new Vector3(0f, 0.95f, -10f));
+        await Ticks(60);
+        player.SetThirdPerson(false);
     }
 
     private async Task Carry(Crate crate)
@@ -439,6 +495,24 @@ public partial class Probe : Node
         ship.Doors[ShipLayout.DockDoor].Open = false;
         await Ticks(20);
         await Portrait();
+        player.GlobalPosition = new Vector3(-0.6f, 0.95f, -9.6f);
+        player.Velocity = Vector3.Zero;
+        player.LookAlong(new Vector3(0.45f, -0.2f, -1f));
+        ship.Doors[ShipLayout.DockDoor].Open = true;
+        _main.Crates[0].GlobalPosition = new Vector3(-1f, 0.31f, -20f);
+        _main.Crates[1].GlobalPosition = new Vector3(0.6f, 0.31f, -22f);
+        await Ticks(30);
+        await Save("11-volumes");
+        player.GlobalPosition = new Vector3(0.2f, 0.95f, -13f);
+        player.LookAlong(new Vector3(1f, -0.5f, 0f));
+        await Ticks(20);
+        Input.ActionPress(Controls.Grab);
+        await Ticks(30);
+        await Save("12-carregando");
+        Input.ActionRelease(Controls.Grab);
+        Stow();
+        ship.Doors[ShipLayout.DockDoor].Open = false;
+        await Ticks(20);
         ship.Depart();
         ship.Steer(1f, 0.1f);
         var rock = ship.Voyage.Rocks[0].Position;

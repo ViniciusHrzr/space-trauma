@@ -18,7 +18,7 @@ Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fa
 | Z, X | girar o corpo sem gravidade |
 | E | porta, volume, direção da gravidade no gerador, religar a energia no reator |
 | Clique esquerdo (segurar) | soldar rombo, consertar máquina, apagar fogo, reanimar colega |
-| Clique direito (segurar) | agarrar uma superfície |
+| Clique direito (segurar) | pegar volume ou objeto solto; sem gravidade ou com vento, agarrar a parede e se arrastar com WASD |
 | B | botas magnéticas |
 | V | primeira ou terceira pessoa |
 | Tab | planta isométrica da nave |

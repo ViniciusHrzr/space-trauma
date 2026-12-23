@@ -11,6 +11,7 @@ public partial class Trinkets : Node3D
     private Ship _ship = null!;
     private double _time;
 
+    public IEnumerable<RigidBody3D> Bodies => _pieces.Where(piece => !piece.Body.Freeze).Select(piece => piece.Body);
     public int Count => _pieces.Count;
     public float Restlessness { get; private set; }
 
