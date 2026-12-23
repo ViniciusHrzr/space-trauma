@@ -1,0 +1,271 @@
+using System.Numerics;
+
+namespace SpaceTrauma.Sim;
+
+public sealed class Ship
+{
+    private readonly Random _random;
+    private readonly List<Breach> _breaches = [];
+    private readonly List<Meteor> _meteors = [];
+    private readonly List<Crew> _crew = [];
+    private readonly List<SimEvent> _events = [];
+    private readonly bool[] _pressureWarned;
+    private readonly bool[] _systemWorking;
+    private int _nextBreachId;
+
+    public Ship(int seed)
+    {
+        _random = new Random(seed);
+        Rooms = ShipLayout.Rooms.Select(def => new Room(def)).ToArray();
+        Doors = ShipLayout.Doors.Select(def => new Door(def)).ToArray();
+        Systems = ShipLayout.Systems.Select(def => new ShipSystem(def)).ToArray();
+        _pressureWarned = new bool[Rooms.Length];
+        _systemWorking = Enumerable.Repeat(true, Systems.Length).ToArray();
+        Emergencies = new EmergencyDirector(_random, 45f, 110f, 0.2f);
+        Emergencies.Register(new EmergencyKind("Meteorito", 1f, () => LaunchMeteor()));
+    }
+
+    public Room[] Rooms { get; }
+    public Door[] Doors { get; }
+    public ShipSystem[] Systems { get; }
+    public EmergencyDirector Emergencies { get; }
+    public IReadOnlyList<Breach> Breaches => _breaches;
+    public IReadOnlyList<Meteor> Meteors => _meteors;
+    public IReadOnlyList<Crew> Crew => _crew;
+    public float AirReserve { get; private set; } = Tuning.LifeSupportReserve;
+    public bool Powered => Find(SystemKind.Reactor).Intact;
+
+    public Room Room(RoomId id) => Rooms[(int)id];
+
+    public ShipSystem Find(SystemKind kind) => Systems.First(system => system.Def.Kind == kind);
+
+    public bool Working(ShipSystem system) =>
+        system.Intact && (system.Def.Kind == SystemKind.Reactor || Powered);
+
+    public bool Working(SystemKind kind) => Working(Find(kind));
+
+    public Vector3 GravityIn(RoomId id)
+    {
+        var generator = Systems.First(system => system.Def.Kind == SystemKind.Gravity && system.Def.Room == id);
+        return Working(generator)
+            ? ShipLayout.Direction(Room(id).GravityMode) * Tuning.StandardGravity
+            : Vector3.Zero;
+    }
+
+    public Vector3 WindAt(RoomId room, Vector3 point) => Atmosphere.WindAt(this, room, point);
+
+    public Crew AddCrew()
+    {
+        var member = new Crew(_crew.Count);
+        _crew.Add(member);
+        return member;
+    }
+
+    public Meteor LaunchMeteor(RoomId? target = null)
+    {
+        var room = target is { } id ? Room(id).Def : ShipLayout.Rooms[_random.Next(ShipLayout.Rooms.Length)];
+        var face = room.ExteriorFaces[_random.Next(room.ExteriorFaces.Length)];
+        var point = ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f));
+        var meteor = new Meteor(room.Id, face, point, Between(0.5f, 6f), Between(2000f, 6000f))
+        {
+            Remaining = Between(5f, 9f)
+        };
+        _meteors.Add(meteor);
+        _events.Add(new MeteorIncoming(room.Id, meteor.Remaining));
+        return meteor;
+    }
+
+    public Breach OpenBreach(RoomId room, Face face, Vector3 position, float radius)
+    {
+        var breach = new Breach(_nextBreachId++, room, face, position, radius);
+        _breaches.Add(breach);
+        _events.Add(new HullBreached(breach));
+        return breach;
+    }
+
+    public void Weld(Breach breach, float seconds)
+    {
+        if (breach.Sealed)
+        {
+            return;
+        }
+        breach.WeldProgress = MathF.Min(1f, breach.WeldProgress + seconds / Tuning.WeldSeconds);
+        if (!breach.Sealed)
+        {
+            return;
+        }
+        _breaches.Remove(breach);
+        var room = Room(breach.Room);
+        room.HullIntegrity = MathF.Min(1f, room.HullIntegrity + 0.1f);
+        _events.Add(new BreachSealed(breach));
+    }
+
+    public void Repair(ShipSystem system, float seconds) =>
+        system.Integrity = MathF.Min(1f, system.Integrity + seconds / Tuning.RepairSeconds);
+
+    public void Damage(ShipSystem system, float amount) =>
+        system.Integrity = MathF.Max(0f, system.Integrity - amount);
+
+    public IReadOnlyList<SimEvent> Step(float delta)
+    {
+        Emergencies.Step(delta);
+        StepMeteors(delta);
+        Atmosphere.Step(this, delta);
+        StepHeat(delta);
+        StepLifeSupport(delta);
+        StepCrew(delta);
+        ReportSystems();
+        ReportPressure();
+        var happened = _events.ToArray();
+        _events.Clear();
+        return happened;
+    }
+
+    private void StepMeteors(float delta)
+    {
+        for (var i = _meteors.Count - 1; i >= 0; i--)
+        {
+            _meteors[i].Remaining -= delta;
+            if (_meteors[i].Remaining <= 0f)
+            {
+                var meteor = _meteors[i];
+                _meteors.RemoveAt(i);
+                Strike(meteor);
+            }
+        }
+    }
+
+    private void Strike(Meteor meteor)
+    {
+        var room = Room(meteor.Room);
+        var energy = meteor.EnergyMegajoules;
+        var weakness = 1f + (1f - room.HullIntegrity) * 0.5f;
+        var radius = Math.Clamp((0.25f + 0.05f * MathF.Cbrt(energy)) * weakness, 0.28f, 0.6f);
+        var jolt = ShipLayout.InwardNormal(meteor.Face) *
+                   (meteor.Mass * meteor.Speed / Tuning.ShipMass * Tuning.JoltGain);
+        _events.Add(new MeteorImpact(meteor.Room, meteor.Target, jolt, energy));
+        room.HullIntegrity = MathF.Max(0f, room.HullIntegrity - 0.12f - energy * 0.002f);
+        OpenBreach(meteor.Room, meteor.Face, meteor.Target, radius);
+        foreach (var system in Systems.Where(system => system.Def.Room == meteor.Room))
+        {
+            var distance = Vector3.Distance(system.Def.Position, meteor.Target);
+            Damage(system, MathF.Max(0f, 1f - distance / 6f) * Between(0.4f, 1f));
+        }
+    }
+
+    private void StepHeat(float delta)
+    {
+        var heating = Working(SystemKind.LifeSupport);
+        foreach (var room in Rooms)
+        {
+            var open = _breaches.Any(breach => breach.Room == room.Def.Id);
+            var capacity = MathF.Max(room.Moles * Tuning.HeatCapacityVolume, 1f);
+            var fullness = MathF.Min(1f, room.Pressure / Tuning.StandardPressure);
+            var conductance = Tuning.WallConductance * fullness;
+            var share = 1f - MathF.Exp(-conductance * delta / capacity);
+            var exchanged = (room.WallTemperature - room.Temperature) * share * capacity;
+            room.Temperature += exchanged / capacity;
+            var loss = Tuning.WallHeatLoss * (open ? Tuning.BreachHeatLossFactor : 1f);
+            var heat = heating
+                ? Math.Clamp((Tuning.StandardTemperature - room.WallTemperature) * 40_000f + loss, 0f, Tuning.HeaterPower)
+                : 0f;
+            room.WallTemperature = MathF.Max(60f,
+                room.WallTemperature + ((heat - loss) * delta - exchanged) / Tuning.WallHeatCapacity);
+        }
+    }
+
+    private void StepLifeSupport(float delta)
+    {
+        if (!Working(SystemKind.LifeSupport) || AirReserve <= 0f)
+        {
+            return;
+        }
+        var needs = Rooms.Select(room =>
+            MathF.Max(0f, (Tuning.StandardPressure - room.Pressure) * room.Def.Volume /
+                          (Tuning.GasConstant * Tuning.StandardTemperature))).ToArray();
+        var total = needs.Sum();
+        if (total > 0.01f)
+        {
+            var supply = MathF.Min(MathF.Min(Tuning.LifeSupportRate * delta, total), AirReserve);
+            AirReserve -= supply;
+            for (var i = 0; i < Rooms.Length; i++)
+            {
+                var amount = supply * needs[i] / total;
+                Rooms[i].Add(amount * Tuning.OxygenFraction, amount * (1f - Tuning.OxygenFraction),
+                    Tuning.StandardTemperature, Tuning.HeatCapacityVolume);
+            }
+        }
+        foreach (var room in Rooms)
+        {
+            var missing = MathF.Max(0f, room.Moles * Tuning.OxygenFraction - room.Oxygen);
+            var scrubbed = MathF.Min(missing, 0.2f * delta);
+            room.Oxygen += scrubbed;
+            room.Inert -= scrubbed;
+        }
+    }
+
+    private void StepCrew(float delta)
+    {
+        foreach (var member in _crew.Where(member => !member.Down))
+        {
+            var oxygenPressure = 0f;
+            var pressure = 0f;
+            var temperature = Tuning.StandardTemperature;
+            if (member.Room is { } id)
+            {
+                var room = Room(id);
+                var breathed = MathF.Min(room.Oxygen, Tuning.CrewOxygenUse * delta);
+                room.Oxygen -= breathed;
+                room.Inert += breathed;
+                oxygenPressure = room.OxygenPressure;
+                pressure = room.Pressure;
+                temperature = pressure > Tuning.VacuumPressure ? room.Temperature : room.WallTemperature;
+            }
+            var lack = Math.Clamp(1f - oxygenPressure / Tuning.HypoxiaPressure, 0f, 1f);
+            member.Oxygenation = Math.Clamp(member.Oxygenation + (lack > 0f ? -lack / 25f : 0.125f) * delta, 0f, 1f);
+            var harm = member.Oxygenation <= 0f ? 0.05f : 0f;
+            harm += pressure < Tuning.VacuumPressure ? 0.02f : 0f;
+            harm += temperature < Tuning.ColdLimit ? Math.Clamp((Tuning.ColdLimit - temperature) / 2000f, 0f, 0.03f) : 0f;
+            harm += temperature > Tuning.HotLimit ? Math.Clamp((temperature - Tuning.HotLimit) / 1000f, 0f, 0.1f) : 0f;
+            member.Health = Math.Clamp(member.Health + (harm > 0f ? -harm : 0.01f) * delta, 0f, 1f);
+            if (member.Down)
+            {
+                _events.Add(new CrewDown(member.Id));
+            }
+        }
+    }
+
+    private void ReportSystems()
+    {
+        for (var i = 0; i < Systems.Length; i++)
+        {
+            var intact = Systems[i].Intact;
+            if (intact == _systemWorking[i])
+            {
+                continue;
+            }
+            _systemWorking[i] = intact;
+            var def = Systems[i].Def;
+            _events.Add(intact ? new SystemRestored(def.Kind, def.Room) : new SystemFailed(def.Kind, def.Room));
+        }
+    }
+
+    private void ReportPressure()
+    {
+        for (var i = 0; i < Rooms.Length; i++)
+        {
+            var pressure = Rooms[i].Pressure;
+            if (!_pressureWarned[i] && pressure < Tuning.StandardPressure * 0.6f)
+            {
+                _pressureWarned[i] = true;
+                _events.Add(new PressureLow(Rooms[i].Def.Id));
+            }
+            else if (_pressureWarned[i] && pressure > Tuning.StandardPressure * 0.85f)
+            {
+                _pressureWarned[i] = false;
+            }
+        }
+    }
+
+    private float Between(float minimum, float maximum) => float.Lerp(minimum, maximum, _random.NextSingle());
+}

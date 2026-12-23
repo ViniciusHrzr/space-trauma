@@ -1,0 +1,97 @@
+using Godot;
+using SpaceTrauma.Sim;
+
+namespace SpaceTrauma.Game;
+
+public partial class Hud : CanvasLayer
+{
+    private const string Help =
+        "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar  Clique dir. agarrar\n" +
+        "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  F9 chamar meteorito  Esc soltar mouse";
+
+    private readonly Label _room = new();
+    private readonly Label _body = new();
+    private readonly Label _voice = new();
+    private readonly Label _prompt = new();
+    private readonly Label _help = new();
+    private readonly Label _reticle = new();
+    private readonly ColorRect _veil = new();
+    private readonly Queue<string> _lines = [];
+    private double _voiceTime;
+
+    public override void _Ready()
+    {
+        _veil.Color = new Color(0f, 0f, 0f, 0f);
+        _veil.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _veil.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(_veil);
+        Place(_room, Control.LayoutPreset.TopLeft, new Vector2(24f, 20f), 18, "bcd8cf");
+        Place(_body, Control.LayoutPreset.TopRight, new Vector2(-300f, 20f), 18, "d8cfbc");
+        Place(_voice, Control.LayoutPreset.CenterBottom, new Vector2(-400f, -190f), 26, "ff8a6b");
+        Place(_prompt, Control.LayoutPreset.Center, new Vector2(-400f, 40f), 18, "ffffff");
+        Place(_help, Control.LayoutPreset.BottomLeft, new Vector2(24f, -64f), 14, "7d8a88");
+        Place(_reticle, Control.LayoutPreset.Center, new Vector2(-400f, -14f), 20, "ffffff");
+        foreach (var label in new[] { _voice, _prompt, _reticle })
+        {
+            label.CustomMinimumSize = new Vector2(800f, 0f);
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+        }
+        _help.Text = Help;
+        _reticle.Text = "·";
+    }
+
+    public void Say(string line) => _lines.Enqueue(line);
+
+    public void Refresh(Ship ship, Player player, bool schematic, int aboard, int lost)
+    {
+        var room = player.Room is { } id ? ship.Room(id) : null;
+        _room.Text = room is null
+            ? ""
+            : $"{room.Def.Name}\nPressão {room.Pressure / 1000f:0.0} kPa\nOxigênio {room.OxygenPressure / 1000f:0.0} kPa\n" +
+              $"Temperatura {room.Temperature - 273.15f:0} °C\nCasco {room.HullIntegrity * 100f:0}%\nReserva de ar {ship.AirReserve / Tuning.LifeSupportReserve * 100f:0}%";
+        var stance = player.Grabbing ? "Agarrado" : player.Climbing ? "Na escada" : player.Floating ? "Flutuando" : "De pé";
+        _body.Text = $"Saúde {player.Crew.Health * 100f:0}%\nFôlego {player.Crew.Oxygenation * 100f:0}%\n{stance}\n" +
+                     $"Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\nVolumes a bordo {aboard}\nVolumes perdidos {lost}";
+        _prompt.Text = player.Crew.Down ? "Você apagou. R para recomeçar." : schematic ? "" : Prompt(player);
+        _reticle.Visible = !schematic;
+        _help.Text = schematic
+            ? "WASD mover  Roda do mouse aproximar  Z/X girar  Espaço trocar de andar  Tab voltar"
+            : Help;
+        _veil.Color = new Color(0f, 0f, 0f, player.Crew.Down ? 0.85f : (1f - player.Crew.Oxygenation) * 0.75f);
+    }
+
+    public override void _Process(double delta)
+    {
+        _voiceTime -= delta;
+        if (_voiceTime <= 0d && _lines.Count > 0)
+        {
+            _voice.Text = _lines.Dequeue();
+            _voiceTime = 3.5d;
+        }
+        var fade = _voiceTime > 0d ? 1f : Mathf.Max(0f, 1f + (float)_voiceTime);
+        _voice.Modulate = new Color(1f, 1f, 1f, fade);
+    }
+
+    private static string Prompt(Player player) => player.Target switch
+    {
+        BreachNode breach => $"Segure o clique esquerdo para soldar  {breach.Breach.WeldProgress * 100f:0}%",
+        DoorNode door => door.Door.Open ? "E fechar" : "E abrir",
+        Crate => "E pegar volume",
+        MachineNode machine when machine.System.Integrity < 0.95f =>
+            $"{machine.Title}: segure o clique esquerdo para consertar  {machine.System.Integrity * 100f:0}%",
+        MachineNode { System.Def.Kind: SystemKind.Gravity } => "E mudar a direção da gravidade",
+        MachineNode machine => machine.Title,
+        _ => ""
+    };
+
+    private void Place(Label label, Control.LayoutPreset preset, Vector2 offset, int size, string color)
+    {
+        label.SetAnchorsPreset(preset);
+        label.Position += offset;
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", new Color(color));
+        label.AddThemeColorOverride("font_outline_color", Colors.Black);
+        label.AddThemeConstantOverride("outline_size", 6);
+        AddChild(label);
+    }
+}

@@ -1,0 +1,113 @@
+# Roadmap: Space Trauma
+
+## Overview
+
+Da nave habitável até a entrega completa em grupo. A rede vem antes dos sistemas novos.
+
+## Phases
+
+- [x] **Phase 1: Fundação** - Uma pessoa anda pela nave com ar, calor e gravidade simulados
+- [x] **Phase 2: Meteorito** - Um meteorito abre o casco e a tripulação conserta
+- [ ] **Phase 3: Coop** - Duas a quatro pessoas na mesma nave
+- [ ] **Phase 4: Sistemas e crises** - Os sistemas quebram e derrubam uns aos outros
+- [ ] **Phase 5: Navegação e missão** - Uma entrega completa, do início ao resultado
+- [ ] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
+- [ ] **Phase 7: Terror** - O som e a luz deixam a tripulação insegura
+- [ ] **Phase 8: Construção** - A visão isométrica serve para montar a nave
+
+## Phase Details
+
+### Phase 1: Fundação
+**Goal**: Uma pessoa anda pela nave com ar, calor e gravidade simulados
+**Depends on**: Nothing (first phase)
+**Requirements**: FIS-01, FIS-02, FIS-03, NAV-01, NAV-02, MOV-01, MOV-02, MOV-03, MOV-04
+**Success Criteria** (what must be TRUE):
+  1. Andar pelas seis salas e pela escada
+  2. Mudar a gravidade de uma sala muda o chão
+  3. Fechar uma porta isola o ar
+**Plans**: 1 plan
+
+Plans:
+- [x] 01-01: Uma pessoa anda pela nave com ar, calor e gravidade simulados
+
+### Phase 2: Meteorito
+**Goal**: Um meteorito abre o casco e a tripulação conserta
+**Depends on**: Phase 1
+**Requirements**: FIS-04, FIS-05, NAV-05, NAV-06, CRI-01, CRI-02, REP-01, REP-02, TER-01, TER-02
+**Success Criteria** (what must be TRUE):
+  1. O vento suga volumes, que se perdem
+  2. Soldar fecha o rombo e o ar volta
+  3. A nave avisa em primeira pessoa
+**Plans**: 1 plan
+
+Plans:
+- [x] 02-01: Um meteorito abre o casco e a tripulação conserta
+
+### Phase 3: Coop
+**Goal**: Duas a quatro pessoas na mesma nave
+**Depends on**: Phase 2
+**Requirements**: REP-04, COP-01
+**Success Criteria** (what must be TRUE):
+  1. Um jogador hospeda e os outros entram
+  2. Todos veem o mesmo rombo, os mesmos volumes e as mesmas portas
+  3. Um jogador reanima outro
+**Plans**: TBD
+
+### Phase 4: Sistemas e crises
+**Goal**: Os sistemas quebram e derrubam uns aos outros
+**Depends on**: Phase 3
+**Requirements**: NAV-03, NAV-04, CRI-03, CRI-04, CRI-05, CRI-06, REP-03
+**Success Criteria** (what must be TRUE):
+  1. Reator superaquecido abre rombo e inicia fogo
+  2. Fogo gasta oxigênio e apaga no vácuo
+  3. Portas e gravidade falham sozinhas
+**Plans**: TBD
+
+### Phase 5: Navegação e missão
+**Goal**: Uma entrega completa, do início ao resultado
+**Depends on**: Phase 4
+**Requirements**: FIS-06, MIS-01, MIS-02, MIS-03
+**Success Criteria** (what must be TRUE):
+  1. O piloto controla potência e rumo, e a nave mantém a inércia
+  2. A viagem dura cerca de 10 minutos
+  3. O resultado conta os volumes que chegaram
+**Plans**: TBD
+
+### Phase 6: Criatura
+**Goal**: Uma criatura entra e caça a tripulação
+**Depends on**: Phase 5
+**Requirements**: CRI-07
+**Success Criteria** (what must be TRUE):
+  1. A criatura usa o rombo ou a escotilha
+  2. A tripulação consegue feri-la ou isolá-la
+**Plans**: TBD
+
+### Phase 7: Terror
+**Goal**: O som e a luz deixam a tripulação insegura
+**Depends on**: Phase 6
+**Requirements**: TER-03
+**Success Criteria** (what must be TRUE):
+  1. Sussurros e passos surgem atrás do jogador
+  2. O silêncio repentino acontece de propósito
+**Plans**: TBD
+
+### Phase 8: Construção
+**Goal**: A visão isométrica serve para montar a nave
+**Depends on**: Phase 7
+**Requirements**: CON-01
+**Success Criteria** (what must be TRUE):
+  1. A definir com o Vinicius: o MVP fala em nave fixa e também em construção
+**Plans**: TBD
+
+## Progress
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Fundação | 1/1 | Complete | 2026-12-23 |
+| 2. Meteorito | 1/1 | Complete | 2026-12-23 |
+| 3. Coop | 0/TBD | Not started | - |
+| 4. Sistemas e crises | 0/TBD | Not started | - |
+| 5. Navegação e missão | 0/TBD | Not started | - |
+| 6. Criatura | 0/TBD | Not started | - |
+| 7. Terror | 0/TBD | Not started | - |
+| 8. Construção | 0/TBD | Not started | - |

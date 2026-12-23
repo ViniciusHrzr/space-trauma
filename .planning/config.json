@@ -1,0 +1,6 @@
+{
+  "mode": "interactive",
+  "granularity": "standard",
+  "planning": { "commit_docs": true },
+  "parallelization": { "enabled": true, "max_concurrent_agents": 3 }
+}

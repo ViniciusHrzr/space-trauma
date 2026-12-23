@@ -1,0 +1,23 @@
+# Testes
+
+Simulação e regra de não comentar código:
+
+```
+dotnet test tests
+```
+
+Jogo dentro do Godot, sem janela. Troque `godot` pelo executável da versão .NET:
+
+```
+dotnet build SpaceTrauma.csproj
+godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 -- --check
+```
+
+A verificação anda, muda a gravidade, sobe e desce a escada, abre portas, abre um rombo, solda e chama um meteorito. A saída termina com `PROBE failures=0`.
+
+Capturas de tela, com a pasta de destino em `SHOTS_DIR`:
+
+```
+godot --path . --fixed-fps 60 -- --shots
+```

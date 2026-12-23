@@ -1,0 +1,9 @@
+.godot/
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+.claude/*
+!.claude/CLAUDE.md
+build/

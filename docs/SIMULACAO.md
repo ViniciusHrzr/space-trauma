@@ -1,0 +1,37 @@
+# Simulação
+
+Todos os números ficam em `sim/Tuning.cs`.
+
+## Ar e pressão
+
+Cada sala guarda oxigênio, gás inerte e temperatura. A pressão sai da lei dos gases ideais. O ar passa pelas portas abertas conforme a diferença de pressão e escapa pelos rombos em vazão sônica para o vácuo. Cada troca é limitada à metade do que igualaria as duas salas, o que evita oscilação.
+
+## Vento
+
+A direção do vento aponta para a abertura. A intensidade usa uma lei própria, `7,5 × vazão / (distância + 1)`, porque o vento fisicamente correto seria fraco demais a poucos metros. É uma escolha de jogo. A força sobre pessoas e volumes cai junto com a densidade do ar, então o vento morre quando a sala esvazia.
+
+O vazamento usa 8% da área visível do rombo. Sem isso, a sala esvaziaria antes de alguém chegar.
+
+## Temperatura
+
+O ar troca calor com as paredes. As paredes perdem calor para o espaço, oito vezes mais rápido em sala com rombo. O suporte de vida aquece.
+
+## Energia
+
+Sem reator, param motor, suporte de vida, sensores, leme e gravidade. Um sistema falha com 25% de integridade ou menos. O superaquecimento do reator entra na fase 4.
+
+## Meteorito
+
+Sala, face, massa (0,5 a 6 kg) e velocidade (2 a 6 km/s) são sorteadas. A energia define o tamanho do rombo e o dano ao casco. Máquinas a menos de 6 m do impacto sofrem dano. O tranco é a quantidade de movimento dividida pela massa da nave e multiplicada por 6, para ser sentido.
+
+## Sorteio
+
+O intervalo entre emergências vai de 45 a 110 segundos. Há 20% de chance de emendar outra em 4 a 10 segundos. A mesma semente gera a mesma sequência.
+
+## Tripulação
+
+Abaixo de 16 kPa de oxigênio, o fôlego cai. Sem fôlego, a saúde cai. Vácuo, frio e calor extremos também ferem. Os tempos foram escolhidos para dar chance de soldar, não para reproduzir fisiologia.
+
+## Voz da nave
+
+`ShipVoice` converte eventos em falas. Com os sensores quebrados, a nave sente o dano e não diz onde foi.

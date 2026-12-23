@@ -1,0 +1,224 @@
+using System.Numerics;
+using SpaceTrauma.Sim;
+
+namespace SpaceTrauma.Tests;
+
+public class ShipTests
+{
+    private const float Delta = 1f / 60f;
+
+    private static Ship Quiet(int seed = 1)
+    {
+        var ship = new Ship(seed);
+        ship.Emergencies.Enabled = false;
+        return ship;
+    }
+
+    private static List<SimEvent> Run(Ship ship, float seconds)
+    {
+        var events = new List<SimEvent>();
+        for (var i = 0; i < seconds / Delta; i++)
+        {
+            events.AddRange(ship.Step(Delta));
+        }
+        return events;
+    }
+
+    private static Breach Puncture(Ship ship, RoomId id, float radius = 0.4f)
+    {
+        var room = ShipLayout.Room(id);
+        var face = room.ExteriorFaces[0];
+        return ship.OpenBreach(id, face, ShipLayout.PointOnFace(room, face, 0.5f, 0.5f), radius);
+    }
+
+    private static void SetDoors(Ship ship, bool open)
+    {
+        foreach (var door in ship.Doors)
+        {
+            door.Open = open;
+        }
+    }
+
+    private static void Break(Ship ship, SystemKind kind) => ship.Damage(ship.Find(kind), 1f);
+
+    [Fact]
+    public void IntactShipStaysHabitable()
+    {
+        var ship = Quiet();
+        ship.AddCrew().Room = RoomId.Quarters;
+        Run(ship, 600f);
+        Assert.All(ship.Rooms, room =>
+        {
+            Assert.InRange(room.Pressure, 98_000f, 104_000f);
+            Assert.InRange(room.Temperature, 291f, 297f);
+        });
+        Assert.Equal(1f, ship.Crew[0].Health);
+    }
+
+    [Fact]
+    public void SealedRoomVentsAloneAndGetsCold()
+    {
+        var ship = Quiet();
+        Break(ship, SystemKind.LifeSupport);
+        SetDoors(ship, false);
+        Puncture(ship, RoomId.Cargo);
+        Run(ship, 90f);
+        Assert.True(ship.Room(RoomId.Cargo).Pressure < 15_000f);
+        Assert.True(ship.Room(RoomId.Cargo).Temperature < 285f);
+        Assert.True(ship.Room(RoomId.Reactor).Pressure > 98_000f);
+    }
+
+    [Fact]
+    public void OpenDoorsSpreadTheLeak()
+    {
+        var ship = Quiet();
+        Break(ship, SystemKind.LifeSupport);
+        SetDoors(ship, true);
+        Puncture(ship, RoomId.Cargo);
+        Run(ship, 60f);
+        var pressures = ship.Rooms.Select(room => room.Pressure).ToArray();
+        Assert.True(pressures.Max() < 90_000f);
+        Assert.True(pressures.Max() - pressures.Min() < 2_000f);
+    }
+
+    [Fact]
+    public void ClosedShipConservesGas()
+    {
+        var ship = Quiet();
+        Break(ship, SystemKind.LifeSupport);
+        SetDoors(ship, false);
+        var breach = Puncture(ship, RoomId.Cargo);
+        Run(ship, 20f);
+        ship.Weld(breach, Tuning.WeldSeconds);
+        SetDoors(ship, true);
+        var before = ship.Rooms.Sum(room => (double)room.Moles);
+        Run(ship, 30f);
+        var after = ship.Rooms.Sum(room => (double)room.Moles);
+        Assert.InRange(after / before, 0.999, 1.001);
+        Assert.True(ship.Rooms.Max(room => room.Pressure) - ship.Rooms.Min(room => room.Pressure) < 1_000f);
+    }
+
+    [Fact]
+    public void WindPointsToTheBreachAndFadesWithDistance()
+    {
+        var ship = Quiet();
+        SetDoors(ship, false);
+        var breach = Puncture(ship, RoomId.Cargo);
+        ship.Step(Delta);
+        var inward = ShipLayout.InwardNormal(breach.Face);
+        var near = ship.WindAt(RoomId.Cargo, breach.Position + inward);
+        var far = ship.WindAt(RoomId.Cargo, breach.Position + inward * 5f);
+        Assert.True(Vector3.Dot(near, inward) < 0f);
+        Assert.True(near.Length() > far.Length());
+        Assert.True(near.Length() > 10f);
+        Assert.Equal(0f, ship.WindAt(RoomId.Engine, ShipLayout.Room(RoomId.Engine).Center).Length(), 3);
+    }
+
+    [Fact]
+    public void WeldingSealsAndLifeSupportRefills()
+    {
+        var ship = Quiet();
+        SetDoors(ship, false);
+        var breach = Puncture(ship, RoomId.LifeSupport);
+        Run(ship, 20f);
+        var low = ship.Room(RoomId.LifeSupport).Pressure;
+        ship.Weld(breach, Tuning.WeldSeconds);
+        var events = Run(ship, 240f);
+        Assert.Contains(events, happened => happened is BreachSealed);
+        Assert.Empty(ship.Breaches);
+        Assert.True(ship.Room(RoomId.LifeSupport).Pressure > low);
+        Assert.True(ship.Room(RoomId.LifeSupport).Pressure > 98_000f);
+        Assert.True(ship.AirReserve < Tuning.LifeSupportReserve);
+    }
+
+    [Fact]
+    public void LosingTheReactorStopsDependents()
+    {
+        var ship = Quiet();
+        Break(ship, SystemKind.Reactor);
+        Assert.False(ship.Working(SystemKind.Engine));
+        Assert.False(ship.Working(SystemKind.LifeSupport));
+        Assert.False(ship.Working(SystemKind.Sensors));
+        Assert.All(ship.Rooms, room => Assert.Equal(Vector3.Zero, ship.GravityIn(room.Def.Id)));
+        ship.Repair(ship.Find(SystemKind.Reactor), Tuning.RepairSeconds);
+        Assert.True(ship.Working(SystemKind.LifeSupport));
+        Assert.True(ship.GravityIn(RoomId.Cargo).Y < -9f);
+    }
+
+    [Fact]
+    public void GravityHasSixDirectionsPerRoom()
+    {
+        var ship = Quiet();
+        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Left;
+        Assert.True(ship.GravityIn(RoomId.Cargo).X < -9f);
+        Assert.True(ship.GravityIn(RoomId.Engine).Y < -9f);
+        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Zero;
+        Assert.Equal(Vector3.Zero, ship.GravityIn(RoomId.Cargo));
+    }
+
+    [Fact]
+    public void MeteorWarnsThenOpensTheHull()
+    {
+        var ship = Quiet(7);
+        ship.LaunchMeteor(RoomId.Cargo);
+        var events = Run(ship, 10f);
+        Assert.Contains(events, happened => happened is MeteorIncoming { Room: RoomId.Cargo });
+        Assert.Contains(events, happened => happened is MeteorImpact impact && impact.Jolt.Length() > 0f);
+        var breach = Assert.Single(ship.Breaches);
+        Assert.InRange(breach.Radius, 0.28f, 0.6f);
+        Assert.True(ship.Room(RoomId.Cargo).HullIntegrity < 1f);
+    }
+
+    [Fact]
+    public void DirectorDrawsMeteorsOnItsOwn()
+    {
+        var ship = new Ship(3);
+        var events = Run(ship, 300f);
+        Assert.True(events.Count(happened => happened is MeteorIncoming) >= 2);
+    }
+
+    [Fact]
+    public void SameSeedGivesTheSameStory()
+    {
+        var first = Run(new Ship(42), 200f).OfType<MeteorImpact>().ToArray();
+        var second = Run(new Ship(42), 200f).OfType<MeteorImpact>().ToArray();
+        Assert.NotEmpty(first);
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
+    public void CrewCollapsesInVacuumButHasTimeToWeld()
+    {
+        var ship = Quiet();
+        Break(ship, SystemKind.LifeSupport);
+        SetDoors(ship, false);
+        Puncture(ship, RoomId.LifeSupport, 0.6f);
+        var member = ship.AddCrew();
+        member.Room = RoomId.LifeSupport;
+        Run(ship, 20f);
+        Assert.False(member.Down);
+        Run(ship, 100f);
+        Assert.True(member.Down);
+    }
+
+    [Fact]
+    public void BlindShipDoesNotKnowWhereItHurts()
+    {
+        var ship = Quiet();
+        var breached = new HullBreached(Puncture(ship, RoomId.Cargo));
+        Assert.Equal("Abriram meu casco. Carga.", ShipVoice.Speak(breached, true));
+        Assert.DoesNotContain("Carga", ShipVoice.Speak(breached, false));
+    }
+
+    [Fact]
+    public void EveryDoorAndMachineBelongsToItsRooms()
+    {
+        Assert.All(ShipLayout.Doors, door =>
+        {
+            Assert.True(ShipLayout.Room(door.A).Contains(door.Center, 0.2f));
+            Assert.True(ShipLayout.Room(door.B).Contains(door.Center, 0.2f));
+        });
+        Assert.All(ShipLayout.Systems, system =>
+            Assert.True(ShipLayout.Room(system.Room).Contains(system.Position)));
+    }
+}
