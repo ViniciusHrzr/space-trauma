@@ -72,6 +72,7 @@ public sealed class Crew(int id)
     public RoomId? Room { get; set; }
     public float Oxygenation { get; internal set; } = 1f;
     public float Health { get; internal set; } = 1f;
+    public float ReviveProgress { get; internal set; }
     public bool Down => Health <= 0f;
 }
 

@@ -1,0 +1,16 @@
+# Rede
+
+O anfitrião roda a nave. Os convidados mostram o que ele manda e pedem mudanças.
+
+| Dado | Direção | Frequência |
+|---|---|---|
+| Nave e volumes | anfitrião para todos | 20 vezes por segundo |
+| Posição, olhar, trabalho e volume carregado | cada jogador para o anfitrião, que repassa | 20 vezes por segundo |
+| Porta, gravidade e meteorito de teste | convidado para o anfitrião | quando acontece |
+| Fala da nave, tranco e reinício | anfitrião para todos | quando acontece |
+
+Cada jogador move o próprio corpo, então o movimento não espera a rede. O anfitrião confia nessa posição: não há proteção contra trapaça. Solda, conserto e reanimação só contam se a pessoa estiver perto do alvo.
+
+Quem entra no meio da partida recebe o estado completo. Se o anfitrião sai, a partida acaba. `Link.Protocol` precisa subir quando o formato das mensagens mudar, para recusar versões diferentes.
+
+A porta é a UDP 24565. Não há servidor intermediário nem convite pela Steam.

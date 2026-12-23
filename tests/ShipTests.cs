@@ -202,6 +202,71 @@ public class ShipTests
     }
 
     [Fact]
+    public void ColleagueRevivesTheFallen()
+    {
+        var ship = Quiet();
+        SetDoors(ship, false);
+        var member = ship.AddCrew(5);
+        member.Room = null;
+        Run(ship, 60f);
+        Assert.True(member.Down);
+        member.Room = RoomId.Quarters;
+        for (var i = 0; i < Tuning.ReviveSeconds * 1.6f / Delta && member.Down; i++)
+        {
+            ship.Revive(member, Delta);
+            ship.Step(Delta);
+        }
+        Assert.False(member.Down);
+        Run(ship, 10f);
+        Assert.True(member.Health > 0.4f);
+    }
+
+    [Fact]
+    public void SnapshotCopiesTheWholeShip()
+    {
+        var host = Quiet();
+        var breach = Puncture(host, RoomId.Cargo);
+        host.AddCrew(1);
+        host.AddCrew(77);
+        host.Doors[2].Open = false;
+        host.Room(RoomId.Engine).GravityMode = GravityMode.Up;
+        host.Damage(host.Find(SystemKind.Sensors), 0.9f);
+        Run(host, 5f);
+        host.Weld(breach, 3f);
+        var guest = Quiet(99);
+        guest.AddCrew(500);
+        Snapshot.Apply(guest, Snapshot.Write(host));
+        Assert.Equal(Snapshot.Write(host), Snapshot.Write(guest));
+        Assert.Equal([1, 77], guest.Crew.Select(member => member.Id));
+        Assert.False(guest.Working(SystemKind.Sensors));
+        var copy = Assert.Single(guest.Breaches);
+        host.Weld(breach, Tuning.WeldSeconds);
+        Snapshot.Apply(guest, Snapshot.Write(host));
+        Assert.Empty(guest.Breaches);
+        Assert.True(copy.Sealed);
+        Assert.True(Snapshot.Write(host).Length < 1200);
+    }
+
+    [Fact]
+    public void RestartHealsShipAndKeepsCrew()
+    {
+        var ship = Quiet();
+        ship.AddCrew(1);
+        ship.AddCrew(9);
+        Puncture(ship, RoomId.Cargo);
+        Break(ship, SystemKind.Reactor);
+        ship.LaunchMeteor(RoomId.Engine);
+        Run(ship, 60f);
+        ship.Restart(4);
+        Assert.Empty(ship.Breaches);
+        Assert.Empty(ship.Meteors);
+        Assert.True(ship.Powered);
+        Assert.Equal(2, ship.Crew.Count);
+        Assert.All(ship.Crew, member => Assert.Equal(1f, member.Health));
+        Assert.Empty(ship.Step(Delta));
+    }
+
+    [Fact]
     public void BlindShipDoesNotKnowWhereItHurts()
     {
         var ship = Quiet();

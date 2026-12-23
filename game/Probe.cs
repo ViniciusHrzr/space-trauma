@@ -5,26 +5,38 @@ namespace SpaceTrauma.Game;
 
 public partial class Probe : Node
 {
+    private const int TestPort = 24599;
+
     private Main _main = null!;
-    private bool _shots;
+    private string[] _arguments = [];
     private int _failures;
 
-    public void Build(Main main, bool shots)
+    public void Build(Main main, string[] arguments)
     {
         _main = main;
-        _shots = shots;
+        _arguments = arguments;
     }
 
     public override async void _Ready()
     {
         try
         {
-            if (_shots)
+            if (_arguments.Contains("--shots"))
             {
+                _main.Begin();
                 await Photograph();
+            }
+            else if (_arguments.Contains("--check-host"))
+            {
+                await VerifyHost();
+            }
+            else if (_arguments.Contains("--check-guest"))
+            {
+                await VerifyGuest(_arguments.Contains("--lead"));
             }
             else
             {
+                _main.Begin();
                 await Verify();
             }
         }
@@ -67,8 +79,8 @@ public partial class Probe : Node
         await Ticks(150);
         Check("gravidade normal devolve o chão", player.IsOnFloor() && player.GlobalBasis.Y.Y > 0.95f);
 
-        var hatch = _main.View.Doors.First(door => door.Door.Def.Id == 4);
-        hatch.Toggle();
+        _main.Link.Request(RequestKind.Door, 4);
+        await Ticks(2);
         player.GlobalPosition = new Vector3(-2.9f, 0.95f, -9f);
         player.LookAlong(Vector3.Right);
         await Hold(Controls.Forward, 110);
@@ -78,10 +90,11 @@ public partial class Probe : Node
         player.LookAlong(new Vector3(0.3f, -1f, 0f));
         await Hold(Controls.Forward, 110);
         Check("escada leva ao andar de baixo", player.Room == RoomId.Cargo && player.GlobalPosition.Y < 1.2f);
-        hatch.Toggle();
+        _main.Link.Request(RequestKind.Door, 4);
+        await Ticks(2);
 
-        var door = _main.View.Doors.First(node => node.Door.Def.Id == 1);
-        door.Toggle();
+        _main.Link.Request(RequestKind.Door, 1);
+        await Ticks(2);
         player.GlobalPosition = new Vector3(0f, 0.95f, -7.2f);
         player.Velocity = Vector3.Zero;
         player.LookAlong(Vector3.Back);
@@ -91,7 +104,8 @@ public partial class Probe : Node
         player.Interact();
         await Hold(Controls.Forward, 60);
         Check("porta aberta deixa passar", player.Room == RoomId.LifeSupport);
-        door.Toggle();
+        _main.Link.Request(RequestKind.Door, 1);
+        await Ticks(2);
 
         await Ticks(5);
         var room = ShipLayout.Room(RoomId.Cargo);
@@ -120,6 +134,15 @@ public partial class Probe : Node
         Check("solda fecha o rombo", ship.Breaches.Count == 0 && _main.View.Breaches.Count == 0);
         Check("jogador sobrevive ao reparo", !player.Crew.Down);
 
+        player.ToggleBoots();
+        var crate = _main.Crates[0];
+        crate.ReturnHome();
+        await Carry(crate);
+        Check("jogador carrega um volume", crate.Holder == 1 && crate.GlobalPosition.DistanceTo(player.HoldPoint) < 0.5f);
+        player.Interact();
+        await Ticks(5);
+        Check("jogador solta o volume", crate.Holder == 0);
+
         ship.LaunchMeteor(RoomId.Engine);
         await Ticks(600);
         Check("meteorito abre rombo", ship.Breaches.Any(open => open.Room == RoomId.Engine));
@@ -130,6 +153,136 @@ public partial class Probe : Node
         _main.SetSchematic(true);
         await Ticks(5);
         Check("planta da nave assume a câmera", GetViewport().GetCamera3D() is SchematicCamera);
+    }
+
+    private async Task VerifyHost()
+    {
+        var ship = _main.Ship;
+        var player = _main.Player;
+        Check("anfitrião abre a partida", _main.Link.Host("Anfitrião", TestPort) == Error.Ok);
+        _main.Begin();
+        GD.Print("HOST pronto");
+        await Until("três convidados entram", () => _main.Link.Avatars.Count == 3, 30f);
+        Check("tripulação tem quatro pessoas", ship.Crew.Count == 4);
+        await Until("convidado abre a escotilha", () => ship.Doors[4].Open, 15f);
+        await Until("convidado muda a gravidade", () => ship.Room(RoomId.Quarters).GravityMode != GravityMode.Down, 15f);
+        ship.Room(RoomId.Quarters).GravityMode = GravityMode.Down;
+        await Until("convidado carrega um volume", () => _main.Crates.Any(crate => crate.Holder > 1 && crate.GlobalPosition.Y > 0.7f), 20f);
+        await Until("convidado solta o volume", () => _main.Crates.All(crate => crate.Holder == 0), 15f);
+        ship.OpenBreach(RoomId.Quarters, Face.Left,
+            ShipLayout.PointOnFace(ShipLayout.Room(RoomId.Quarters), Face.Left, 0.5f, 0.35f), 0.4f);
+        await Until("convidado solda o rombo", () => ship.Breaches.Count == 0, 30f);
+        player.GlobalPosition = new Vector3(0f, ShipLayout.UpperFloor + 0.95f, 2f);
+        ship.Harm(ship.AddCrew(1), 1f);
+        await Until("anfitrião apaga", () => player.Crew.Down, 5f);
+        await Until("convidado reanima o anfitrião", () => !player.Crew.Down, 30f);
+        ship.LaunchMeteor(RoomId.Engine);
+        await Until("meteorito atinge a nave", () => ship.Breaches.Count == 1, 15f);
+        await Ticks(60);
+        foreach (var member in ship.Crew)
+        {
+            ship.Harm(member, 1f);
+        }
+        await Ticks(30);
+        _main.Restart();
+        await Ticks(10);
+        Check("reinício conserta a nave", ship.Breaches.Count == 0 && ship.Crew.Count == 4 && ship.Crew.All(member => !member.Down));
+        await Until("convidado que sai some da nave", () => _main.Link.Avatars.Count == 2 && ship.Crew.Count == 3, 20f);
+        await Until("todos se despedem", () => _main.Link.Avatars.Count == 0, 20f);
+    }
+
+    private async Task VerifyGuest(bool lead)
+    {
+        var ship = _main.Ship;
+        var player = _main.Player;
+        Check("convidado procura o anfitrião", _main.Link.Join(lead ? "Líder" : "Convidado", "127.0.0.1", TestPort) == Error.Ok);
+        await Until("convidado entra", () => _main.Running, 10f);
+        await Until("convidado vê os outros três", () => _main.Link.Avatars.Count == 3 && ship.Crew.Count == 4, 30f);
+        Check("nomes chegam", _main.Link.Avatars[1].Title == "Anfitrião");
+        await Ticks(30);
+        if (lead)
+        {
+            _main.Link.Request(RequestKind.Door, 4);
+            _main.Link.Request(RequestKind.Gravity, (int)RoomId.Quarters);
+        }
+        await Until("escotilha aberta aparece para todos", () => ship.Doors[4].Open, 15f);
+        if (lead)
+        {
+            await Ticks(90);
+            await Carry(_main.Crates[7]);
+            Check("anfitrião confirma o volume", _main.Crates[7].Holder == player.Peer);
+            await Ticks(60);
+            player.Interact();
+            player.GlobalPosition = Main.SpawnPoint;
+        }
+        await Until("rombo aparece para todos", () => _main.View.Breaches.Count == 1, 40f);
+        if (lead)
+        {
+            var breach = ship.Breaches[0];
+            player.GlobalPosition = breach.Position.ToGodot() + new Vector3(1.5f, 0.1f, 0f);
+            player.ToggleBoots();
+            await WorkOn(() => breach.Position.ToGodot(), () => ship.Breaches.Count == 0, 20f);
+            player.ToggleBoots();
+        }
+        await Until("rombo fechado some para todos", () => _main.View.Breaches.Count == 0, 30f);
+        await Until("anfitrião apagado aparece para todos", () => ship.FindCrew(1) is { Down: true }, 15f);
+        if (lead)
+        {
+            await Ticks(30);
+            var host = _main.Link.Avatars[1];
+            player.GlobalPosition = host.GlobalPosition + new Vector3(1.3f, 0f, 0f);
+            await WorkOn(() => host.GlobalPosition, () => ship.FindCrew(1) is { Down: false }, 20f);
+        }
+        await Until("reanimação aparece para todos", () => ship.FindCrew(1) is { Down: false }, 30f);
+        await Until("tranco do meteorito chega", () => _main.Shakes > 0, 20f);
+        await Until("novo rombo aparece", () => ship.Breaches.Count == 1, 10f);
+        await Until("todos apagam", () => ship.Crew.All(member => member.Down), 10f);
+        await Until("reinício chega", () => ship.Breaches.Count == 0 && !player.Crew.Down, 10f);
+        if (lead)
+        {
+            await Ticks(120);
+            return;
+        }
+        await Until("saída do líder aparece", () => _main.Link.Avatars.Count == 2, 20f);
+        await Ticks(120);
+    }
+
+    private async Task Carry(Crate crate)
+    {
+        var player = _main.Player;
+        player.GlobalPosition = crate.GlobalPosition + new Vector3(-1.2f, 0.7f, 0f);
+        player.Velocity = Vector3.Zero;
+        await Ticks(20);
+        for (var i = 0; i < 60 && player.Target != crate; i++)
+        {
+            player.LookAlong(crate.GlobalPosition - Eyes());
+            await Ticks(1);
+        }
+        player.Interact();
+        player.LookAlong(new Vector3(1f, 0.25f, 0f));
+        await Ticks(50);
+    }
+
+    private async Task WorkOn(Func<Vector3> place, Func<bool> done, float seconds)
+    {
+        Input.ActionPress(Controls.Weld);
+        for (var i = 0; i < seconds * 60f && !done(); i++)
+        {
+            _main.Player.LookAlong(place() - Eyes());
+            await Ticks(1);
+        }
+        Input.ActionRelease(Controls.Weld);
+    }
+
+    private Vector3 Eyes() => _main.Player.GlobalPosition + _main.Player.GlobalBasis.Y * 0.65f;
+
+    private async Task Until(string name, Func<bool> condition, float seconds)
+    {
+        for (var i = 0; i < seconds * 60f && !condition(); i++)
+        {
+            await Ticks(1);
+        }
+        Check(name, condition());
     }
 
     private async Task Photograph()

@@ -2,7 +2,7 @@
 
 Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fala com a tripulação. Godot 4.8 (versão .NET), C# e .NET 10.
 
-**Estado:** fases 1 e 2 de 8 construídas, para um jogador. Veja o [roteiro](.planning/ROADMAP.md).
+**Estado:** fases 1 a 3 de 8 construídas, com coop de até 4 jogadores. Veja o [roteiro](.planning/ROADMAP.md).
 
 ## Rodar
 
@@ -17,20 +17,28 @@ Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fa
 | Espaço, C | pular; sem gravidade, subir e descer |
 | Z, X | girar o corpo sem gravidade |
 | E | porta, volume, direção da gravidade no gerador |
-| Clique esquerdo (segurar) | soldar rombo, consertar máquina |
+| Clique esquerdo (segurar) | soldar rombo, consertar máquina, reanimar colega |
 | Clique direito (segurar) | agarrar uma superfície |
 | B | botas magnéticas |
 | V | primeira ou terceira pessoa |
 | Tab | planta isométrica da nave |
 | F | lanterna |
 | F9 | chamar um meteorito, para teste |
-| R | recomeçar depois de apagar |
+| R | recomeçar quando todos apagaram; só o anfitrião |
 
 Na escada, olhe para cima ou para a frente e ande para subir. Olhe bem para baixo e ande para descer. A escotilha precisa estar aberta.
+
+## Jogar em grupo
+
+Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhem **Entrar**. Todos precisam da mesma versão do jogo.
+
+- Na mesma rede: use o IP local do anfitrião.
+- Pela internet: o anfitrião libera a porta UDP 24565 no roteador, ou o grupo usa uma rede privada virtual.
 
 ## Documentação
 
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Simulação e números](docs/SIMULACAO.md)
+- [Rede](docs/REDE.md)
 - [Testes](docs/TESTES.md)
 - [Trabalho em equipe](docs/COLABORACAO.md)

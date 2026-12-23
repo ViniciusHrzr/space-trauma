@@ -31,12 +31,6 @@ public partial class DoorNode : StaticBody3D
         ApplyCollision();
     }
 
-    public void Toggle()
-    {
-        Door.Open = !Door.Open;
-        ApplyCollision();
-    }
-
     public override void _PhysicsProcess(double delta)
     {
         if (_wasOpen != Door.Open)
@@ -58,6 +52,7 @@ public partial class MachineNode : StaticBody3D
     private Ship _ship = null!;
     private CpuParticles3D _smoke = null!;
 
+    public int Index { get; private set; }
     public ShipSystem System { get; private set; } = null!;
 
     public string Title => System.Def.Kind switch
@@ -70,8 +65,9 @@ public partial class MachineNode : StaticBody3D
         _ => "Gerador de gravidade"
     };
 
-    public void Build(Ship ship, ShipSystem system)
+    public void Build(Ship ship, ShipSystem system, int index)
     {
+        Index = index;
         _ship = ship;
         System = system;
         Position = system.Def.Position.ToGodot();
@@ -253,10 +249,19 @@ public partial class Crate : RigidBody3D
 {
     public static readonly Vector3 Dimensions = Vector3.One * 0.6f;
 
-    public bool Held { get; set; }
+    private Vector3 _goal;
+    private Quaternion _turn = Quaternion.Identity;
+    private Vector3 _home;
 
-    public void Build(Vector3 position)
+    public int Id { get; private set; }
+    public int Holder { get; set; }
+    public bool Lost { get; private set; }
+
+    public void Build(int id, Vector3 position)
     {
+        Id = id;
+        _home = position;
+        _goal = position;
         Position = position;
         Mass = 15f;
         GravityScale = 0f;
@@ -264,11 +269,62 @@ public partial class Crate : RigidBody3D
         ContinuousCd = true;
         LinearDamp = 0.05f;
         AngularDamp = 0.2f;
-        CollisionLayer = Shapes.LooseLayer | Shapes.TargetLayer;
-        CollisionMask = Shapes.WorldLayer | Shapes.LooseLayer | Shapes.PlayerLayer;
+        SetLost(false);
         PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.35f, Bounce = 0.1f };
         AddChild(Shapes.Box(Dimensions, Vector3.Zero, Shapes.Paint("6d5b32", 0.2f, 0.8f)));
         AddChild(Shapes.Box(Dimensions * new Vector3(1.03f, 0.16f, 1.03f), Vector3.Zero, Shapes.Paint("23211d")));
         AddChild(Shapes.BoxCollider(Dimensions, Vector3.Zero));
+    }
+
+    public void SetLost(bool lost)
+    {
+        Lost = lost;
+        Visible = !lost;
+        CollisionLayer = lost ? 0 : Shapes.LooseLayer | Shapes.TargetLayer;
+        CollisionMask = lost ? 0 : Shapes.WorldLayer | Shapes.LooseLayer | Shapes.PlayerLayer;
+        if (lost)
+        {
+            Holder = 0;
+            LinearVelocity = Vector3.Zero;
+            AngularVelocity = Vector3.Zero;
+        }
+    }
+
+    public void ReturnHome()
+    {
+        SetLost(false);
+        Holder = 0;
+        GlobalTransform = new Transform3D(Basis.Identity, _home);
+        LinearVelocity = Vector3.Zero;
+        AngularVelocity = Vector3.Zero;
+    }
+
+    public void BecomeMirror()
+    {
+        FreezeMode = FreezeModeEnum.Kinematic;
+        Freeze = true;
+    }
+
+    public void Mirror(Vector3 position, Quaternion turn, int holder, bool lost)
+    {
+        _goal = position;
+        _turn = turn;
+        Holder = holder;
+        if (lost != Lost)
+        {
+            SetLost(lost);
+        }
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!Freeze || Lost)
+        {
+            return;
+        }
+        var weight = GlobalPosition.DistanceTo(_goal) > 3f ? 1f : Mathf.Min(1f, (float)delta * 18f);
+        GlobalTransform = new Transform3D(
+            new Basis(GlobalBasis.GetRotationQuaternion().Slerp(_turn, weight)),
+            GlobalPosition.Lerp(_goal, weight));
     }
 }

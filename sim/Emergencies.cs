@@ -11,6 +11,8 @@ public sealed class EmergencyDirector(Random random, float minimumInterval, floa
 
     public void Register(EmergencyKind kind) => _kinds.Add(kind);
 
+    public void Restart() => Countdown = Between(random, minimumInterval, maximumInterval);
+
     public void Step(float delta)
     {
         if (!Enabled || _kinds.Count == 0)

@@ -21,6 +21,7 @@ public static class ShipVoice
         SystemRestored { Kind: SystemKind.Reactor } => "Meu coração voltou a bater.",
         SystemRestored { Kind: SystemKind.Sensors } => "Voltei a enxergar.",
         SystemRestored => "Isso doeu menos do que devia.",
+        CrewRevived => "Um de vocês voltou. Eu estava ouvindo.",
         CrewDown => "Um de vocês ficou quieto.",
         _ => null
     };

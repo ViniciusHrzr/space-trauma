@@ -8,7 +8,7 @@ Da nave habitável até a entrega completa em grupo. A rede vem antes dos sistem
 
 - [x] **Phase 1: Fundação** - Uma pessoa anda pela nave com ar, calor e gravidade simulados
 - [x] **Phase 2: Meteorito** - Um meteorito abre o casco e a tripulação conserta
-- [ ] **Phase 3: Coop** - Duas a quatro pessoas na mesma nave
+- [x] **Phase 3: Coop** - Duas a quatro pessoas na mesma nave
 - [ ] **Phase 4: Sistemas e crises** - Os sistemas quebram e derrubam uns aos outros
 - [ ] **Phase 5: Navegação e missão** - Uma entrega completa, do início ao resultado
 - [ ] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
@@ -51,7 +51,10 @@ Plans:
   1. Um jogador hospeda e os outros entram
   2. Todos veem o mesmo rombo, os mesmos volumes e as mesmas portas
   3. Um jogador reanima outro
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [x] 03-01: Duas a quatro pessoas na mesma nave
 
 ### Phase 4: Sistemas e crises
 **Goal**: Os sistemas quebram e derrubam uns aos outros
@@ -105,7 +108,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Fundação | 1/1 | Complete | 2026-12-23 |
 | 2. Meteorito | 1/1 | Complete | 2026-12-23 |
-| 3. Coop | 0/TBD | Not started | - |
+| 3. Coop | 1/1 | Complete | 2026-12-23 |
 | 4. Sistemas e crises | 0/TBD | Not started | - |
 | 5. Navegação e missão | 0/TBD | Not started | - |
 | 6. Criatura | 0/TBD | Not started | - |

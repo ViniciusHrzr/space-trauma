@@ -11,3 +11,4 @@ public sealed record SystemFailed(SystemKind Kind, RoomId Room) : SimEvent;
 public sealed record SystemRestored(SystemKind Kind, RoomId Room) : SimEvent;
 public sealed record PressureLow(RoomId Room) : SimEvent;
 public sealed record CrewDown(int CrewId) : SimEvent;
+public sealed record CrewRevived(int CrewId) : SimEvent;

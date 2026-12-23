@@ -20,34 +20,58 @@ public partial class Player : CharacterBody3D
     private readonly Camera3D _camera = new();
     private readonly SpringArm3D _arm = new();
     private readonly SpotLight3D _lantern = new();
-    private readonly Node3D _figure = new();
+    private readonly Figure _figure = new();
     private Ship _ship = null!;
+    private Link _link = null!;
     private Crate? _carried;
+    private float _carryTime;
     private float _pitch;
     private float _shake;
     private bool _thirdPerson = true;
     private bool _anchored;
 
-    public Crew Crew { get; private set; } = null!;
+    public int Peer { get; private set; } = 1;
+    public Crew Crew => _ship.AddCrew(Peer);
+    public WorkKind Work { get; private set; }
+    public int WorkTarget { get; private set; }
+    public int CarriedCrate => _carried?.Id ?? -1;
+    public Vector3 HoldPoint => _head.GlobalPosition - _head.GlobalBasis.Z * 1.25f - GlobalBasis.Y * 0.35f;
+    public float Pitch => _pitch;
+    public bool LanternOn => _lantern.Visible;
     public bool Controlled { get; set; } = true;
     public bool MagneticBoots { get; private set; }
     public bool Grabbing { get; private set; }
     public bool Floating { get; private set; }
     public bool Climbing { get; private set; }
-    public bool Welding { get; private set; }
+    public bool Welding => Work is WorkKind.Weld or WorkKind.Repair;
     public GodotObject? Target { get; private set; }
     public RoomId? Room { get; private set; }
 
-    public void Build(Ship ship, Vector3 position)
+    public void Assign(int peer)
+    {
+        _ship.RemoveCrew(Peer);
+        Peer = peer;
+    }
+
+    public void Respawn(Vector3 position)
+    {
+        _carried = null;
+        Velocity = Vector3.Zero;
+        GlobalTransform = new Transform3D(Basis.Identity, position);
+        MagneticBoots = false;
+        Work = WorkKind.None;
+    }
+
+    public void Build(Ship ship, Link link, Vector3 position)
     {
         _ship = ship;
-        Crew = ship.AddCrew();
+        _link = link;
         Position = position;
         CollisionLayer = Shapes.PlayerLayer;
         CollisionMask = Shapes.WorldLayer | Shapes.LooseLayer;
         FloorSnapLength = 0.25f;
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.35f, Height = 1.75f } });
-        BuildFigure();
+        AddChild(_figure);
         _head.Position = new Vector3(0f, HeadHeight, 0f);
         AddChild(_head);
         _arm.Position = new Vector3(0.4f, 0.15f, 0f);
@@ -133,6 +157,7 @@ public partial class Player : CharacterBody3D
     public override void _Process(double delta)
     {
         _figure.Visible = !Controlled || (_thirdPerson && _arm.GetHitLength() > 1f);
+        _figure.SetDown(Crew.Down);
         _shake = Mathf.Max(0f, _shake - (float)delta * 1.4f);
         var strength = _shake * _shake * 0.12f;
         _camera.HOffset = (GD.Randf() - 0.5f) * strength;
@@ -178,8 +203,8 @@ public partial class Player : CharacterBody3D
         MoveAndSlide();
         PushLoose();
         FindTarget();
-        Work(active, step);
-        Carry(step);
+        ChooseWork(active);
+        CheckCarry(step);
     }
 
     private void Walk(Vector2 move, Vector3 gravity, Vector3? surface, Vector3 wind, bool active, float step)
@@ -321,76 +346,52 @@ public partial class Player : CharacterBody3D
     {
         if (_carried is not null)
         {
-            Drop();
+            _carried = null;
             return;
         }
         switch (Target)
         {
             case DoorNode door:
-                door.Toggle();
+                _link.Request(RequestKind.Door, door.Door.Def.Id);
                 break;
-            case Crate crate:
+            case Crate { Holder: 0 } crate:
                 _carried = crate;
-                crate.Held = true;
-                crate.AddCollisionExceptionWith(this);
+                _carryTime = 0f;
                 break;
             case MachineNode { System: { Def.Kind: SystemKind.Gravity, Integrity: > 0.95f } system }:
-                var room = _ship.Room(system.Def.Room);
-                room.GravityMode = (GravityMode)(((int)room.GravityMode + 1) % Enum.GetValues<GravityMode>().Length);
+                _link.Request(RequestKind.Gravity, (int)system.Def.Room);
                 break;
         }
     }
 
-    private void Work(bool active, float step)
+    private void ChooseWork(bool active)
     {
-        Welding = false;
-        if (!active)
+        Work = WorkKind.None;
+        if (!active || !Input.IsActionPressed(Controls.Weld))
         {
             return;
         }
-        if (Target is BreachNode breach && Input.IsActionPressed(Controls.Weld))
+        (Work, WorkTarget) = Target switch
         {
-            _ship.Weld(breach.Breach, step);
-            breach.ShowWelding();
-            Welding = true;
-        }
-        else if (Target is MachineNode machine && machine.System.Integrity < 1f && Input.IsActionPressed(Controls.Weld))
-        {
-            _ship.Repair(machine.System, step);
-            Welding = true;
-        }
+            BreachNode breach => (WorkKind.Weld, breach.Breach.Id),
+            MachineNode { System.Integrity: < 1f } machine => (WorkKind.Repair, machine.Index),
+            Avatar avatar when _ship.FindCrew(avatar.Peer) is { Down: true } => (WorkKind.Revive, avatar.Peer),
+            _ => (WorkKind.None, 0)
+        };
     }
 
-    private void Carry(float step)
+    private void CheckCarry(float step)
     {
         if (_carried is null)
         {
             return;
         }
-        if (!IsInstanceValid(_carried) || Crew.Down)
+        _carryTime += step;
+        var refused = _carryTime > 0.6f && _carried.Holder != Peer;
+        if (refused || Crew.Down || _carried.Lost || HoldPoint.DistanceTo(_carried.GlobalPosition) > 2.6f)
         {
-            Drop();
-            return;
+            _carried = null;
         }
-        var goal = _head.GlobalPosition - _head.GlobalBasis.Z * 1.25f - GlobalBasis.Y * 0.35f;
-        var offset = goal - _carried.GlobalPosition;
-        if (offset.Length() > 2.2f)
-        {
-            Drop();
-            return;
-        }
-        _carried.LinearVelocity = Velocity + (offset * 12f).LimitLength(8f);
-        _carried.AngularVelocity = _carried.AngularVelocity.MoveToward(Vector3.Zero, 12f * step);
-    }
-
-    private void Drop()
-    {
-        if (_carried is not null && IsInstanceValid(_carried))
-        {
-            _carried.Held = false;
-            _carried.RemoveCollisionExceptionWith(this);
-        }
-        _carried = null;
     }
 
     private void PushLoose()
@@ -398,7 +399,7 @@ public partial class Player : CharacterBody3D
         for (var i = 0; i < GetSlideCollisionCount(); i++)
         {
             var hit = GetSlideCollision(i);
-            if (hit.GetCollider() is Crate crate)
+            if (hit.GetCollider() is Crate { Freeze: false } crate)
             {
                 crate.ApplyCentralImpulse(-hit.GetNormal() * 2.5f);
             }
@@ -409,22 +410,5 @@ public partial class Player : CharacterBody3D
     {
         _arm.SpringLength = _thirdPerson ? 2.4f : 0f;
         _arm.Position = _thirdPerson ? new Vector3(0.4f, 0.15f, 0f) : Vector3.Zero;
-    }
-
-    private void BuildFigure()
-    {
-        var suit = Shapes.Paint("8a6f3e", 0.1f, 0.85f);
-        var gear = Shapes.Paint("2b2e30", 0.5f, 0.6f);
-        _figure.AddChild(Shapes.Box(new Vector3(0.5f, 0.6f, 0.3f), new Vector3(0f, 0.2f, 0f), suit));
-        _figure.AddChild(Shapes.Box(new Vector3(0.34f, 0.34f, 0.34f), new Vector3(0f, 0.68f, 0f), gear));
-        _figure.AddChild(Shapes.Box(new Vector3(0.26f, 0.12f, 0.04f), new Vector3(0f, 0.7f, -0.18f), Shapes.Glow("7fd6c4", 0.8f)));
-        _figure.AddChild(Shapes.Box(new Vector3(0.36f, 0.5f, 0.18f), new Vector3(0f, 0.22f, 0.23f), gear));
-        foreach (var side in new[] { -1f, 1f })
-        {
-            _figure.AddChild(Shapes.Box(new Vector3(0.15f, 0.6f, 0.18f), new Vector3(side * 0.34f, 0.18f, 0f), suit));
-            _figure.AddChild(Shapes.Box(new Vector3(0.19f, 0.7f, 0.22f), new Vector3(side * 0.13f, -0.45f, 0f), suit));
-            _figure.AddChild(Shapes.Box(new Vector3(0.2f, 0.12f, 0.32f), new Vector3(side * 0.13f, -0.81f, -0.04f), gear));
-        }
-        AddChild(_figure);
     }
 }

@@ -11,7 +11,7 @@
 
 `Main` chama `Ship.Step` a cada passo de física. A nave avança a simulação e devolve uma lista de eventos, como `HullBreached`. `Main` transforma os eventos em visual, som, tranco e fala.
 
-`Ship` é a única dona do estado. O restante lê esse estado e pede mudanças por métodos como `Weld`, `Repair` e `LaunchMeteor`. No coop, só o anfitrião vai rodar `Ship.Step`, e os outros jogadores vão receber o estado pronto. A rede ainda não existe.
+`Ship` é a única dona do estado. O restante lê esse estado e pede mudanças por métodos como `Weld`, `Repair` e `LaunchMeteor`. No coop, só o anfitrião roda `Ship.Step`, e os outros jogadores recebem o estado pronto. Veja [Rede](REDE.md).
 
 ## Planta da nave
 
@@ -22,6 +22,8 @@
 - `ShipView`: gera paredes, luzes e etiquetas a partir da planta.
 - `Targets`: portas, máquinas, rombos e volumes.
 - `Player`: andar, flutuar, escada, botas, agarrar, carregar e soldar.
+- `Link`, `Avatar`, `Menu`: partida em rede, colegas e tela inicial.
+- `Figure`: corpo do tripulante.
 - `SchematicCamera`: vista isométrica.
 - `Soundscape`: som gerado por código; não há arquivos de áudio.
 - `Probe`: verificação automática dentro do Godot.

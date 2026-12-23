@@ -32,7 +32,7 @@ public sealed class Ship
     public IReadOnlyList<Breach> Breaches => _breaches;
     public IReadOnlyList<Meteor> Meteors => _meteors;
     public IReadOnlyList<Crew> Crew => _crew;
-    public float AirReserve { get; private set; } = Tuning.LifeSupportReserve;
+    public float AirReserve { get; internal set; } = Tuning.LifeSupportReserve;
     public bool Powered => Find(SystemKind.Reactor).Intact;
 
     public Room Room(RoomId id) => Rooms[(int)id];
@@ -54,11 +54,57 @@ public sealed class Ship
 
     public Vector3 WindAt(RoomId room, Vector3 point) => Atmosphere.WindAt(this, room, point);
 
-    public Crew AddCrew()
+    public Crew AddCrew(int id = 1)
     {
-        var member = new Crew(_crew.Count);
+        if (FindCrew(id) is { } known)
+        {
+            return known;
+        }
+        var member = new Crew(id);
         _crew.Add(member);
         return member;
+    }
+
+    public Crew? FindCrew(int id) => _crew.Find(member => member.Id == id);
+
+    public void RemoveCrew(int id) => _crew.RemoveAll(member => member.Id == id);
+
+    public void Revive(Crew member, float seconds)
+    {
+        if (!member.Down)
+        {
+            return;
+        }
+        member.ReviveProgress += seconds / Tuning.ReviveSeconds;
+        if (member.ReviveProgress < 1f)
+        {
+            return;
+        }
+        member.ReviveProgress = 0f;
+        member.Health = 0.4f;
+        member.Oxygenation = 0.7f;
+        _events.Add(new CrewRevived(member.Id));
+    }
+
+    public void Restart(int seed)
+    {
+        var crew = _crew.Select(member => member.Id).ToArray();
+        Snapshot.Apply(this, Snapshot.Write(new Ship(seed)));
+        _meteors.Clear();
+        _events.Clear();
+        Array.Fill(_pressureWarned, false);
+        Array.Fill(_systemWorking, true);
+        Emergencies.Restart();
+        foreach (var id in crew)
+        {
+            AddCrew(id);
+        }
+    }
+
+    internal void ReplaceBreaches(IEnumerable<Breach> breaches)
+    {
+        _breaches.Clear();
+        _breaches.AddRange(breaches);
     }
 
     public Meteor LaunchMeteor(RoomId? target = null)
@@ -105,6 +151,19 @@ public sealed class Ship
 
     public void Damage(ShipSystem system, float amount) =>
         system.Integrity = MathF.Max(0f, system.Integrity - amount);
+
+    public void Harm(Crew member, float amount)
+    {
+        if (member.Down)
+        {
+            return;
+        }
+        member.Health = MathF.Max(0f, member.Health - amount);
+        if (member.Down)
+        {
+            _events.Add(new CrewDown(member.Id));
+        }
+    }
 
     public IReadOnlyList<SimEvent> Step(float delta)
     {
@@ -206,6 +265,10 @@ public sealed class Ship
 
     private void StepCrew(float delta)
     {
+        foreach (var member in _crew.Where(member => member.Down))
+        {
+            member.ReviveProgress = MathF.Max(0f, member.ReviveProgress - 0.3f * delta / Tuning.ReviveSeconds);
+        }
         foreach (var member in _crew.Where(member => !member.Down))
         {
             var oxygenPressure = 0f;

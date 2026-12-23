@@ -47,11 +47,11 @@ Marcado significa construído e verificado por teste automático ou captura de t
 - [x] **REP-01**: Soldar
 - [x] **REP-02**: Consertar máquina
 - [ ] **REP-03**: Apagar fogo
-- [ ] **REP-04**: Reanimar
+- [x] **REP-04**: Reanimar
 
 ### Coop
 
-- [ ] **COP-01**: De 2 a 4 jogadores com um anfitrião
+- [x] **COP-01**: De 2 a 4 jogadores com um anfitrião
 
 ### Missão
 
@@ -99,8 +99,8 @@ Marcado significa construído e verificado por teste automático ou captura de t
 | REP-01 | Phase 2 | Complete |
 | REP-02 | Phase 2 | Complete |
 | REP-03 | Phase 4 | Pending |
-| REP-04 | Phase 3 | Pending |
-| COP-01 | Phase 3 | Pending |
+| REP-04 | Phase 3 | Complete |
+| COP-01 | Phase 3 | Complete |
 | MIS-01 | Phase 5 | Pending |
 | MIS-02 | Phase 5 | Pending |
 | MIS-03 | Phase 5 | Pending |

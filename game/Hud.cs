@@ -42,7 +42,7 @@ public partial class Hud : CanvasLayer
 
     public void Say(string line) => _lines.Enqueue(line);
 
-    public void Refresh(Ship ship, Player player, bool schematic, int aboard, int lost)
+    public void Refresh(Ship ship, Player player, bool schematic, int aboard, int lost, bool hosting)
     {
         var room = player.Room is { } id ? ship.Room(id) : null;
         _room.Text = room is null
@@ -52,7 +52,7 @@ public partial class Hud : CanvasLayer
         var stance = player.Grabbing ? "Agarrado" : player.Climbing ? "Na escada" : player.Floating ? "Flutuando" : "De pé";
         _body.Text = $"Saúde {player.Crew.Health * 100f:0}%\nFôlego {player.Crew.Oxygenation * 100f:0}%\n{stance}\n" +
                      $"Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\nVolumes a bordo {aboard}\nVolumes perdidos {lost}";
-        _prompt.Text = player.Crew.Down ? "Você apagou. R para recomeçar." : schematic ? "" : Prompt(player);
+        _prompt.Text = player.Crew.Down ? Fallen(ship, hosting) : schematic ? "" : Prompt(ship, player);
         _reticle.Visible = !schematic;
         _help.Text = schematic
             ? "WASD mover  Roda do mouse aproximar  Z/X girar  Espaço trocar de andar  Tab voltar"
@@ -72,11 +72,22 @@ public partial class Hud : CanvasLayer
         _voice.Modulate = new Color(1f, 1f, 1f, fade);
     }
 
-    private static string Prompt(Player player) => player.Target switch
+    private static string Fallen(Ship ship, bool hosting)
+    {
+        if (ship.Crew.Any(member => !member.Down))
+        {
+            return "Você apagou. Espere alguém reanimar você.";
+        }
+        return hosting ? "Ninguém ficou de pé. R para recomeçar." : "Ninguém ficou de pé. O anfitrião pode recomeçar.";
+    }
+
+    private static string Prompt(Ship ship, Player player) => player.Target switch
     {
         BreachNode breach => $"Segure o clique esquerdo para soldar  {breach.Breach.WeldProgress * 100f:0}%",
         DoorNode door => door.Door.Open ? "E fechar" : "E abrir",
-        Crate => "E pegar volume",
+        Avatar avatar when ship.FindCrew(avatar.Peer) is { Down: true } member =>
+            $"{avatar.Title}: segure o clique esquerdo para reanimar  {member.ReviveProgress * 100f:0}%",
+        Crate { Holder: 0 } => "E pegar volume",
         MachineNode machine when machine.System.Integrity < 0.95f =>
             $"{machine.Title}: segure o clique esquerdo para consertar  {machine.System.Integrity * 100f:0}%",
         MachineNode { System.Def.Kind: SystemKind.Gravity } => "E mudar a direção da gravidade",

@@ -33,6 +33,7 @@ public static class Tuning
     public const float FailureThreshold = 0.25f;
     public const float RepairSeconds = 10f;
     public const float WeldSeconds = 9f;
+    public const float ReviveSeconds = 6f;
     public const float ShipMass = 200_000f;
     public const float JoltGain = 6f;
 

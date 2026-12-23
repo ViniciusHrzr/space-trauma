@@ -11,6 +11,7 @@ public partial class ShipView : Node3D
     private readonly Dictionary<RoomId, StandardMaterial3D> _tubes = [];
     private readonly Dictionary<RoomId, Label3D> _labels = [];
     private readonly Dictionary<int, BreachNode> _breaches = [];
+    private readonly List<BreachNode> _scars = [];
     private readonly List<MachineNode> _machines = [];
     private readonly List<DoorNode> _doors = [];
     private readonly Node3D[] _decks = [new(), new()];
@@ -58,26 +59,41 @@ public partial class ShipView : Node3D
         foreach (var system in ship.Systems)
         {
             var node = new MachineNode();
-            node.Build(ship, system);
+            node.Build(ship, system, _machines.Count);
             _decks[ShipLayout.Room(system.Def.Room).Deck].AddChild(node);
             _machines.Add(node);
         }
     }
 
-    public void AddBreach(Breach breach)
+    public void SyncBreaches()
     {
-        var node = new BreachNode();
-        node.Build(breach);
-        AddChild(node);
-        _breaches[breach.Id] = node;
+        foreach (var breach in _ship.Breaches)
+        {
+            if (_breaches.ContainsKey(breach.Id))
+            {
+                continue;
+            }
+            var node = new BreachNode();
+            node.Build(breach);
+            AddChild(node);
+            _breaches[breach.Id] = node;
+        }
+        foreach (var (id, node) in _breaches.Where(pair => !_ship.Breaches.Contains(pair.Value.Breach)).ToArray())
+        {
+            _breaches.Remove(id);
+            node.Seal();
+            _scars.Add(node);
+        }
     }
 
-    public void SealBreach(Breach breach)
+    public void Clean()
     {
-        if (_breaches.Remove(breach.Id, out var node))
+        SyncBreaches();
+        foreach (var scar in _scars)
         {
-            node.Seal();
+            scar.QueueFree();
         }
+        _scars.Clear();
     }
 
     public void ShowSchematic(bool schematic, int deck)

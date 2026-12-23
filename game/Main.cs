@@ -8,46 +8,72 @@ public partial class Main : Node3D
     private const float CabinAmbient = 0.35f;
     private const float SchematicAmbient = 4f;
 
+    private const float WorkReach = 3.6f;
+
+    public static readonly Vector3 SpawnPoint = new(0f, ShipLayout.UpperFloor + 0.95f, -1.5f);
+
     private readonly List<Crate> _crates = [];
     private readonly SchematicCamera _schematic = new();
     private readonly Hud _hud = new();
     private readonly Soundscape _sound = new();
+    private readonly Menu _menu = new();
     private readonly Godot.Environment _environment = new();
 
     public Ship Ship { get; private set; } = null!;
     public ShipView View { get; } = new();
     public Player Player { get; } = new();
+    public Link Link { get; } = new() { Name = "Link" };
     public IReadOnlyList<Crate> Crates => _crates;
-    public int LostCrates { get; private set; }
+    public int LostCrates => _crates.Count(crate => crate.Lost);
+    public bool Running { get; private set; }
+    public string LastLine { get; private set; } = "";
+    public int Shakes { get; private set; }
 
     public override void _Ready()
     {
         Controls.Register();
         var arguments = OS.GetCmdlineUserArgs();
-        var testing = arguments.Contains("--check") || arguments.Contains("--shots");
+        var testing = arguments.Any(argument => argument.StartsWith("--check") || argument == "--shots");
         Ship = new Ship(testing ? 7 : (int)(GD.Randi() & 0x7fffffff));
         Ship.Emergencies.Enabled = !testing;
         BuildSpace();
         AddChild(View);
         View.Build(Ship);
-        Player.Build(Ship, new Vector3(0f, ShipLayout.UpperFloor + 0.95f, -1.5f));
+        Link.Build(this);
+        AddChild(Link);
+        Link.Closed += Leave;
+        Player.Build(Ship, Link, SpawnPoint);
+        Player.Controlled = false;
         AddChild(Player);
         BuildCargo();
         AddChild(_schematic);
         AddChild(_hud);
         AddChild(_sound);
+        BuildMenu();
         Player.MakeCurrent();
         if (testing)
         {
             var probe = new Probe();
-            probe.Build(this, arguments.Contains("--shots"));
+            probe.Build(this, arguments);
             AddChild(probe);
         }
-        else
+    }
+
+    public void Begin()
+    {
+        Running = true;
+        _menu.Visible = false;
+        SetSchematic(false);
+    }
+
+    public void Joined()
+    {
+        foreach (var crate in _crates)
         {
-            Input.MouseMode = Input.MouseModeEnum.Captured;
-            _hud.Say("Vocês acordaram. Eu nunca dormi.");
+            crate.BecomeMirror();
         }
+        Player.Respawn(SpawnPoint);
+        Begin();
     }
 
     public void SetSchematic(bool active)
@@ -63,23 +89,77 @@ public partial class Main : Node3D
         }
     }
 
+    public void Fulfil(RequestKind kind, int id)
+    {
+        switch (kind)
+        {
+            case RequestKind.Door when id >= 0 && id < Ship.Doors.Length:
+                Ship.Doors[id].Open = !Ship.Doors[id].Open;
+                break;
+            case RequestKind.Gravity when id >= 0 && id < Ship.Rooms.Length:
+                var room = Ship.Rooms[id];
+                room.GravityMode = (GravityMode)(((int)room.GravityMode + 1) % Enum.GetValues<GravityMode>().Length);
+                break;
+            case RequestKind.Meteor:
+                Ship.LaunchMeteor();
+                break;
+        }
+    }
+
+    public void Hear(string line)
+    {
+        LastLine = line;
+        _hud.Say(line);
+    }
+
+    public void Feel(RoomId room, Vector3 jolt)
+    {
+        Shakes++;
+        Player.Jolt(jolt);
+        _sound.Impact(room == Player.Room ? 1f : 0.55f);
+    }
+
+    public void Respawn()
+    {
+        Player.Respawn(SpawnPoint);
+        View.Clean();
+    }
+
+    public void Restart()
+    {
+        if (!Link.Hosting || !Ship.Crew.All(member => member.Down))
+        {
+            return;
+        }
+        Ship.Restart((int)(GD.Randi() & 0x7fffffff));
+        foreach (var crate in _crates)
+        {
+            crate.ReturnHome();
+        }
+        Link.RestartEveryone();
+    }
+
     public override void _UnhandledInput(InputEvent input)
     {
+        if (!Running)
+        {
+            return;
+        }
         if (input.IsActionPressed(Controls.Schematic))
         {
             SetSchematic(!_schematic.Active);
         }
         else if (input.IsActionPressed(Controls.Meteor))
         {
-            Ship.LaunchMeteor();
+            Link.Request(RequestKind.Meteor, 0);
         }
         else if (input.IsActionPressed(Controls.Release))
         {
             Input.MouseMode = Input.MouseModeEnum.Visible;
         }
-        else if (input.IsActionPressed(Controls.Restart) && Player.Crew.Down)
+        else if (input.IsActionPressed(Controls.Restart))
         {
-            GetTree().ReloadCurrentScene();
+            Restart();
         }
         else if (input is InputEventMouseButton { Pressed: true } && !_schematic.Active)
         {
@@ -89,17 +169,27 @@ public partial class Main : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
-        foreach (var happened in Ship.Step((float)delta))
+        if (!Running)
         {
-            React(happened);
+            return;
         }
-        MoveCrates();
+        if (Link.Hosting)
+        {
+            Direct((float)delta);
+        }
+        View.SyncBreaches();
+        ShowWork(PlayerState.Of(Player));
+        foreach (var avatar in Link.Avatars.Values)
+        {
+            ShowWork(avatar.State);
+        }
     }
 
     public override void _Process(double delta)
     {
         View.ShowSchematic(_schematic.Active, _schematic.Deck);
-        _hud.Refresh(Ship, Player, _schematic.Active, _crates.Count, LostCrates);
+        _hud.Visible = Running;
+        _hud.Refresh(Ship, Player, _schematic.Active, _crates.Count - LostCrates, LostCrates, Link.Hosting);
         if (Player.Room is not { } id)
         {
             return;
@@ -110,51 +200,143 @@ public partial class Main : Node3D
         _sound.Welding = Player.Welding;
     }
 
-    private void React(SimEvent happened)
+    private void Direct(float delta)
     {
-        switch (happened)
+        Assist(1, PlayerState.Of(Player), delta);
+        foreach (var avatar in Link.Avatars.Values)
         {
-            case MeteorImpact impact:
-                var jolt = impact.Jolt.ToGodot();
-                Player.Jolt(jolt);
-                foreach (var crate in _crates)
-                {
-                    crate.LinearVelocity -= jolt;
-                }
-                _sound.Impact(impact.Room == Player.Room ? 1f : 0.55f);
-                break;
-            case HullBreached breached:
-                View.AddBreach(breached.Breach);
-                break;
-            case BreachSealed closed:
-                View.SealBreach(closed.Breach);
-                break;
+            Ship.AddCrew(avatar.Peer).Room = ShipLayout.RoomAt(avatar.GlobalPosition.ToSim())?.Id;
+            Assist(avatar.Peer, avatar.State, delta);
         }
-        if (ShipVoice.Speak(happened, Ship.Working(SystemKind.Sensors)) is { } line)
+        foreach (var happened in Ship.Step(delta))
         {
-            _hud.Say(line);
+            React(happened);
+        }
+        MoveCrates(delta);
+    }
+
+    private void Assist(int peer, PlayerState state, float delta)
+    {
+        if (Ship.AddCrew(peer).Down)
+        {
+            return;
+        }
+        switch (state.Work)
+        {
+            case WorkKind.Weld when Ship.Breaches.FirstOrDefault(breach => breach.Id == state.WorkTarget) is { } breach
+                                    && breach.Position.ToGodot().DistanceTo(state.Position) < WorkReach:
+                Ship.Weld(breach, delta);
+                break;
+            case WorkKind.Repair when state.WorkTarget >= 0 && state.WorkTarget < Ship.Systems.Length
+                                      && Ship.Systems[state.WorkTarget] is var system
+                                      && system.Def.Position.ToGodot().DistanceTo(state.Position) < WorkReach + 1f:
+                Ship.Repair(system, delta);
+                break;
+            case WorkKind.Revive when PlaceOf(state.WorkTarget) is { } place && place.DistanceTo(state.Position) < WorkReach:
+                Ship.Revive(Ship.AddCrew(state.WorkTarget), delta);
+                break;
         }
     }
 
-    private void MoveCrates()
+    private Vector3? PlaceOf(int peer) =>
+        peer == 1 ? Player.GlobalPosition
+        : Link.Avatars.TryGetValue(peer, out var avatar) ? avatar.GlobalPosition
+        : null;
+
+    private void ShowWork(PlayerState state)
     {
-        for (var i = _crates.Count - 1; i >= 0; i--)
+        if (state.Work == WorkKind.Weld && View.Breaches.TryGetValue(state.WorkTarget, out var node))
         {
-            var crate = _crates[i];
+            node.ShowWelding();
+        }
+    }
+
+    private void React(SimEvent happened)
+    {
+        if (happened is MeteorImpact impact)
+        {
+            var jolt = impact.Jolt.ToGodot();
+            foreach (var crate in _crates.Where(crate => !crate.Lost))
+            {
+                crate.LinearVelocity -= jolt;
+            }
+            Link.Shake(impact.Room, jolt);
+        }
+        if (ShipVoice.Speak(happened, Ship.Working(SystemKind.Sensors)) is { } line)
+        {
+            Link.Announce(line);
+        }
+    }
+
+    private PlayerState? HolderState(int peer)
+    {
+        if (peer == 0 || Ship.FindCrew(peer) is not { Down: false })
+        {
+            return null;
+        }
+        return peer == 1 ? PlayerState.Of(Player)
+            : Link.Avatars.TryGetValue(peer, out var avatar) ? avatar.State
+            : null;
+    }
+
+    private void AssignHolders()
+    {
+        foreach (var crate in _crates)
+        {
+            if (crate.Holder != 0 && HolderState(crate.Holder)?.Carried != crate.Id)
+            {
+                Release(crate);
+            }
+        }
+        foreach (var peer in Link.Avatars.Keys.Prepend(1))
+        {
+            if (HolderState(peer) is not { Carried: >= 0 } state || state.Carried >= _crates.Count)
+            {
+                continue;
+            }
+            var crate = _crates[state.Carried];
+            if (crate.Holder == 0 && !crate.Lost && _crates.All(other => other.Holder != peer) &&
+                crate.GlobalPosition.DistanceTo(state.Position) < WorkReach)
+            {
+                crate.Holder = peer;
+                crate.AddCollisionExceptionWith(BodyOf(peer));
+            }
+        }
+    }
+
+    private void Release(Crate crate)
+    {
+        if (BodyOf(crate.Holder) is { } body)
+        {
+            crate.RemoveCollisionExceptionWith(body);
+        }
+        crate.Holder = 0;
+    }
+
+    private PhysicsBody3D? BodyOf(int peer) => peer == 1 ? Player : Link.Avatars.GetValueOrDefault(peer);
+
+    private void MoveCrates(float delta)
+    {
+        AssignHolders();
+        foreach (var crate in _crates.Where(crate => !crate.Lost))
+        {
+            if (HolderState(crate.Holder) is { } holder)
+            {
+                var offset = holder.Hold - crate.GlobalPosition;
+                crate.LinearVelocity = (offset * 14f).LimitLength(9f);
+                crate.AngularVelocity = crate.AngularVelocity.MoveToward(Vector3.Zero, 12f * delta);
+                continue;
+            }
             var position = crate.GlobalPosition.ToSim();
             if (ShipLayout.RoomAt(position) is not { } def)
             {
-                Lose(crate);
+                crate.SetLost(true);
                 continue;
             }
             var room = Ship.Room(def.Id);
-            if (!crate.Held && Ship.Breaches.Any(breach => Swallows(breach, room, position)))
+            if (Ship.Breaches.Any(breach => Swallows(breach, room, position)))
             {
-                Lose(crate);
-                continue;
-            }
-            if (crate.Held)
-            {
+                crate.SetLost(true);
                 continue;
             }
             var wind = Ship.WindAt(def.Id, position).ToGodot();
@@ -166,18 +348,47 @@ public partial class Main : Node3D
         }
     }
 
+    private void BuildMenu()
+    {
+        AddChild(_menu);
+        _menu.Show(LastReason);
+        LastReason = "";
+        _menu.Alone += () =>
+        {
+            Begin();
+            Hear("Você acordou. Eu nunca dormi.");
+        };
+        _menu.Hosted += name =>
+        {
+            var error = Link.Host(name, Link.DefaultPort);
+            if (error != Error.Ok)
+            {
+                _menu.Show($"Não consegui abrir a porta {Link.DefaultPort} ({error}).");
+                return;
+            }
+            Begin();
+            Hear("Vocês acordaram. Eu nunca dormi.");
+        };
+        _menu.Joined += (name, address) =>
+        {
+            var error = Link.Join(name, address, Link.DefaultPort);
+            _menu.Show(error == Error.Ok ? "Conectando..." : $"Endereço inválido ({error}).", error == Error.Ok);
+        };
+    }
+
+    private void Leave(string reason)
+    {
+        LastReason = reason;
+        GetTree().ReloadCurrentScene();
+    }
+
+    public static string LastReason { get; private set; } = "";
+
     private static bool Swallows(Breach breach, Room room, System.Numerics.Vector3 position) =>
         breach.Room == room.Def.Id &&
         breach.WeldProgress < 0.5f &&
         room.Pressure > 8_000f &&
         System.Numerics.Vector3.Distance(breach.Position, position) < breach.Radius + 0.35f;
-
-    private void Lose(Crate crate)
-    {
-        _crates.Remove(crate);
-        crate.QueueFree();
-        LostCrates++;
-    }
 
     private void BuildCargo()
     {
@@ -185,7 +396,7 @@ public partial class Main : Node3D
         {
             var crate = new Crate();
             var column = i % 5;
-            crate.Build(new Vector3(2.2f - i / 5 * 0.8f, 0.31f, -14.8f + column * 0.85f));
+            crate.Build(i, new Vector3(2.2f - i / 5 * 0.8f, 0.31f, -14.8f + column * 0.85f));
             AddChild(crate);
             _crates.Add(crate);
         }

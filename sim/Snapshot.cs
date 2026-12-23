@@ -1,0 +1,125 @@
+using System.Numerics;
+
+namespace SpaceTrauma.Sim;
+
+public static class Snapshot
+{
+    public static byte[] Write(Ship ship)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write(ship.AirReserve);
+        foreach (var room in ship.Rooms)
+        {
+            writer.Write(room.Oxygen);
+            writer.Write(room.Inert);
+            writer.Write(room.Temperature);
+            writer.Write(room.WallTemperature);
+            writer.Write(room.HullIntegrity);
+            writer.Write((byte)room.GravityMode);
+        }
+        foreach (var door in ship.Doors)
+        {
+            writer.Write(door.Open);
+            writer.Write(door.Flow);
+        }
+        foreach (var system in ship.Systems)
+        {
+            writer.Write(system.Integrity);
+        }
+        writer.Write((byte)ship.Crew.Count);
+        foreach (var member in ship.Crew)
+        {
+            writer.Write(member.Id);
+            writer.Write(member.Health);
+            writer.Write(member.Oxygenation);
+            writer.Write(member.ReviveProgress);
+        }
+        writer.Write((ushort)ship.Breaches.Count);
+        foreach (var breach in ship.Breaches)
+        {
+            writer.Write(breach.Id);
+            writer.Write((byte)breach.Room);
+            writer.Write((byte)breach.Face);
+            writer.Write(breach.Position.X);
+            writer.Write(breach.Position.Y);
+            writer.Write(breach.Position.Z);
+            writer.Write(breach.Radius);
+            writer.Write(breach.WeldProgress);
+            writer.Write(breach.VolumetricFlow);
+        }
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    public static void Apply(Ship ship, byte[] data)
+    {
+        using var reader = new BinaryReader(new MemoryStream(data));
+        ship.AirReserve = reader.ReadSingle();
+        foreach (var room in ship.Rooms)
+        {
+            room.Oxygen = reader.ReadSingle();
+            room.Inert = reader.ReadSingle();
+            room.Temperature = reader.ReadSingle();
+            room.WallTemperature = reader.ReadSingle();
+            room.HullIntegrity = reader.ReadSingle();
+            room.GravityMode = (GravityMode)reader.ReadByte();
+        }
+        foreach (var door in ship.Doors)
+        {
+            door.Open = reader.ReadBoolean();
+            door.Flow = reader.ReadSingle();
+        }
+        foreach (var system in ship.Systems)
+        {
+            system.Integrity = reader.ReadSingle();
+        }
+        ReadCrew(ship, reader);
+        ReadBreaches(ship, reader);
+    }
+
+    private static void ReadCrew(Ship ship, BinaryReader reader)
+    {
+        var present = new HashSet<int>();
+        var count = reader.ReadByte();
+        for (var i = 0; i < count; i++)
+        {
+            var member = ship.AddCrew(reader.ReadInt32());
+            member.Health = reader.ReadSingle();
+            member.Oxygenation = reader.ReadSingle();
+            member.ReviveProgress = reader.ReadSingle();
+            present.Add(member.Id);
+        }
+        foreach (var gone in ship.Crew.Where(member => !present.Contains(member.Id)).ToArray())
+        {
+            ship.RemoveCrew(gone.Id);
+        }
+    }
+
+    private static void ReadBreaches(Ship ship, BinaryReader reader)
+    {
+        var known = ship.Breaches.ToDictionary(breach => breach.Id);
+        var current = new List<Breach>();
+        var count = reader.ReadUInt16();
+        for (var i = 0; i < count; i++)
+        {
+            var id = reader.ReadInt32();
+            var room = (RoomId)reader.ReadByte();
+            var face = (Face)reader.ReadByte();
+            var position = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+            var radius = reader.ReadSingle();
+            if (!known.Remove(id, out var breach))
+            {
+                breach = new Breach(id, room, face, position, radius);
+            }
+            breach.WeldProgress = reader.ReadSingle();
+            breach.VolumetricFlow = reader.ReadSingle();
+            current.Add(breach);
+        }
+        foreach (var closed in known.Values)
+        {
+            closed.WeldProgress = 1f;
+        }
+        ship.ReplaceBreaches(current);
+    }
+}
