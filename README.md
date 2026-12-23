@@ -4,7 +4,11 @@ Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fa
 
 **Estado:** fases 1 a 6 de 8 construídas, com coop de até 4 jogadores. Veja o [roteiro](.planning/ROADMAP.md).
 
-## Rodar
+## Baixar para Windows
+
+Baixe o zip na página de [versões](https://github.com/ViniciusHrzr/space-trauma/releases/latest), extraia tudo e abra `SpaceTrauma.exe`. O passo a passo para jogar em grupo está no `LEIA-ME.txt`.
+
+## Rodar pelo código
 
 1. Instale o [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) e o [Godot 4.8 .NET](https://godotengine.org/download). A versão comum do Godot, sem .NET, não abre o projeto.
 2. Abra `project.godot` no Godot, espere a importação e aperte F5.
