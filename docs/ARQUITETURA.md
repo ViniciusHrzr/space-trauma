@@ -35,14 +35,15 @@
 - `Lens`: vinheta, granulação, gelo e falta de ar sobre a imagem.
 - `SchematicCamera`: vista isométrica.
 - `Soundscape`: som gerado por código; não há arquivos de áudio.
-- `Probe`: verificação automática dentro do Godot.
+- `Nest`, `CreatureNode`, `CreatureBody`, `CreatureSounds`, `Feeler`: criatura. Veja [Criatura](CRIATURA.md).
+- `Probe`, `ProbeCreature`: verificação automática dentro do Godot.
 
 ## Camadas de colisão
 
 | Camada | Uso |
 |---|---|
 | `WorldLayer` | casco, portas e máquinas |
-| `LooseLayer` | volumes |
+| `LooseLayer` | volumes e criatura |
 | `PlayerLayer` | tripulantes |
 | `TargetLayer` | o que a mira encontra |
 | `DebrisLayer` | objetos soltos |

@@ -16,6 +16,15 @@ godot --headless --path . --fixed-fps 60 -- --check
 
 A verificação anda, muda a gravidade, sobe e desce a escada, abre portas, abre um rombo, solda e chama um meteorito. A saída termina com `PROBE failures=0`.
 
+Criatura, no mesmo formato:
+
+```
+godot --headless --path . --fixed-fps 60 -- --check-creature
+godot --headless --path . --fixed-fps 60 -- --check-creature-entries
+```
+
+A segunda solta a criatura em cada sala, quatro vezes, e confere se ela alcança o jogador.
+
 Coop com quatro processos na mesma máquina, em cerca de um minuto. Compile antes com `dotnet build SpaceTrauma.csproj`:
 
 ```
@@ -28,4 +37,5 @@ Capturas de tela, com a pasta de destino em `SHOTS_DIR`:
 
 ```
 godot --path . --fixed-fps 60 -- --shots
+godot --path . --fixed-fps 60 -- --check-creature-shots
 ```

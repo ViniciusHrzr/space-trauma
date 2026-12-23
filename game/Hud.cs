@@ -8,7 +8,7 @@ public partial class Hud : CanvasLayer
     private const string Help =
         "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar/apagar  Clique dir. pegar/agarrar\n" +
         "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  H esconder ajuda  Esc soltar mouse\n" +
-        "Testes: G gravidade da sala  T gravidade da nave  F9 chamar meteorito";
+        "Testes: G gravidade da sala  T gravidade da nave  F9 chamar meteorito  F10 chamar criatura";
 
     private readonly Label _room = new();
     private readonly Label _body = new();
@@ -140,6 +140,7 @@ public partial class Hud : CanvasLayer
         BreachNode breach => $"Segure o clique esquerdo para soldar  {breach.Breach.WeldProgress * 100f:0}%",
         DoorNode { Door.Def.Id: ShipLayout.DockDoor } when !ship.Voyage.Docked => "Travada durante a viagem",
         DoorNode door => door.Door.Open ? "E fechar" : "E abrir",
+        CreatureNode { Creature.Alive: true } => "Segure o clique esquerdo para queimar",
         FireNode fire => $"Segure o clique esquerdo para apagar  {fire.Fire.Intensity * 100f:0}%",
         MachineNode { System.Def.Kind: SystemKind.Reactor } when ship.Tripped => "E religar a energia",
         Avatar avatar when ship.FindCrew(avatar.Peer) is { Down: true } member =>

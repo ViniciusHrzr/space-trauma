@@ -3,10 +3,10 @@ gsd_state_version: '1.0'
 status: in_progress
 progress:
   total_phases: 8
-  completed_phases: 5
-  total_plans: 5
-  completed_plans: 5
-  percent: 62
+  completed_phases: 6
+  total_plans: 6
+  completed_plans: 6
+  percent: 75
 ---
 
 # Project State
@@ -16,22 +16,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** a nave é a personagem principal.
-**Current focus:** Criatura e terror, em branches separadas
+**Current focus:** Terror
 
 ## Current Position
 
-Phase: 6 of 8 (Criatura) e 7 of 8 (Terror), em paralelo
-Plan: em andamento nas branches de cada fase
+Phase: 7 of 8 (Terror)
+Plan: em andamento na branch da fase
 Status: In progress
-Last activity: 2026-12-23 — fase 5 construída e visual refeito
+Last activity: 2026-12-23 — fase 6 construída
 
-Progress: [██████░░░░] 62%
+Progress: [████████░░] 75%
 
 ## Accumulated Context
 
 ### Pending Todos
 
-- Vinicius jogar as fases 1 a 5 e dizer o que muda.
+- Vinicius jogar as fases 1 a 6 e dizer o que muda.
 - Definir o que se constrói na visão isométrica, já que a nave do MVP é fixa.
 
 ### Blockers/Concerns

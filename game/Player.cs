@@ -61,7 +61,7 @@ public partial class Player : CharacterBody3D
     public bool Holding => _carried is not null || _held is not null;
     public event Action? Stepped;
     public event Action<float>? Landed;
-    public bool Welding => Work is WorkKind.Weld or WorkKind.Repair;
+    public bool Welding => Work is WorkKind.Weld or WorkKind.Repair or WorkKind.Burn;
     public GodotObject? Target { get; private set; }
     public RoomId? Room { get; private set; }
 
@@ -577,6 +577,7 @@ public partial class Player : CharacterBody3D
         {
             BreachNode breach => (WorkKind.Weld, breach.Breach.Id),
             MachineNode { System.Integrity: < 1f } machine => (WorkKind.Repair, machine.Index),
+            CreatureNode { Creature.Alive: true } creature => (WorkKind.Burn, creature.Creature.Id),
             FireNode fire => (WorkKind.Extinguish, fire.Fire.Id),
             Avatar avatar when _ship.FindCrew(avatar.Peer) is { Down: true } => (WorkKind.Revive, avatar.Peer),
             _ => (WorkKind.None, 0)

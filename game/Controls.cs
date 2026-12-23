@@ -23,6 +23,7 @@ public static class Controls
     public const string Lantern = "lantern";
     public const string Help = "help";
     public const string Meteor = "meteor";
+    public const string Creature = "creature";
     public const string RoomGravity = "room_gravity";
     public const string ShipGravity = "ship_gravity";
     public const string Restart = "restart";
@@ -47,6 +48,7 @@ public static class Controls
         Bind(Lantern, Key.F);
         Bind(Help, Key.H);
         Bind(Meteor, Key.F9);
+        Bind(Creature, Key.F10);
         Bind(RoomGravity, Key.G);
         Bind(ShipGravity, Key.T);
         Bind(Restart, Key.R);

@@ -11,7 +11,7 @@ Da nave habitável até a entrega completa em grupo. A rede vem antes dos sistem
 - [x] **Phase 3: Coop** - Duas a quatro pessoas na mesma nave
 - [x] **Phase 4: Sistemas e crises** - Os sistemas quebram e derrubam uns aos outros
 - [x] **Phase 5: Navegação e missão** - Uma entrega completa, do início ao resultado
-- [ ] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
+- [x] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
 - [ ] **Phase 7: Terror** - O som e a luz deixam a tripulação insegura
 - [ ] **Phase 8: Construção** - A visão isométrica serve para montar a nave
 
@@ -89,7 +89,10 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. A criatura usa o rombo ou a escotilha
   2. A tripulação consegue feri-la ou isolá-la
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [x] 06-01: Uma criatura entra e caça a tripulação
 
 ### Phase 7: Terror
 **Goal**: O som e a luz deixam a tripulação insegura
@@ -117,6 +120,6 @@ Plans:
 | 3. Coop | 1/1 | Complete | 2026-12-23 |
 | 4. Sistemas e crises | 1/1 | Complete | 2026-12-23 |
 | 5. Navegação e missão | 1/1 | Complete | 2026-12-23 |
-| 6. Criatura | 0/TBD | Not started | - |
+| 6. Criatura | 1/1 | Complete | 2026-12-23 |
 | 7. Terror | 0/TBD | Not started | - |
 | 8. Construção | 0/TBD | Not started | - |
