@@ -56,3 +56,7 @@ Abaixo de 16 kPa de oxigênio, o fôlego cai. Sem fôlego, a saúde cai. Vácuo,
 ## Voz da nave
 
 `ShipVoice` converte eventos em falas. Com os sensores quebrados, a nave sente o dano e não diz onde foi.
+
+## Teclas de teste da gravidade
+
+G e T seguem a ordem zero, esquerda, direita, chão, teto, proa e popa. T parte da direção da sala do jogador e aplica a próxima em todas as salas. Sem energia ou com o gerador quebrado, a sala continua sem gravidade, e o painel mostra "sem gerador". A doca não tem gerador e sempre obedece. Ela volta ao chão quando a nave parte.

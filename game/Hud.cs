@@ -7,7 +7,7 @@ public partial class Hud : CanvasLayer
 {
     private const string Help =
         "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar/apagar  Clique dir. agarrar\n" +
-        "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  F9 chamar meteorito  H esconder ajuda  Esc soltar mouse";
+        "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  G gravidade da sala  T gravidade da nave  F9 chamar meteorito  H esconder ajuda  Esc soltar mouse";
 
     private readonly Label _room = new();
     private readonly Label _body = new();
@@ -62,7 +62,7 @@ public partial class Hud : CanvasLayer
         _room.Text = room is null
             ? ""
             : $"{room.Def.Name}\nPressão {room.Pressure / 1000f:0.0} kPa\nOxigênio {room.OxygenPressure / 1000f:0.0} kPa\n" +
-              $"Temperatura {room.Temperature - 273.15f:0} °C\nCasco {room.HullIntegrity * 100f:0}%\nReserva de ar {ship.AirReserve / Tuning.LifeSupportReserve * 100f:0}%" +
+              $"Temperatura {room.Temperature - 273.15f:0} °C\nCasco {room.HullIntegrity * 100f:0}%\nGravidade {Direction(ship, room)}\nReserva de ar {ship.AirReserve / Tuning.LifeSupportReserve * 100f:0}%" +
               (ship.Working(SystemKind.Sensors) ? $"\nCalor do reator {ship.ReactorHeat * 100f:0}%" : "");
         var stance = player.Grabbing ? "Agarrado" : player.Climbing ? "Na escada" : player.Floating ? "Flutuando" : "De pé";
         _body.Text = $"{stance}   Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\nVolumes a bordo {aboard}   perdidos {lost}";
@@ -97,6 +97,20 @@ public partial class Hud : CanvasLayer
         var fade = _voiceTime > 0d ? 1f : Mathf.Max(0f, 1f + (float)_voiceTime);
         _voice.Modulate = new Color(1f, 1f, 1f, fade);
     }
+
+    private static string Direction(Ship ship, Room room) =>
+        ship.GravityIn(room.Def.Id) == System.Numerics.Vector3.Zero && room.GravityMode != GravityMode.Zero
+            ? "sem gerador"
+            : room.GravityMode switch
+            {
+                GravityMode.Left => "esquerda",
+                GravityMode.Right => "direita",
+                GravityMode.Down => "chão",
+                GravityMode.Up => "teto",
+                GravityMode.Front => "proa",
+                GravityMode.Back => "popa",
+                _ => "zero"
+            };
 
     private static string Goal(Ship ship) => ship.Voyage.Stage switch
     {
@@ -164,7 +178,7 @@ public partial class Gauges : Control
 
     public override void _Draw()
     {
-        Plate(new Rect2(16f, 16f, 226f, 200f));
+        Plate(new Rect2(16f, 16f, 226f, 222f));
         var low = Size.Y - 16f;
         Plate(new Rect2(16f, low - 126f, 312f, 126f));
         Bar(new Vector2(34f, low - 112f), "SAÚDE", Health, new Color("b83a24"));

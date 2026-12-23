@@ -3,7 +3,7 @@ using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
-public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish }
+public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish, RoomGravity, ShipGravity }
 
 public partial class Link : Node
 {
