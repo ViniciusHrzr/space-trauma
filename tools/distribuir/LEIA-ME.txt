@@ -10,7 +10,7 @@ Ao abrir com internet, o jogo procura versão nova na página do projeto, baixa 
 Deixe o jogo em uma pasta sua, como Documentos. Em Arquivos de Programas ele não consegue se atualizar.
 
 JOGAR EM GRUPO COM O RADMIN VPN (2 a 6 pessoas)
-1. Todos baixam o jogo. Quem tem a 0.1.0 também entra, desde que o anfitrião use a 0.1.1 ou mais nova.
+1. Todos baixam a mesma versão do jogo. Quem tem a 0.1.0 ou a 0.1.1 precisa baixar a nova, porque a navegação mudou.
 2. Todos instalam o Radmin VPN e entram na mesma rede dele.
 3. Uma pessoa abre o jogo, escreve o nome e escolhe "Hospedar".
 4. Se o Firewall do Windows perguntar, quem hospeda permite o jogo em redes privadas e públicas.
