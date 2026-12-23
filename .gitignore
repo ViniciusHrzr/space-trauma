@@ -6,4 +6,11 @@ obj/
 .vscode/
 .claude/*
 !.claude/CLAUDE.md
+!.claude/settings.json
 build/
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
