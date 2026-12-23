@@ -47,6 +47,14 @@ public static class Tuning
     public const float JamSeconds = 24f;
     public const float JamFlipSeconds = 4f;
 
+    public const float RouteLength = 25_000f;
+    public const float EngineAcceleration = 0.4f;
+    public const float TurnRate = 0.12f;
+    public const float DockDistance = 500f;
+    public const float DockSpeed = 15f;
+    public const float ShipRadius = 40f;
+    public const int RockCount = 34;
+
     public const float FailureThreshold = 0.25f;
     public const float RepairSeconds = 10f;
     public const float WeldSeconds = 9f;

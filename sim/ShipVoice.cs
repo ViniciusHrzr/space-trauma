@@ -33,6 +33,11 @@ public static class ShipVoice
         DoorJammed => "Minhas portas se mexem sozinhas.",
         ClimateUpset { Cold: true } => "Estou ficando fria.",
         ClimateUpset => "Estou com febre.",
+        Departed => "Soltaram minhas amarras. Agora somos só nós.",
+        Docked => "Encostei. Sinto outra pele na minha.",
+        RockAhead => "Pedra grande no meu caminho.",
+        CargoDelivered { Count: 0 } => "Chegamos vazios. Eu avisei.",
+        CargoDelivered e => $"Entregamos {e.Count}. Eu lembro de cada um que faltou.",
         CrewRevived => "Um de vocês voltou. Eu estava ouvindo.",
         CrewDown => "Um de vocês ficou quieto.",
         _ => null

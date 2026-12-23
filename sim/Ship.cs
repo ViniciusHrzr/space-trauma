@@ -21,6 +21,7 @@ public sealed partial class Ship
         Systems = ShipLayout.Systems.Select(def => new ShipSystem(def)).ToArray();
         _pressureWarned = new bool[Rooms.Length];
         _systemWorking = Enumerable.Repeat(true, Systems.Length).ToArray();
+        Voyage = new Voyage(_random.Next());
         Emergencies = new EmergencyDirector(_random, 45f, 110f, 0.2f);
         RegisterCrises();
     }
@@ -46,6 +47,10 @@ public sealed partial class Ship
 
     public Vector3 GravityIn(RoomId id)
     {
+        if (id == RoomId.Dock)
+        {
+            return ShipLayout.Direction(GravityMode.Down) * Tuning.StandardGravity;
+        }
         return Working(Generator(id))
             ? ShipLayout.Direction(Room(id).GravityMode) * Tuning.StandardGravity
             : Vector3.Zero;
@@ -109,7 +114,7 @@ public sealed partial class Ship
 
     public Meteor LaunchMeteor(RoomId? target = null)
     {
-        var room = target is { } id ? Room(id).Def : ShipLayout.Rooms[_random.Next(ShipLayout.Rooms.Length)];
+        var room = target is { } id ? Room(id).Def : ShipLayout.Rooms[_random.Next(ShipLayout.ShipRoomCount)];
         var face = room.ExteriorFaces[_random.Next(room.ExteriorFaces.Length)];
         var point = ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f));
         var meteor = new Meteor(room.Id, face, point, Between(0.5f, 6f), Between(2000f, 6000f))
@@ -167,7 +172,11 @@ public sealed partial class Ship
 
     public IReadOnlyList<SimEvent> Step(float delta)
     {
-        Emergencies.Step(delta);
+        StepVoyage(delta);
+        if (Voyage.Stage == Stage.Travel)
+        {
+            Emergencies.Step(delta);
+        }
         StepMeteors(delta);
         StepCrises(delta);
         Atmosphere.Step(this, delta);
@@ -217,7 +226,7 @@ public sealed partial class Ship
     {
         var heating = Working(SystemKind.LifeSupport);
         var climatePower = _climateTarget == Tuning.StandardTemperature ? Tuning.HeaterPower : Tuning.FaultyClimatePower;
-        foreach (var room in Rooms)
+        foreach (var room in Rooms.Take(ShipLayout.ShipRoomCount))
         {
             var open = _breaches.Any(breach => breach.Room == room.Def.Id);
             var capacity = MathF.Max(room.Moles * Tuning.HeatCapacityVolume, 1f);
@@ -241,7 +250,7 @@ public sealed partial class Ship
         {
             return;
         }
-        var needs = Rooms.Select(room =>
+        var needs = Rooms.Take(ShipLayout.ShipRoomCount).Select(room =>
             MathF.Max(0f, (Tuning.StandardPressure - room.Pressure) * room.Def.Volume /
                           (Tuning.GasConstant * Tuning.StandardTemperature))).ToArray();
         var total = needs.Sum();
@@ -249,7 +258,7 @@ public sealed partial class Ship
         {
             var supply = MathF.Min(MathF.Min(Tuning.LifeSupportRate * delta, total), AirReserve);
             AirReserve -= supply;
-            for (var i = 0; i < Rooms.Length; i++)
+            for (var i = 0; i < needs.Length; i++)
             {
                 var amount = supply * needs[i] / total;
                 Rooms[i].Add(amount * Tuning.OxygenFraction, amount * (1f - Tuning.OxygenFraction),

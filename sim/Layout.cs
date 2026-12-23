@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace SpaceTrauma.Sim;
 
-public enum RoomId { Bridge, Quarters, Cargo, LifeSupport, Reactor, Engine }
+public enum RoomId { Bridge, Quarters, Cargo, LifeSupport, Reactor, Engine, Dock }
 
 public enum Face { Left, Right, Down, Up, Front, Back }
 
@@ -31,6 +31,8 @@ public sealed record SystemDef(SystemKind Kind, RoomId Room, Vector3 Position);
 
 public static class ShipLayout
 {
+    public const int ShipRoomCount = 6;
+    public const int DockDoor = 6;
     public const float HalfWidth = 4f;
     public const float WallThickness = 0.3f;
     public const float LowerFloor = 0f;
@@ -45,13 +47,14 @@ public static class ShipLayout
         new(RoomId.Quarters, "Alojamento", 1, new(-HalfWidth, UpperFloor, -3.85f), new(HalfWidth, UpperCeiling, 6f),
             [Face.Left, Face.Right, Face.Up, Face.Back]),
         new(RoomId.Cargo, "Carga", 0, new(-HalfWidth, LowerFloor, -16f), new(HalfWidth, LowerCeiling, -6.15f),
-            [Face.Left, Face.Right, Face.Down, Face.Front]),
+            [Face.Left, Face.Right, Face.Down]),
         new(RoomId.LifeSupport, "Suporte de vida", 0, new(-HalfWidth, LowerFloor, -5.85f), new(HalfWidth, LowerCeiling, -0.15f),
             [Face.Left, Face.Right, Face.Down]),
         new(RoomId.Reactor, "Reator", 0, new(-HalfWidth, LowerFloor, 0.15f), new(HalfWidth, LowerCeiling, 7.85f),
             [Face.Left, Face.Right, Face.Down]),
         new(RoomId.Engine, "Motor", 0, new(-HalfWidth, LowerFloor, 8.15f), new(HalfWidth, LowerCeiling, 16f),
-            [Face.Left, Face.Right, Face.Down, Face.Back])
+            [Face.Left, Face.Right, Face.Down, Face.Back]),
+        new(RoomId.Dock, "Doca", 0, new(-HalfWidth, LowerFloor, -27f), new(HalfWidth, LowerCeiling, -16.3f), [])
     ];
 
     public static readonly DoorDef[] Doors =
@@ -61,7 +64,8 @@ public static class ShipLayout
         new(2, RoomId.LifeSupport, RoomId.Reactor, new(0f, 1.1f, 0f), new(1.4f, 2.2f), false),
         new(3, RoomId.Reactor, RoomId.Engine, new(0f, 1.1f, 8f), new(1.4f, 2.2f), false),
         new(4, RoomId.Bridge, RoomId.Cargo, new(-2.9f, 3.15f, -9f), new(1.4f, 1.4f), true),
-        new(5, RoomId.Quarters, RoomId.LifeSupport, new(2.9f, 3.15f, -2f), new(1.4f, 1.4f), true)
+        new(5, RoomId.Quarters, RoomId.LifeSupport, new(2.9f, 3.15f, -2f), new(1.4f, 1.4f), true),
+        new(DockDoor, RoomId.Cargo, RoomId.Dock, new(0f, 1.1f, -16.15f), new(1.8f, 2.2f), false)
     ];
 
     public static readonly SystemDef[] Systems =

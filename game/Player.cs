@@ -25,6 +25,9 @@ public partial class Player : CharacterBody3D
     private Link _link = null!;
     private Crate? _carried;
     private float _carryTime;
+    private float _throttle;
+    private float _course;
+    private int _steerTick;
     private float _pitch;
     private float _shake;
     private bool _thirdPerson = true;
@@ -39,6 +42,7 @@ public partial class Player : CharacterBody3D
     public float Pitch => _pitch;
     public bool LanternOn => _lantern.Visible;
     public bool Controlled { get; set; } = true;
+    public bool Piloting { get; private set; }
     public bool MagneticBoots { get; private set; }
     public bool Grabbing { get; private set; }
     public bool Floating { get; private set; }
@@ -59,6 +63,7 @@ public partial class Player : CharacterBody3D
         Velocity = Vector3.Zero;
         GlobalTransform = new Transform3D(Basis.Identity, position);
         MagneticBoots = false;
+        Piloting = false;
         Work = WorkKind.None;
     }
 
@@ -169,7 +174,13 @@ public partial class Player : CharacterBody3D
         var step = (float)delta;
         Room = ShipLayout.RoomAt(GlobalPosition.ToSim())?.Id ?? Room;
         Crew.Room = Room;
-        var active = Controlled && !Crew.Down;
+        var present = Controlled && !Crew.Down;
+        Piloting = Piloting && !Crew.Down && NearHelm();
+        if (Piloting && present)
+        {
+            Pilot(step);
+        }
+        var active = present && !Piloting;
         var gravity = Room is { } room ? _ship.GravityIn(room).ToGodot() : Vector3.Zero;
         var wind = WindAcceleration();
         Grabbing = active && Input.IsActionPressed(Controls.Grab) && NearSurface();
@@ -186,6 +197,10 @@ public partial class Player : CharacterBody3D
         if (Grabbing)
         {
             Velocity = Velocity.MoveToward(Vector3.Zero, 30f * step);
+        }
+        else if (Piloting && Floating)
+        {
+            Velocity = Velocity.MoveToward(Vector3.Zero, 8f * step);
         }
         else if (Climbing)
         {
@@ -254,7 +269,30 @@ public partial class Player : CharacterBody3D
         {
             Velocity = next;
         }
-        Velocity += wind * step;
+        Velocity += (wind + _ship.Drift.ToGodot()) * step;
+    }
+
+    private bool NearHelm() =>
+        GlobalPosition.DistanceTo(_ship.Find(SystemKind.Helm).Def.Position.ToGodot()) < 3.2f;
+
+    private void Pilot(float step)
+    {
+        var before = (_throttle, _course);
+        _throttle = Mathf.Clamp(_throttle + Input.GetAxis(Controls.Back, Controls.Forward) * 0.6f * step, -0.5f, 1f);
+        _course = Mathf.Clamp(_course + Input.GetAxis(Controls.Left, Controls.Right) * 0.4f * step, -Mathf.Pi, Mathf.Pi);
+        if (Input.IsActionJustPressed(Controls.Halt))
+        {
+            _throttle = 0f;
+        }
+        if (Input.IsActionJustPressed(Controls.Rise))
+        {
+            _link.Request(_ship.Voyage.Stage == Stage.Loading ? RequestKind.Depart : RequestKind.Dock, 0);
+        }
+        _steerTick = before == (_throttle, _course) ? _steerTick + 1 : 0;
+        if (_steerTick < 12 && Engine.GetPhysicsFrames() % 5 == 0)
+        {
+            _link.Steer(_throttle, _course);
+        }
     }
 
     private void Climb(Vector2 move)
@@ -344,6 +382,11 @@ public partial class Player : CharacterBody3D
 
     public void Interact()
     {
+        if (Piloting)
+        {
+            Piloting = false;
+            return;
+        }
         if (_carried is not null)
         {
             _carried = null;
@@ -357,6 +400,14 @@ public partial class Player : CharacterBody3D
             case Crate { Holder: 0 } crate:
                 _carried = crate;
                 _carryTime = 0f;
+                break;
+            case MachineNode { System: { Def.Kind: SystemKind.Helm, Integrity: > 0.25f } }:
+                Piloting = true;
+                (_throttle, _course) = (_ship.Voyage.Throttle, _ship.Voyage.Course);
+                _steerTick = 12;
+                break;
+            case ConsoleNode:
+                _link.Request(RequestKind.Finish, 0);
                 break;
             case MachineNode { System.Def.Kind: SystemKind.Reactor } when _ship.Tripped:
                 _link.Request(RequestKind.Power, 0);

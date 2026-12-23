@@ -249,6 +249,19 @@ public partial class BreachNode : Area3D
     }
 }
 
+public partial class ConsoleNode : StaticBody3D
+{
+    public void Build(Vector3 position)
+    {
+        Position = position;
+        CollisionLayer = Shapes.WorldLayer | Shapes.TargetLayer;
+        CollisionMask = 0;
+        AddChild(Shapes.Box(new Vector3(0.8f, 1.1f, 0.5f), new Vector3(0f, 0.55f, 0f), Shapes.Paint("202428", 0.5f, 0.6f)));
+        AddChild(Shapes.Box(new Vector3(0.7f, 0.45f, 0.05f), new Vector3(0f, 1.35f, 0f), Shapes.Glow("8fd0ff", 2f)));
+        AddChild(Shapes.BoxCollider(new Vector3(0.8f, 1.6f, 0.5f), new Vector3(0f, 0.8f, 0f)));
+    }
+}
+
 public partial class FireNode : Area3D
 {
     private readonly CpuParticles3D _flame = new();

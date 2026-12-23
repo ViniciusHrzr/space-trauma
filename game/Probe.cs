@@ -55,6 +55,10 @@ public partial class Probe : Node
         var ship = _main.Ship;
         await Ticks(60);
         Check("jogador fica de pé no alojamento", player.IsOnFloor() && player.Room == RoomId.Quarters);
+        Check("volumes começam na doca", _main.CratesOnDock == 10);
+        ship.Doors[ShipLayout.DockDoor].Open = false;
+        Stow();
+        await Ticks(60);
         Check("volumes ficam na carga", _main.Crates.Count == 10 && _main.Crates.All(crate => crate.LinearVelocity.Length() < 0.2f));
 
         var before = player.GlobalPosition;
@@ -136,7 +140,7 @@ public partial class Probe : Node
 
         player.ToggleBoots();
         var crate = _main.Crates[0];
-        crate.ReturnHome();
+        Stow();
         await Carry(crate);
         Check("jogador carrega um volume", crate.Holder == 1 && crate.GlobalPosition.DistanceTo(player.HoldPoint) < 0.5f);
         player.Interact();
@@ -173,9 +177,79 @@ public partial class Probe : Node
         ship.Damage(ship.Find(SystemKind.Reactor), 1f);
         await Ticks(5);
         Check("sem reator não há gravidade", player.Floating || player.MagneticBoots);
+        await VerifyVoyage();
         _main.SetSchematic(true);
         await Ticks(5);
         Check("planta da nave assume a câmera", GetViewport().GetCamera3D() is SchematicCamera);
+    }
+
+    private void Stow()
+    {
+        for (var i = 0; i < _main.Crates.Count; i++)
+        {
+            var crate = _main.Crates[i];
+            crate.ReturnHome();
+            crate.GlobalPosition = new Vector3(2.2f - i / 5 * 0.8f, 0.31f, -14.8f + i % 5 * 0.85f);
+        }
+    }
+
+    private async Task VerifyVoyage()
+    {
+        var player = _main.Player;
+        var ship = _main.Ship;
+        ship.Restart(3);
+        _main.Respawn();
+        Stow();
+        _main.Crates[9].ReturnHome();
+        await Ticks(5);
+        player.GlobalPosition = new Vector3(0f, ShipLayout.UpperFloor + 0.95f, -10.6f);
+        await Ticks(20);
+        for (var i = 0; i < 20; i++)
+        {
+            player.LookAlong(new Vector3(0f, ShipLayout.UpperFloor + 0.5f, -12.4f) - Eyes());
+            await Ticks(1);
+        }
+        player.Interact();
+        await Ticks(2);
+        Check("jogador assume o leme", player.Piloting);
+        await Hold(Controls.Rise, 3);
+        await Ticks(5);
+        Check("nave solta", ship.Voyage.Stage == Stage.Travel);
+        Check("volume esquecido na doca fica para trás", _main.LostCrates == 1);
+        await Hold(Controls.Forward, 120);
+        await Hold(Controls.Right, 30);
+        await Ticks(60);
+        Check("nave acelera e vira", ship.Voyage.Speed > 0.3f && ship.Voyage.Heading > 0.05f);
+        Check("jogador no leme não anda", player.GlobalPosition.DistanceTo(new Vector3(0f, player.GlobalPosition.Y, -10.6f)) < 0.4f);
+        await Hold(Controls.Halt, 3);
+        await Ticks(10);
+        Check("potência zera e a nave segue", ship.Voyage.Throttle == 0f && ship.Voyage.Speed > 0.3f);
+        ship.Teleport(Tuning.RouteLength - 200f);
+        await Ticks(3);
+        await Hold(Controls.Rise, 3);
+        await Ticks(5);
+        Check("nave atraca", ship.Voyage.Stage == Stage.Unloading);
+        player.Interact();
+        Check("jogador larga o leme", !player.Piloting);
+        ship.Doors[ShipLayout.DockDoor].Open = true;
+        for (var i = 0; i < 4; i++)
+        {
+            _main.Crates[i].GlobalPosition = new Vector3(-2f + i, 0.4f, -21f);
+        }
+        player.GlobalPosition = new Vector3(0f, 0.95f, -25f);
+        player.Velocity = Vector3.Zero;
+        await Ticks(20);
+        for (var i = 0; i < 20; i++)
+        {
+            player.LookAlong(new Vector3(0f, 0.9f, -26.4f) - Eyes());
+            await Ticks(1);
+        }
+        player.Interact();
+        await Ticks(3);
+        Check("entrega conta os volumes", ship.Voyage.Stage == Stage.Delivered && ship.Voyage.Delivered == 4);
+        _main.Restart();
+        await Ticks(5);
+        Check("nova entrega começa na doca", ship.Voyage.Stage == Stage.Loading && _main.CratesOnDock == 10);
     }
 
     private async Task VerifyHost()
@@ -273,7 +347,8 @@ public partial class Probe : Node
     private async Task Carry(Crate crate)
     {
         var player = _main.Player;
-        player.GlobalPosition = crate.GlobalPosition + new Vector3(-1.2f, 0.7f, 0f);
+        var side = crate.GlobalPosition.X < 0f ? 1f : -1f;
+        player.GlobalPosition = crate.GlobalPosition + new Vector3(1.2f * side, 0.7f, 0f);
         player.Velocity = Vector3.Zero;
         await Ticks(20);
         for (var i = 0; i < 60 && player.Target != crate; i++)
@@ -282,7 +357,7 @@ public partial class Probe : Node
             await Ticks(1);
         }
         player.Interact();
-        player.LookAlong(new Vector3(1f, 0.25f, 0f));
+        player.LookAlong(new Vector3(-side, 0.25f, 0f));
         await Ticks(50);
     }
 
@@ -316,6 +391,22 @@ public partial class Probe : Node
         player.LookAlong(new Vector3(0f, -0.1f, -1f));
         await Ticks(40);
         await Save("1-ponte");
+        Stow();
+        ship.Doors[ShipLayout.DockDoor].Open = false;
+        ship.Depart();
+        ship.Steer(1f, 0.1f);
+        var rock = ship.Voyage.Rocks[0].Position;
+        ship.Teleport(rock.X - 900f);
+        player.GlobalPosition = new Vector3(0f, ShipLayout.UpperFloor + 0.95f, -10.6f);
+        player.SetThirdPerson(false);
+        player.LookAlong(new Vector3(0f, -0.45f, -1f));
+        await Ticks(30);
+        player.Interact();
+        player.LookAlong(new Vector3(0f, 0.05f, -1f));
+        await Ticks(20);
+        await Save("7-leme");
+        player.Interact();
+        player.SetThirdPerson(true);
         player.GlobalPosition = new Vector3(1.5f, 0.95f, 1f);
         player.LookAlong(new Vector3(-0.9f, -0.05f, 0.8f));
         await Ticks(20);

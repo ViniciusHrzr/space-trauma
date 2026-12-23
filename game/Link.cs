@@ -3,13 +3,13 @@ using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
-public enum RequestKind { Door, Gravity, Meteor, Power }
+public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish }
 
 public partial class Link : Node
 {
     public const int DefaultPort = 24565;
     public const int MaximumPlayers = 4;
-    public const int Protocol = 2;
+    public const int Protocol = 3;
     private const int TicksPerUpdate = 3;
     private const float JoinSeconds = 8f;
 
@@ -104,6 +104,18 @@ public partial class Link : Node
         else if (Settled)
         {
             RpcId(1, MethodName.Ask, (int)kind, id);
+        }
+    }
+
+    public void Steer(float throttle, float course)
+    {
+        if (Hosting)
+        {
+            _main.Ship.Steer(throttle, course);
+        }
+        else if (Settled)
+        {
+            RpcId(1, MethodName.Command, throttle, course);
         }
     }
 
@@ -261,6 +273,15 @@ public partial class Link : Node
         if (Hosting && _avatars.ContainsKey(Multiplayer.GetRemoteSenderId()))
         {
             _main.Fulfil((RequestKind)kind, id);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void Command(float throttle, float course)
+    {
+        if (Hosting && _avatars.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar) && _main.AtHelm(avatar.State.Position))
+        {
+            _main.Ship.Steer(throttle, course);
         }
     }
 
