@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace SpaceTrauma.Sim;
 
-public sealed class Ship
+public sealed partial class Ship
 {
     private readonly Random _random;
     private readonly List<Breach> _breaches = [];
@@ -22,7 +22,7 @@ public sealed class Ship
         _pressureWarned = new bool[Rooms.Length];
         _systemWorking = Enumerable.Repeat(true, Systems.Length).ToArray();
         Emergencies = new EmergencyDirector(_random, 45f, 110f, 0.2f);
-        Emergencies.Register(new EmergencyKind("Meteorito", 1f, () => LaunchMeteor()));
+        RegisterCrises();
     }
 
     public Room[] Rooms { get; }
@@ -33,7 +33,7 @@ public sealed class Ship
     public IReadOnlyList<Meteor> Meteors => _meteors;
     public IReadOnlyList<Crew> Crew => _crew;
     public float AirReserve { get; internal set; } = Tuning.LifeSupportReserve;
-    public bool Powered => Find(SystemKind.Reactor).Intact;
+    public bool Powered => !Tripped && Find(SystemKind.Reactor).Intact;
 
     public Room Room(RoomId id) => Rooms[(int)id];
 
@@ -46,8 +46,7 @@ public sealed class Ship
 
     public Vector3 GravityIn(RoomId id)
     {
-        var generator = Systems.First(system => system.Def.Kind == SystemKind.Gravity && system.Def.Room == id);
-        return Working(generator)
+        return Working(Generator(id))
             ? ShipLayout.Direction(Room(id).GravityMode) * Tuning.StandardGravity
             : Vector3.Zero;
     }
@@ -94,6 +93,7 @@ public sealed class Ship
         _events.Clear();
         Array.Fill(_pressureWarned, false);
         Array.Fill(_systemWorking, true);
+        ClearCrises();
         Emergencies.Restart();
         foreach (var id in crew)
         {
@@ -169,6 +169,7 @@ public sealed class Ship
     {
         Emergencies.Step(delta);
         StepMeteors(delta);
+        StepCrises(delta);
         Atmosphere.Step(this, delta);
         StepHeat(delta);
         StepLifeSupport(delta);
@@ -215,6 +216,7 @@ public sealed class Ship
     private void StepHeat(float delta)
     {
         var heating = Working(SystemKind.LifeSupport);
+        var climatePower = _climateTarget == Tuning.StandardTemperature ? Tuning.HeaterPower : Tuning.FaultyClimatePower;
         foreach (var room in Rooms)
         {
             var open = _breaches.Any(breach => breach.Room == room.Def.Id);
@@ -226,7 +228,7 @@ public sealed class Ship
             room.Temperature += exchanged / capacity;
             var loss = Tuning.WallHeatLoss * (open ? Tuning.BreachHeatLossFactor : 1f);
             var heat = heating
-                ? Math.Clamp((Tuning.StandardTemperature - room.WallTemperature) * 40_000f + loss, 0f, Tuning.HeaterPower)
+                ? Math.Clamp((_climateTarget - room.WallTemperature) * 40_000f + loss, -climatePower, climatePower)
                 : 0f;
             room.WallTemperature = MathF.Max(60f,
                 room.WallTemperature + ((heat - loss) * delta - exchanged) / Tuning.WallHeatCapacity);

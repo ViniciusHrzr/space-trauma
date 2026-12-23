@@ -358,6 +358,9 @@ public partial class Player : CharacterBody3D
                 _carried = crate;
                 _carryTime = 0f;
                 break;
+            case MachineNode { System.Def.Kind: SystemKind.Reactor } when _ship.Tripped:
+                _link.Request(RequestKind.Power, 0);
+                break;
             case MachineNode { System: { Def.Kind: SystemKind.Gravity, Integrity: > 0.95f } system }:
                 _link.Request(RequestKind.Gravity, (int)system.Def.Room);
                 break;
@@ -375,6 +378,7 @@ public partial class Player : CharacterBody3D
         {
             BreachNode breach => (WorkKind.Weld, breach.Breach.Id),
             MachineNode { System.Integrity: < 1f } machine => (WorkKind.Repair, machine.Index),
+            FireNode fire => (WorkKind.Extinguish, fire.Fire.Id),
             Avatar avatar when _ship.FindCrew(avatar.Peer) is { Down: true } => (WorkKind.Revive, avatar.Peer),
             _ => (WorkKind.None, 0)
         };

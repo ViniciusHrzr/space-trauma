@@ -130,6 +130,10 @@ public partial class MachineNode : StaticBody3D
     {
         var working = _ship.Working(System);
         var color = !System.Intact ? new Color("ff2a1a") : !working ? new Color("30261c") : System.Integrity < 0.95f ? new Color("ffb028") : new Color("49e08a");
+        if (working && System.Def.Kind == SystemKind.Reactor)
+        {
+            color = color.Lerp(new Color("ff2a1a"), _ship.ReactorHeat);
+        }
         _status.Emission = color;
         _status.AlbedoColor = color;
         _smoke.Emitting = !System.Intact;
@@ -243,6 +247,78 @@ public partial class BreachNode : Area3D
         _patch.Scale = new Vector3(Breach.WeldProgress, 1f, Breach.WeldProgress).Clamp(Vector3.One * 0.02f, Vector3.One);
         _air.Emitting = Breach.VolumetricFlow > 0.2f;
     }
+}
+
+public partial class FireNode : Area3D
+{
+    private readonly CpuParticles3D _flame = new();
+    private readonly CpuParticles3D _foam = new();
+    private readonly OmniLight3D _glow = new();
+    private float _foaming;
+
+    public Fire Fire { get; private set; } = null!;
+
+    public void Build(Fire fire)
+    {
+        Fire = fire;
+        Position = fire.Position.ToGodot();
+        CollisionLayer = Shapes.TargetLayer;
+        CollisionMask = 0;
+        Monitoring = false;
+        AddChild(new CollisionShape3D { Shape = new CylinderShape3D { Radius = 0.6f, Height = 1.6f }, Position = new Vector3(0f, 0.8f, 0f) });
+        var colors = new Gradient();
+        colors.SetColor(0, new Color(1f, 0.45f, 0.08f, 0.4f));
+        colors.SetColor(1, new Color(0.12f, 0.03f, 0.01f, 0f));
+        _flame.Amount = 48;
+        _flame.Lifetime = 0.8;
+        _flame.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box;
+        _flame.EmissionBoxExtents = new Vector3(0.4f, 0.05f, 0.4f);
+        _flame.Direction = Vector3.Up;
+        _flame.Spread = 12f;
+        _flame.Gravity = Vector3.Up * 2f;
+        _flame.InitialVelocityMin = 0.8f;
+        _flame.InitialVelocityMax = 1.7f;
+        _flame.ColorRamp = colors;
+        _flame.Mesh = Puff(0.2f, BaseMaterial3D.BlendModeEnum.Add);
+        AddChild(_flame);
+        _foam.Amount = 30;
+        _foam.Lifetime = 0.6;
+        _foam.Emitting = false;
+        _foam.Position = new Vector3(0f, 0.6f, 0f);
+        _foam.Spread = 180f;
+        _foam.InitialVelocityMin = 0.6f;
+        _foam.InitialVelocityMax = 1.4f;
+        _foam.Color = new Color(0.8f, 0.86f, 0.9f, 0.35f);
+        _foam.Mesh = Puff(0.22f, BaseMaterial3D.BlendModeEnum.Mix);
+        AddChild(_foam);
+        _glow.Position = new Vector3(0f, 0.9f, 0f);
+        _glow.OmniRange = 6f;
+        _glow.LightColor = new Color("ff8a2e");
+        AddChild(_glow);
+    }
+
+    public void ShowFoam() => _foaming = 0.15f;
+
+    public override void _Process(double delta)
+    {
+        _foaming = Mathf.Max(0f, _foaming - (float)delta);
+        _foam.Emitting = _foaming > 0f;
+        var size = 0.35f + 0.65f * Fire.Intensity;
+        _flame.Scale = Vector3.One * size;
+        _glow.LightEnergy = (1.5f + GD.Randf() * 0.9f) * size * 1.6f;
+    }
+
+    private static BoxMesh Puff(float size, BaseMaterial3D.BlendModeEnum blend) => new()
+    {
+        Size = Vector3.One * size,
+        Material = new StandardMaterial3D
+        {
+            VertexColorUseAsAlbedo = true,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            BlendMode = blend
+        }
+    };
 }
 
 public partial class Crate : RigidBody3D

@@ -100,6 +100,9 @@ public partial class Main : Node3D
                 var room = Ship.Rooms[id];
                 room.GravityMode = (GravityMode)(((int)room.GravityMode + 1) % Enum.GetValues<GravityMode>().Length);
                 break;
+            case RequestKind.Power:
+                Ship.ResetPower();
+                break;
             case RequestKind.Meteor:
                 Ship.LaunchMeteor();
                 break;
@@ -178,6 +181,7 @@ public partial class Main : Node3D
             Direct((float)delta);
         }
         View.SyncBreaches();
+        View.SyncFires();
         ShowWork(PlayerState.Of(Player));
         foreach (var avatar in Link.Avatars.Values)
         {
@@ -197,15 +201,20 @@ public partial class Main : Node3D
         _sound.Air = Mathf.Clamp(Ship.Room(id).Pressure / Tuning.StandardPressure, 0f, 1f);
         _sound.Wind = Mathf.Clamp(Ship.WindAt(id, Player.GlobalPosition.ToSim()).Length() / 18f, 0f, 1f);
         _sound.Power = Ship.Powered ? 1f : 0f;
+        _sound.Fire = Mathf.Clamp(Ship.Fires.Where(fire => fire.Room == id).Sum(fire => fire.Intensity), 0f, 1f);
+        _sound.Alarm = Ship.ReactorHeat > 0.35f ? Ship.ReactorHeat : 0f;
         _sound.Welding = Player.Welding;
     }
 
     private void Direct(float delta)
     {
+        Player.Crew.Position = Player.GlobalPosition.ToSim();
         Assist(1, PlayerState.Of(Player), delta);
         foreach (var avatar in Link.Avatars.Values)
         {
-            Ship.AddCrew(avatar.Peer).Room = ShipLayout.RoomAt(avatar.GlobalPosition.ToSim())?.Id;
+            var member = Ship.AddCrew(avatar.Peer);
+            member.Position = avatar.GlobalPosition.ToSim();
+            member.Room = ShipLayout.RoomAt(member.Position.Value)?.Id;
             Assist(avatar.Peer, avatar.State, delta);
         }
         foreach (var happened in Ship.Step(delta))
@@ -232,6 +241,10 @@ public partial class Main : Node3D
                                       && system.Def.Position.ToGodot().DistanceTo(state.Position) < WorkReach + 1f:
                 Ship.Repair(system, delta);
                 break;
+            case WorkKind.Extinguish when Ship.Fires.FirstOrDefault(fire => fire.Id == state.WorkTarget) is { } fire
+                                          && fire.Position.ToGodot().DistanceTo(state.Position) < WorkReach:
+                Ship.Extinguish(fire, delta);
+                break;
             case WorkKind.Revive when PlaceOf(state.WorkTarget) is { } place && place.DistanceTo(state.Position) < WorkReach:
                 Ship.Revive(Ship.AddCrew(state.WorkTarget), delta);
                 break;
@@ -248,6 +261,10 @@ public partial class Main : Node3D
         if (state.Work == WorkKind.Weld && View.Breaches.TryGetValue(state.WorkTarget, out var node))
         {
             node.ShowWelding();
+        }
+        else if (state.Work == WorkKind.Extinguish && View.Fires.TryGetValue(state.WorkTarget, out var fire))
+        {
+            fire.ShowFoam();
         }
     }
 

@@ -20,15 +20,32 @@ public static class Tuning
     public const float WindScale = 7.5f;
     public const float WindMaximum = 45f;
 
-    public const float WallConductance = 1300f;
+    public const float WallConductance = 4000f;
     public const float WallHeatCapacity = 2_000_000f;
     public const float WallHeatLoss = 20_000f;
     public const float BreachHeatLossFactor = 8f;
-    public const float HeaterPower = 60_000f;
+    public const float HeaterPower = 400_000f;
 
     public const float LifeSupportRate = 60f;
     public const float LifeSupportReserve = 60_000f;
     public const float CrewOxygenUse = 0.02f;
+
+    public const float FaultyClimatePower = 1_200_000f;
+    public const float ColdFault = 225f;
+    public const float HotFault = 345f;
+
+    public const float FireOxygenPressure = 8_000f;
+    public const float FireOxygenUse = 1.5f;
+    public const float FirePower = 150_000f;
+    public const float FireSpreadSeconds = 14f;
+    public const float ExtinguishSeconds = 3f;
+
+    public const float ReactorStableIntegrity = 0.7f;
+    public const float MeltdownSeconds = 75f;
+    public const float GravityStableIntegrity = 0.6f;
+    public const float GravityFlipSeconds = 9f;
+    public const float JamSeconds = 24f;
+    public const float JamFlipSeconds = 4f;
 
     public const float FailureThreshold = 0.25f;
     public const float RepairSeconds = 10f;

@@ -18,13 +18,28 @@ O ar troca calor com as paredes. As paredes perdem calor para o espaço, oito ve
 
 ## Energia
 
-Sem reator, param motor, suporte de vida, sensores, leme e gravidade. Um sistema falha com 25% de integridade ou menos. O superaquecimento do reator entra na fase 4.
+Sem reator, param motor, suporte de vida, sensores, leme e gravidade. Um sistema falha com 25% de integridade ou menos.
 
 ## Meteorito
 
 Sala, face, massa (0,5 a 6 kg) e velocidade (2 a 6 km/s) são sorteadas. A energia define o tamanho do rombo e o dano ao casco. Máquinas a menos de 6 m do impacto sofrem dano. O tranco é a quantidade de movimento dividida pela massa da nave e multiplicada por 6, para ser sentido.
 
+## Crises
+
+| Crise | O que acontece | Como resolver |
+|---|---|---|
+| Fogo | aquece a sala, gasta oxigênio, danifica máquinas próximas e se espalha dentro da sala | apagar, ou deixar a sala sem ar |
+| Reator | com integridade entre 25% e 70%, o calor sobe. Em cerca de 75 segundos, o reator para, abre um rombo e pega fogo | consertar acima de 70% |
+| Energia | o disjuntor cai e tudo para | religar no reator |
+| Gravidade | a direção muda a cada 9 segundos enquanto o gerador está abaixo de 60% | consertar o gerador |
+| Antepara | a porta abre e fecha sozinha por 24 segundos | esperar |
+| Temperatura | o suporte de vida esfria ou aquece demais | consertar acima de 95% |
+
+O fogo não passa de uma sala para outra. As regras estão em `sim/Crises.cs`. Um meteorito que danifica o reator ou um gerador provoca as mesmas crises.
+
 ## Sorteio
+
+O meteorito tem o maior peso, seguido do fogo.
 
 O intervalo entre emergências vai de 45 a 110 segundos. Há 20% de chance de emendar outra em 4 a 10 segundos. A mesma semente gera a mesma sequência.
 

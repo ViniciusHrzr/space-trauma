@@ -20,8 +20,8 @@ Marcado significa construído e verificado por teste automático ou captura de t
 
 - [x] **NAV-01**: Seis salas em dois andares
 - [x] **NAV-02**: Reator alimenta todos os sistemas
-- [ ] **NAV-03**: Reator superaquece, abre rombo e inicia incêndio
-- [ ] **NAV-04**: Anteparas falham sozinhas
+- [x] **NAV-03**: Reator superaquece, abre rombo e inicia incêndio
+- [x] **NAV-04**: Anteparas falham sozinhas
 - [x] **NAV-05**: Nave fala em primeira pessoa
 - [x] **NAV-06**: Sensores quebrados escondem o local do problema
 
@@ -36,17 +36,17 @@ Marcado significa construído e verificado por teste automático ou captura de t
 
 - [x] **CRI-01**: Sorteio de emergência e intervalo, com emendas
 - [x] **CRI-02**: Meteorito e rombo
-- [ ] **CRI-03**: Fogo
-- [ ] **CRI-04**: Falta de energia
-- [ ] **CRI-05**: Gravidade em pane
-- [ ] **CRI-06**: Temperatura extrema
+- [x] **CRI-03**: Fogo
+- [x] **CRI-04**: Falta de energia
+- [x] **CRI-05**: Gravidade em pane
+- [x] **CRI-06**: Temperatura extrema
 - [ ] **CRI-07**: Um tipo de criatura, estilo mudraptor
 
 ### Reparo
 
 - [x] **REP-01**: Soldar
 - [x] **REP-02**: Consertar máquina
-- [ ] **REP-03**: Apagar fogo
+- [x] **REP-03**: Apagar fogo
 - [x] **REP-04**: Reanimar
 
 ### Coop
@@ -81,8 +81,8 @@ Marcado significa construído e verificado por teste automático ou captura de t
 | FIS-06 | Phase 5 | Pending |
 | NAV-01 | Phase 1 | Complete |
 | NAV-02 | Phase 1 | Complete |
-| NAV-03 | Phase 4 | Pending |
-| NAV-04 | Phase 4 | Pending |
+| NAV-03 | Phase 4 | Complete |
+| NAV-04 | Phase 4 | Complete |
 | NAV-05 | Phase 2 | Complete |
 | NAV-06 | Phase 2 | Complete |
 | MOV-01 | Phase 1 | Complete |
@@ -91,14 +91,14 @@ Marcado significa construído e verificado por teste automático ou captura de t
 | MOV-04 | Phase 1 | Complete |
 | CRI-01 | Phase 2 | Complete |
 | CRI-02 | Phase 2 | Complete |
-| CRI-03 | Phase 4 | Pending |
-| CRI-04 | Phase 4 | Pending |
-| CRI-05 | Phase 4 | Pending |
-| CRI-06 | Phase 4 | Pending |
+| CRI-03 | Phase 4 | Complete |
+| CRI-04 | Phase 4 | Complete |
+| CRI-05 | Phase 4 | Complete |
+| CRI-06 | Phase 4 | Complete |
 | CRI-07 | Phase 6 | Pending |
 | REP-01 | Phase 2 | Complete |
 | REP-02 | Phase 2 | Complete |
-| REP-03 | Phase 4 | Pending |
+| REP-03 | Phase 4 | Complete |
 | REP-04 | Phase 3 | Complete |
 | COP-01 | Phase 3 | Complete |
 | MIS-01 | Phase 5 | Pending |

@@ -147,6 +147,29 @@ public partial class Probe : Node
         await Ticks(600);
         Check("meteorito abre rombo", ship.Breaches.Any(open => open.Room == RoomId.Engine));
 
+        player.GlobalPosition = new Vector3(0f, 0.95f, -4f);
+        player.Velocity = Vector3.Zero;
+        var fire = ship.Ignite(RoomId.LifeSupport, new System.Numerics.Vector3(0f, 0f, -2f));
+        await Ticks(30);
+        Check("fogo aparece", _main.View.Fires.Count == 1);
+        await WorkOn(() => fire.Position.ToGodot() + Vector3.Up * 0.6f, () => ship.Fires.Count == 0, 12f);
+        await Ticks(2);
+        Check("jogador apaga o fogo", ship.Fires.Count == 0 && _main.View.Fires.Count == 0);
+
+        ship.TripPower();
+        player.GlobalPosition = new Vector3(0f, 0.95f, 4f);
+        player.Velocity = Vector3.Zero;
+        await Ticks(5);
+        Check("queda de energia tira a gravidade", player.Floating);
+        for (var i = 0; i < 20; i++)
+        {
+            player.LookAlong(new Vector3(-2.2f, 1.2f, 4f) - Eyes());
+            await Ticks(1);
+        }
+        player.Interact();
+        await Ticks(2);
+        Check("jogador religa a energia", ship.Powered);
+
         ship.Damage(ship.Find(SystemKind.Reactor), 1f);
         await Ticks(5);
         Check("sem reator não há gravidade", player.Floating || player.MagneticBoots);
@@ -307,6 +330,13 @@ public partial class Probe : Node
         player.LookAlong(new Vector3(1f, -0.05f, -0.6f));
         await Ticks(20);
         await Save("4-primeira-pessoa");
+        ship.Room(RoomId.LifeSupport).GravityMode = GravityMode.Down;
+        player.GlobalPosition = new Vector3(1.5f, 0.95f, -0.8f);
+        player.LookAlong(new Vector3(-0.5f, -0.15f, -1f));
+        ship.Ignite(RoomId.LifeSupport, new System.Numerics.Vector3(0f, 0f, -4f));
+        ship.Ignite(RoomId.LifeSupport, new System.Numerics.Vector3(-1.2f, 0f, -4.6f));
+        await Ticks(60);
+        await Save("6-fogo");
         _main.SetSchematic(true);
         await Ticks(20);
         await Save("5-planta");

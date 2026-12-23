@@ -21,6 +21,8 @@ public partial class Soundscape : AudioStreamPlayer
     public float Wind { get; set; }
     public float Power { get; set; } = 1f;
     public float Air { get; set; } = 1f;
+    public float Fire { get; set; }
+    public float Alarm { get; set; }
     public bool Welding { get; set; }
 
     public void Impact(float strength) => _impact = Mathf.Max(_impact, strength);
@@ -68,6 +70,12 @@ public partial class Soundscape : AudioStreamPlayer
         var drone = (float)(Math.Sin(Math.Tau * 31d * _phase) * (0.05 + 0.05 * Math.Sin(_groan * 0.21)));
         var weld = Welding && _random.NextSingle() > 0.97f ? noise * 0.5f : 0f;
         var mix = hum + drone + _low * 0.12f + _windFilter * _windLevel * 0.9f + _rumble * _impact * 9f + weld;
+        var crackle = _random.NextSingle() > 0.992f ? noise : 0f;
+        mix += (crackle * 0.8f + _low * 0.8f) * Fire;
+        if (Alarm > 0f && _phase * (0.8 + Alarm) % 1d < 0.35)
+        {
+            mix += (float)Math.Sin(Math.Tau * 410d * _phase) * 0.09f;
+        }
         var openness = 0.012f + 0.6f * Air * Air;
         _output += (mix - _output) * openness;
         return Math.Clamp(_output * (0.35f + 0.65f * Air), -1f, 1f);

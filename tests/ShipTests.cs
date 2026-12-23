@@ -170,18 +170,19 @@ public class ShipTests
     }
 
     [Fact]
-    public void DirectorDrawsMeteorsOnItsOwn()
+    public void DirectorMixesEmergencies()
     {
-        var ship = new Ship(3);
-        var events = Run(ship, 300f);
-        Assert.True(events.Count(happened => happened is MeteorIncoming) >= 2);
+        var events = Enumerable.Range(1, 4).SelectMany(seed => Run(new Ship(seed), 400f)).ToArray();
+        Assert.Contains(events, happened => happened is MeteorIncoming);
+        Assert.Contains(events, happened => happened is FireStarted);
+        Assert.Contains(events, happened => happened is PowerTripped or ReactorHot or GravityUpset);
     }
 
     [Fact]
     public void SameSeedGivesTheSameStory()
     {
-        var first = Run(new Ship(42), 200f).OfType<MeteorImpact>().ToArray();
-        var second = Run(new Ship(42), 200f).OfType<MeteorImpact>().ToArray();
+        var first = Run(new Ship(42), 200f).Select(happened => happened.GetType()).ToArray();
+        var second = Run(new Ship(42), 200f).Select(happened => happened.GetType()).ToArray();
         Assert.NotEmpty(first);
         Assert.Equal(first, second);
     }
@@ -231,6 +232,8 @@ public class ShipTests
         host.Doors[2].Open = false;
         host.Room(RoomId.Engine).GravityMode = GravityMode.Up;
         host.Damage(host.Find(SystemKind.Sensors), 0.9f);
+        host.Ignite(RoomId.Engine, ShipLayout.Room(RoomId.Engine).Center);
+        host.TripPower();
         Run(host, 5f);
         host.Weld(breach, 3f);
         var guest = Quiet(99);

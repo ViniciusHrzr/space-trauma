@@ -3,7 +3,7 @@ using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
-public enum WorkKind { None, Weld, Repair, Revive }
+public enum WorkKind { None, Weld, Repair, Revive, Extinguish }
 
 public readonly record struct PlayerState(
     Vector3 Position,

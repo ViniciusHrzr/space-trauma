@@ -13,6 +13,7 @@ public sealed class Room(RoomDef def)
     public float WallTemperature { get; internal set; } = Tuning.StandardTemperature;
     public float HullIntegrity { get; internal set; } = 1f;
     public GravityMode GravityMode { get; set; } = GravityMode.Down;
+    internal bool GravityFaulty { get; set; }
 
     public float Moles => Oxygen + Inert;
     public float Pressure => Moles * Tuning.GasConstant * Temperature / Def.Volume;
@@ -70,6 +71,7 @@ public sealed class Crew(int id)
 {
     public int Id { get; } = id;
     public RoomId? Room { get; set; }
+    public System.Numerics.Vector3? Position { get; set; }
     public float Oxygenation { get; internal set; } = 1f;
     public float Health { get; internal set; } = 1f;
     public float ReviveProgress { get; internal set; }

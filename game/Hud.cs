@@ -6,7 +6,7 @@ namespace SpaceTrauma.Game;
 public partial class Hud : CanvasLayer
 {
     private const string Help =
-        "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar  Clique dir. agarrar\n" +
+        "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar/apagar  Clique dir. agarrar\n" +
         "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  F9 chamar meteorito  Esc soltar mouse";
 
     private readonly Label _room = new();
@@ -48,7 +48,8 @@ public partial class Hud : CanvasLayer
         _room.Text = room is null
             ? ""
             : $"{room.Def.Name}\nPressão {room.Pressure / 1000f:0.0} kPa\nOxigênio {room.OxygenPressure / 1000f:0.0} kPa\n" +
-              $"Temperatura {room.Temperature - 273.15f:0} °C\nCasco {room.HullIntegrity * 100f:0}%\nReserva de ar {ship.AirReserve / Tuning.LifeSupportReserve * 100f:0}%";
+              $"Temperatura {room.Temperature - 273.15f:0} °C\nCasco {room.HullIntegrity * 100f:0}%\nReserva de ar {ship.AirReserve / Tuning.LifeSupportReserve * 100f:0}%" +
+              (ship.Working(SystemKind.Sensors) ? $"\nCalor do reator {ship.ReactorHeat * 100f:0}%" : "");
         var stance = player.Grabbing ? "Agarrado" : player.Climbing ? "Na escada" : player.Floating ? "Flutuando" : "De pé";
         _body.Text = $"Saúde {player.Crew.Health * 100f:0}%\nFôlego {player.Crew.Oxygenation * 100f:0}%\n{stance}\n" +
                      $"Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\nVolumes a bordo {aboard}\nVolumes perdidos {lost}";
@@ -85,6 +86,8 @@ public partial class Hud : CanvasLayer
     {
         BreachNode breach => $"Segure o clique esquerdo para soldar  {breach.Breach.WeldProgress * 100f:0}%",
         DoorNode door => door.Door.Open ? "E fechar" : "E abrir",
+        FireNode fire => $"Segure o clique esquerdo para apagar  {fire.Fire.Intensity * 100f:0}%",
+        MachineNode { System.Def.Kind: SystemKind.Reactor } when ship.Tripped => "E religar a energia",
         Avatar avatar when ship.FindCrew(avatar.Peer) is { Down: true } member =>
             $"{avatar.Title}: segure o clique esquerdo para reanimar  {member.ReviveProgress * 100f:0}%",
         Crate { Holder: 0 } => "E pegar volume",

@@ -11,6 +11,7 @@ public partial class ShipView : Node3D
     private readonly Dictionary<RoomId, StandardMaterial3D> _tubes = [];
     private readonly Dictionary<RoomId, Label3D> _labels = [];
     private readonly Dictionary<int, BreachNode> _breaches = [];
+    private readonly Dictionary<int, FireNode> _fires = [];
     private readonly List<BreachNode> _scars = [];
     private readonly List<MachineNode> _machines = [];
     private readonly List<DoorNode> _doors = [];
@@ -30,6 +31,7 @@ public partial class ShipView : Node3D
     private double _time;
 
     public IReadOnlyDictionary<int, BreachNode> Breaches => _breaches;
+    public IReadOnlyDictionary<int, FireNode> Fires => _fires;
     public IReadOnlyList<MachineNode> Machines => _machines;
     public IReadOnlyList<DoorNode> Doors => _doors;
 
@@ -86,8 +88,29 @@ public partial class ShipView : Node3D
         }
     }
 
+    public void SyncFires()
+    {
+        foreach (var fire in _ship.Fires)
+        {
+            if (_fires.ContainsKey(fire.Id))
+            {
+                continue;
+            }
+            var node = new FireNode();
+            node.Build(fire);
+            AddChild(node);
+            _fires[fire.Id] = node;
+        }
+        foreach (var (id, node) in _fires.Where(pair => !_ship.Fires.Contains(pair.Value.Fire)).ToArray())
+        {
+            _fires.Remove(id);
+            node.QueueFree();
+        }
+    }
+
     public void Clean()
     {
+        SyncFires();
         SyncBreaches();
         foreach (var scar in _scars)
         {
@@ -111,6 +134,10 @@ public partial class ShipView : Node3D
         {
             node.Visible = !schematic || ShipLayout.Room(node.Breach.Room).Deck <= deck;
         }
+        foreach (var node in _fires.Values)
+        {
+            node.Visible = !schematic || ShipLayout.Room(node.Fire.Room).Deck <= deck;
+        }
     }
 
     public override void _Process(double delta)
@@ -122,7 +149,9 @@ public partial class ShipView : Node3D
         {
             var id = room.Def.Id;
             var leaking = _ship.Breaches.Any(breach => breach.Room == id);
-            var alarm = !_ship.Powered || leaking || room.Pressure < Tuning.StandardPressure * 0.6f;
+            var burning = _ship.Fires.Any(fire => fire.Room == id);
+            var hot = id == RoomId.Reactor && _ship.ReactorHeat > 0.35f;
+            var alarm = !_ship.Powered || leaking || burning || hot || room.Pressure < Tuning.StandardPressure * 0.6f;
             var pulse = 0.55f + 0.45f * Mathf.Sin((float)_time * 3.2f);
             var flicker = reactor < 0.7f && GD.Randf() > reactor + 0.25f ? 0.25f : 1f;
             var color = alarm ? new Color(1f, 0.12f, 0.06f) : new Color(1f, 0.82f, 0.58f);
@@ -132,7 +161,7 @@ public partial class ShipView : Node3D
             _tubes[id].Emission = color;
             _tubes[id].EmissionEnergyMultiplier = energy * 1.6f;
             _labels[id].Text = sensors
-                ? $"{room.Def.Name}\n{room.Pressure / 1000f:0} kPa  {room.Temperature - 273.15f:0} °C{(leaking ? "\nROMBO" : "")}"
+                ? $"{room.Def.Name}\n{room.Pressure / 1000f:0} kPa  {room.Temperature - 273.15f:0} °C{(leaking ? "\nROMBO" : "")}{(burning ? "\nFOGO" : "")}{(hot ? "\nSUPERAQUECENDO" : "")}"
                 : $"{room.Def.Name}\nsem sinal";
             _labels[id].Modulate = sensors && alarm ? new Color(1f, 0.35f, 0.25f) : new Color(0.75f, 0.9f, 0.85f);
         }

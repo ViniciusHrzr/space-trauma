@@ -9,6 +9,8 @@ public static class Snapshot
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
         writer.Write(ship.AirReserve);
+        writer.Write(ship.ReactorHeat);
+        writer.Write(ship.Tripped);
         foreach (var room in ship.Rooms)
         {
             writer.Write(room.Oxygen);
@@ -48,6 +50,16 @@ public static class Snapshot
             writer.Write(breach.WeldProgress);
             writer.Write(breach.VolumetricFlow);
         }
+        writer.Write((byte)ship.Fires.Count);
+        foreach (var fire in ship.Fires)
+        {
+            writer.Write(fire.Id);
+            writer.Write((byte)fire.Room);
+            writer.Write(fire.Position.X);
+            writer.Write(fire.Position.Y);
+            writer.Write(fire.Position.Z);
+            writer.Write(fire.Intensity);
+        }
         writer.Flush();
         return stream.ToArray();
     }
@@ -56,6 +68,8 @@ public static class Snapshot
     {
         using var reader = new BinaryReader(new MemoryStream(data));
         ship.AirReserve = reader.ReadSingle();
+        ship.ReactorHeat = reader.ReadSingle();
+        ship.Tripped = reader.ReadBoolean();
         foreach (var room in ship.Rooms)
         {
             room.Oxygen = reader.ReadSingle();
@@ -76,6 +90,24 @@ public static class Snapshot
         }
         ReadCrew(ship, reader);
         ReadBreaches(ship, reader);
+        ReadFires(ship, reader);
+    }
+
+    private static void ReadFires(Ship ship, BinaryReader reader)
+    {
+        var known = ship.Fires.ToDictionary(fire => fire.Id);
+        var current = new List<Fire>();
+        var count = reader.ReadByte();
+        for (var i = 0; i < count; i++)
+        {
+            var id = reader.ReadInt32();
+            var room = (RoomId)reader.ReadByte();
+            var position = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+            var fire = known.GetValueOrDefault(id) ?? new Fire(id, room, position);
+            fire.Intensity = reader.ReadSingle();
+            current.Add(fire);
+        }
+        ship.ReplaceFires(current);
     }
 
     private static void ReadCrew(Ship ship, BinaryReader reader)
