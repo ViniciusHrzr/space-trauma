@@ -6,6 +6,7 @@ namespace SpaceTrauma.Game;
 public partial class Probe : Node
 {
     private const int TestPort = 24599;
+    private static string TestHost => OS.GetEnvironment("COOP_HOST") is { Length: > 0 } host ? host : "127.0.0.1";
 
     private Main _main = null!;
     private string[] _arguments = [];
@@ -310,7 +311,7 @@ public partial class Probe : Node
         var ship = _main.Ship;
         var player = _main.Player;
         player.SetThirdPerson(false);
-        Check("convidado procura o anfitrião", _main.Link.Join(lead ? "Líder" : "Convidado", "127.0.0.1", TestPort) == Error.Ok);
+        Check("convidado procura o anfitrião", _main.Link.Join(lead ? "Líder" : "Convidado", TestHost, TestPort) == Error.Ok);
         await Until("convidado entra", () => _main.Running, 10f);
         await Until("convidado vê os outros três", () => _main.Link.Avatars.Count == 3 && ship.Crew.Count == 4, 30f);
         Check("nomes chegam", _main.Link.Avatars[1].Title == "Anfitrião");

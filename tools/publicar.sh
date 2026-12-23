@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -eu
+godot="${1:?informe o executável do Godot .NET}"
+output="${2:?informe a pasta de saída}"
+version="${3:?informe a versão, como 0.1.0}"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+"$root/tools/pacote.sh" "$godot" "$output"
+stage="$(mktemp -d)"
+folder="$stage/SpaceTrauma"
+mkdir -p "$folder/licencas"
+cp -r "$root/build/windows/." "$folder/"
+sed 's/$/\r/' "$root/tools/distribuir/LEIA-ME.txt" >"$folder/LEIA-ME.txt"
+curl -fsSL https://raw.githubusercontent.com/godotengine/godot/4.8-stable/LICENSE.txt -o "$folder/licencas/godot.txt"
+curl -fsSL https://raw.githubusercontent.com/godotengine/godot/4.8-stable/COPYRIGHT.txt -o "$folder/licencas/godot-terceiros.txt"
+curl -fsSL https://raw.githubusercontent.com/dotnet/runtime/v10.0.0/LICENSE.TXT -o "$folder/licencas/dotnet.txt"
+curl -fsSL https://raw.githubusercontent.com/dotnet/runtime/v10.0.0/THIRD-PARTY-NOTICES.TXT -o "$folder/licencas/dotnet-terceiros.txt"
+file="$output/SpaceTrauma-$version-windows.zip"
+rm -f "$file"
+cd "$stage"
+zip -qr9 "$file" SpaceTrauma
+rm -rf "$stage"
+echo "$file"
