@@ -32,7 +32,7 @@ public partial class HullView : Node3D
         _ship = ship;
         var plate = Shapes.Steel("4b545c", 0.4f, 3f, 2f);
         var dark = Shapes.Steel("262c32", 0.5f, 4f, 3f, rivets: false);
-        var accent = Shapes.Steel("8a4a1e", 0.55f, 4f, 3f, rivets: false);
+        var accent = Shapes.Steel("5a646c", 0.4f, 4f, 3f, rivets: false);
         AddChild(Shapes.Box(new Vector3(5.4f, 0.7f, 30f), new Vector3(0f, -0.7f, 0f), dark));
         AddChild(Shapes.Box(new Vector3(6.4f, 2f, 8.4f), new Vector3(0f, 4.4f, 11.6f), plate));
         AddChild(Shapes.Box(new Vector3(4.2f, 0.7f, 6.4f), new Vector3(0f, 5.7f, 11f), dark));

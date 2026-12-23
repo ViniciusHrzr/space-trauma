@@ -1,7 +1,7 @@
 shader_type spatial;
 
 uniform vec3 paint : source_color = vec3(0.2, 0.25, 0.23);
-uniform vec3 rust : source_color = vec3(0.24, 0.1, 0.04);
+uniform vec3 rust : source_color = vec3(0.1, 0.065, 0.045);
 uniform vec2 panel = vec2(1.6, 1.0);
 uniform float wear : hint_range(0.0, 1.0) = 0.5;
 uniform float metal : hint_range(0.0, 1.0) = 0.55;
@@ -53,15 +53,27 @@ void fragment() {
 	bool level = n.y > n.x && n.y > n.z;
 	vec2 uv = level ? place.xz : (n.x > n.z ? place.zy : place.xy);
 	vec2 cell = uv / panel;
-	cell.x += 0.5 * mod(floor(cell.y), 2.0);
 	vec2 id = floor(cell);
 	vec2 inside = fract(cell);
-	vec2 edge = min(inside, 1.0 - inside) * panel;
-	float nearest = min(edge.x, edge.y);
-	float seam = 1.0 - smoothstep(0.004, 0.016, nearest);
-	vec2 along = abs(mod(uv, 0.2) - 0.1);
-	float bolt_distance = min(length(vec2(edge.x - 0.055, along.y)), length(vec2(along.x, edge.y - 0.055)));
-	float bolt = (1.0 - smoothstep(0.012, 0.019, bolt_distance)) * rivets;
+	vec2 plate_size = panel;
+	float pick = hash(id + 5.3);
+	if (pick > 0.6) {
+		id.x += floor(inside.x * 2.0) * 0.37;
+		inside.x = fract(inside.x * 2.0);
+		plate_size.x *= 0.5;
+	} else if (pick < 0.2) {
+		id.y += floor(inside.y * 2.0) * 0.37;
+		inside.y = fract(inside.y * 2.0);
+		plate_size.y *= 0.5;
+	}
+	vec2 edge = min(inside, 1.0 - inside) * plate_size;
+	float nearest = min(min(edge.x, edge.y), (edge.x + edge.y) * 0.7071 - 0.035);
+	float seam = 1.0 - smoothstep(0.004, 0.013, nearest);
+	float bevel = smoothstep(0.012, 0.034, nearest);
+	float bolt_distance = length(edge - vec2(0.075));
+	float bolt = (1.0 - smoothstep(0.011, 0.016, bolt_distance)) * rivets;
+	float inset = step(0.8, hash(id + 11.7)) * rivets * step(0.3, min(plate_size.x, plate_size.y));
+	float louver = inset * smoothstep(0.12, 0.13, nearest) * smoothstep(0.35, 0.6, abs(fract(uv.y * 14.0) - 0.5) * 2.0);
 	vec2 turned = mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * uv * 11.0;
 	vec2 lozenge = abs(fract(turned) - 0.5);
 	float flip = mod(floor(turned.x) + floor(turned.y), 2.0);
@@ -71,10 +83,10 @@ void fragment() {
 	float grain = fbm(uv * 9.0);
 	float drip = level ? 0.4 : fbm(vec2(uv.x * 7.0, uv.y * 0.55 + 3.0));
 	float decay = blotch * 0.55 + drip * 0.35 + grain * 0.25 + seam * 0.12 + bolt * 0.12;
-	float limit = mix(0.95, 0.42, wear);
+	float limit = mix(1.02, 0.5, wear);
 	float corroded = smoothstep(limit, limit + 0.14, decay);
 	float chipped = smoothstep(limit - 0.03, limit - 0.015, decay + (grain - 0.5) * 0.15) * (1.0 - corroded);
-	vec3 coat = paint * (0.75 + 0.45 * hash(id)) * (0.7 + 0.6 * blotch);
+	vec3 coat = paint * (0.82 + 0.28 * hash(id)) * (0.78 + 0.42 * blotch);
 	if (stripes > 0.5) {
 		float band = step(0.5, fract((uv.x + uv.y) * 2.6));
 		coat = mix(vec3(0.02), vec3(0.62, 0.36, 0.03), band) * (0.6 + 0.6 * blotch);
@@ -85,9 +97,10 @@ void fragment() {
 	color = mix(color, oxide, corroded);
 	float soot = smoothstep(0.35, 0.8, fbm(uv * 0.55 + 21.0));
 	color *= mix(1.0, 0.45, soot * 0.8);
-	color *= 1.0 - seam * 0.75;
+	color *= 1.0 - seam * 0.8;
+	color *= 1.0 - louver * 0.7;
 	color += bolt * 0.02;
-	float height = -seam * 0.012 + bolt * 0.012 + plate * 0.006 + (grain - 0.5) * 0.006 * corroded - chipped * 0.001;
+	float height = -seam * 0.008 + bevel * 0.01 - louver * 0.01 + bolt * 0.006 + plate * 0.006 + (grain - 0.5) * 0.006 * corroded - chipped * 0.001;
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
 	vec3 r1 = cross(dy, NORMAL);
@@ -98,7 +111,7 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - slope * bump * fade);
 	ALBEDO = color;
 	METALLIC = metal * (1.0 - corroded * 0.8);
-	ROUGHNESS = clamp(mix(0.42 + 0.25 * grain + soot * 0.2, 0.95, corroded) - plate * 0.1, 0.15, 1.0);
+	ROUGHNESS = clamp(mix(0.36 + 0.22 * grain + soot * 0.2, 0.95, corroded) - plate * 0.1, 0.15, 1.0);
 	AO = 1.0 - seam * 0.6;
 	AO_LIGHT_AFFECT = 0.5;
 }

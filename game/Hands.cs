@@ -11,14 +11,23 @@ public partial class Hands : Node3D
 
     public Hands()
     {
-        var suit = Shapes.Steel("7a4a22", 0.34f, 9f, 9f, anchored: false, metal: 0f, rivets: false);
-        var glove = Shapes.Paint("1d1c19", 0.1f, 0.85f);
-        var brass = Shapes.Steel("8a6a34", 0.45f, 9f, 9f, anchored: false, metal: 0.85f, rivets: false);
+        var cloth = Shapes.Paint("8f9290", 0f, 0.95f);
+        var shell = Shapes.Paint("bdbeb6", 0.05f, 0.5f);
+        var orange = Shapes.Paint("b0602a", 0.05f, 0.6f);
+        var glove = Shapes.Paint("23282b", 0.1f, 0.8f);
         for (var i = 0; i < 2; i++)
         {
             AddChild(_arms[i]);
-            _arms[i].AddChild(Shapes.Rod(new Vector3(0f, -0.06f, 0.42f), Vector3.Zero, 0.062f, suit, 12));
-            _arms[i].AddChild(Shapes.Rod(new Vector3(0f, -0.012f, 0.07f), new Vector3(0f, -0.003f, 0.02f), 0.072f, brass, 12));
+            _arms[i].AddChild(Shapes.Rod(new Vector3(0f, -0.06f, 0.42f), Vector3.Zero, 0.058f, cloth, 14));
+            _arms[i].AddChild(Shapes.Rod(new Vector3(0f, -0.035f, 0.24f), new Vector3(0f, -0.01f, 0.06f), 0.07f, shell, 14));
+            _arms[i].AddChild(Shapes.Rod(new Vector3(0f, -0.03f, 0.2f), new Vector3(0f, -0.026f, 0.175f), 0.073f, orange, 14));
+            _arms[i].AddChild(Shapes.Rod(new Vector3(0f, -0.008f, 0.06f), new Vector3(0f, -0.003f, 0.02f), 0.062f, glove, 14));
+            var panel = Shapes.Box(new Vector3(0.07f, 0.02f, 0.09f), new Vector3(0f, 0.052f, 0.13f), glove);
+            panel.RotationDegrees = new Vector3(8f, 0f, 0f);
+            _arms[i].AddChild(panel);
+            var screen = Shapes.Box(new Vector3(0.05f, 0.005f, 0.06f), new Vector3(0f, 0.064f, 0.13f), Shapes.Glow("58c8d8", 0.7f));
+            screen.RotationDegrees = new Vector3(8f, 0f, 0f);
+            _arms[i].AddChild(screen);
             _arms[i].AddChild(Shapes.Box(new Vector3(0.085f, 0.05f, 0.11f), new Vector3(0f, 0f, -0.05f), glove));
             for (var finger = 0; finger < 4; finger++)
             {
@@ -29,7 +38,7 @@ public partial class Hands : Node3D
         }
         _arms[1].AddChild(_torch);
         _torch.AddChild(Shapes.Rod(new Vector3(0f, -0.04f, -0.1f), new Vector3(0f, 0.05f, -0.42f), 0.022f, Shapes.Paint("55595a", 0.8f, 0.4f)));
-        _torch.AddChild(Shapes.Rod(new Vector3(0f, 0.05f, -0.42f), new Vector3(0f, 0.045f, -0.5f), 0.012f, brass));
+        _torch.AddChild(Shapes.Rod(new Vector3(0f, 0.05f, -0.42f), new Vector3(0f, 0.045f, -0.5f), 0.012f, glove));
         _torch.AddChild(Shapes.Ball(0.018f, new Vector3(0f, 0.045f, -0.51f), Shapes.Glow("a8d8ff", 9f), 6));
         _arc.Position = new Vector3(0f, 0.08f, -0.6f);
         _arc.LightColor = new Color("9fd4ff");

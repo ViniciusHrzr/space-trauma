@@ -271,6 +271,12 @@ public partial class Probe : Node
         Check("nave acelera e vira", ship.Voyage.Speed > 0.3f && ship.Voyage.Spin.Length() > 0.05f);
         Input.ActionRelease(Controls.Right);
         Check("jogador no leme não anda", player.GlobalPosition.DistanceTo(new Vector3(0f, player.GlobalPosition.Y, -10.6f)) < 0.4f);
+        Input.ActionPress(Controls.Right);
+        _main.SetSchematic(true);
+        await Ticks(90);
+        Check("abrir a planta endireita o leme", player.Piloting && ship.Voyage.Spin.Length() < 0.02f);
+        _main.SetSchematic(false);
+        Input.ActionRelease(Controls.Right);
         await Hold(Controls.Halt, 3);
         await Ticks(10);
         Check("potência zera e a nave segue", ship.Voyage.Throttle == 0f && ship.Voyage.Speed > 0.3f);

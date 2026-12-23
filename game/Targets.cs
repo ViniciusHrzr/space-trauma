@@ -25,9 +25,9 @@ public partial class DoorNode : StaticBody3D
         CollisionLayer = Shapes.WorldLayer | Shapes.TargetLayer;
         CollisionMask = 0;
         _slide = Vector3.Right * (def.Size.X * 0.93f * (def.IsHatch ? -Mathf.Sign(def.Center.X) : 1f));
-        _leaf = Shapes.Box(size, Vector3.Zero, Shapes.Steel("5c6a58", 0.6f, 0.7f, 0.74f, anchored: false));
+        _leaf = Shapes.Box(size, Vector3.Zero, Shapes.Steel("7c8482", 0.3f, 0.7f, 0.74f, anchored: false));
         var hazard = Shapes.Steel("ffffff", 0.5f, 9f, 9f, anchored: false, stripes: true, metal: 0.1f, rivets: false);
-        var brace = Shapes.Steel("6a4a1c", 0.65f, 9f, 9f, anchored: false, rivets: false);
+        var brace = Shapes.Steel("3a4245", 0.35f, 9f, 9f, anchored: false, rivets: false);
         if (def.IsHatch)
         {
             _leaf.AddChild(Shapes.Box(new Vector3(size.X * 0.96f, 0.2f, 0.12f), new Vector3(0f, 0f, 0.5f), hazard));
@@ -43,10 +43,9 @@ public partial class DoorNode : StaticBody3D
             _leaf.AddChild(Shapes.Box(new Vector3(size.X * 0.9f, 0.18f, 0.19f), new Vector3(0f, -0.98f, 0f), hazard));
             foreach (var side in new[] { -1f, 1f })
             {
-                var wheel = Shapes.Ring(0.15f, 0.2f, new Vector3(0f, 0.05f, side * 0.15f), Shapes.Steel("7d1d12", 0.45f, 9f, 9f, anchored: false, rivets: false));
-                wheel.RotationDegrees = new Vector3(90f, 0f, 0f);
-                _leaf.AddChild(wheel);
-                _leaf.AddChild(Shapes.Box(new Vector3(0.36f, 0.14f, 0.02f), new Vector3(0f, 0.6f, side * 0.1f), _light));
+                _leaf.AddChild(Shapes.Box(new Vector3(size.X * 0.62f, 0.5f, 0.04f), new Vector3(0f, 0.45f, side * 0.1f), Shapes.Steel("a8602a", 0.35f, 9f, 9f, anchored: false, rivets: false, metal: 0.2f)));
+                _leaf.AddChild(Shapes.Box(new Vector3(0.3f, 0.06f, 0.06f), new Vector3(0f, -0.35f, side * 0.13f), brace));
+                _leaf.AddChild(Shapes.Box(new Vector3(0.5f, 0.05f, 0.02f), new Vector3(0f, 0.58f, side * 0.13f), _light));
             }
         }
         AddChild(_leaf);
@@ -78,7 +77,8 @@ public partial class MachineNode : StaticBody3D
 {
     private readonly StandardMaterial3D _status = Shapes.Glow("49e08a", 0.9f);
     private readonly List<Node3D> _spinning = [];
-    private readonly List<Node3D> _pistons = [];
+    private readonly List<Node3D> _coils = [];
+    private readonly StandardMaterial3D _plasma = Shapes.Glow("58b8ff", 1f);
     private OmniLight3D? _halo;
     private double _time;
     private Ship _ship = null!;
@@ -105,10 +105,10 @@ public partial class MachineNode : StaticBody3D
         Position = system.Def.Position.ToGodot();
         CollisionLayer = Shapes.WorldLayer | Shapes.TargetLayer;
         CollisionMask = 0;
-        var steel = Shapes.Steel("4a5450", 0.5f, 1.1f, 0.8f);
-        var dark = Shapes.Steel("23282a", 0.45f, 2f, 2f, rivets: false);
-        var trim = Shapes.Steel("6b3a1c", 0.65f, 6f, 6f, rivets: false);
-        var brass = Shapes.Steel("8a6a34", 0.4f, 6f, 6f, rivets: false, metal: 0.9f);
+        var steel = Shapes.Steel("6a7272", 0.3f, 1.1f, 0.8f, metal: 0.3f);
+        var dark = Shapes.Steel("262c30", 0.3f, 2f, 2f, rivets: false);
+        var trim = Shapes.Steel("3e474b", 0.35f, 6f, 6f, rivets: false);
+        var brass = Shapes.Steel("9aa2a2", 0.25f, 6f, 6f, rivets: false, metal: 0.85f);
         switch (system.Def.Kind)
         {
             case SystemKind.Reactor:
@@ -155,14 +155,25 @@ public partial class MachineNode : StaticBody3D
                 }
                 AddChild(turbine);
                 _spinning.Add(turbine);
-                foreach (var x in new[] { -1.3f, -0.45f, 0.45f, 1.3f })
+                var core = Shapes.Cylinder(0.24f, 2.7f, new Vector3(0f, 2.05f, 0f), _plasma, 14);
+                core.RotationDegrees = new Vector3(90f, 0f, 0f);
+                AddChild(core);
+                for (var i = 0; i < 5; i++)
                 {
-                    AddChild(Shapes.Cylinder(0.26f, 0.5f, new Vector3(x, 1.9f, 0f), dark, 12));
-                    AddChild(Shapes.Cylinder(0.29f, 0.07f, new Vector3(x, 1.95f, 0f), trim, 12));
-                    var piston = Shapes.Cylinder(0.11f, 0.6f, new Vector3(x, 2.15f, 0f), brass);
-                    AddChild(piston);
-                    _pistons.Add(piston);
-                    AddChild(Shapes.Rod(new Vector3(x, 1.7f, 0.4f), new Vector3(x, 3f, 0.9f), 0.08f, trim));
+                    var coil = Shapes.Ring(0.3f, 0.44f, new Vector3(0f, 2.05f, -1.1f + i * 0.55f), i % 2 == 0 ? brass : dark);
+                    coil.RotationDegrees = new Vector3(90f, 0f, 0f);
+                    AddChild(coil);
+                    _coils.Add(coil);
+                }
+                foreach (var z in new[] { -1.38f, 1.38f })
+                {
+                    AddChild(Shapes.Box(new Vector3(1.05f, 0.95f, 0.2f), new Vector3(0f, 2.05f, z), steel));
+                }
+                foreach (var x in new[] { -1.3f, 1.3f })
+                {
+                    AddChild(Shapes.Box(new Vector3(0.5f, 0.5f, 2.6f), new Vector3(x, 1.92f, 0f), dark));
+                    AddChild(Shapes.Rod(new Vector3(x, 1.95f, 0.6f), new Vector3(x * 0.3f, 2.1f, 0.6f), 0.06f, trim));
+                    AddChild(Shapes.Rod(new Vector3(x, 1.95f, -0.6f), new Vector3(x * 0.3f, 2.1f, -0.6f), 0.06f, trim));
                 }
                 foreach (var side in new[] { -1f, 1f })
                 {
@@ -207,21 +218,18 @@ public partial class MachineNode : StaticBody3D
                 AddChild(Shapes.Box(new Vector3(0.4f, 0.04f, 0.04f), new Vector3(0.7f, 0.94f, 0.38f), _status));
                 foreach (var x in new[] { -0.72f, 0.72f })
                 {
-                    var tilt = new Node3D { Position = new Vector3(x, 1.12f, -0.1f), RotationDegrees = new Vector3(-28f, 0f, 0f) };
+                    var tilt = new Node3D { Position = new Vector3(x, 1.02f, 0.02f), RotationDegrees = new Vector3(-50f, 0f, 0f) };
                     tilt.AddChild(Shapes.Box(new Vector3(0.66f, 0.46f, 0.12f), Vector3.Zero, dark));
                     tilt.AddChild(Shapes.Screen(new Vector2(0.56f, 0.36f), new Vector3(0f, 0f, 0.065f), x < 0f ? "4fe0b0" : "e0a24f", x < 0f ? 1 : 0, 3f + x));
                     AddChild(tilt);
                 }
-                AddChild(Shapes.Rod(new Vector3(0f, 0.8f, 0.1f), new Vector3(0f, 1.06f, 0.42f), 0.05f, dark));
-                var wheel = Shapes.Ring(0.2f, 0.25f, new Vector3(0f, 1.08f, 0.44f), brass);
-                wheel.RotationDegrees = new Vector3(50f, 0f, 0f);
-                AddChild(wheel);
-                for (var i = 0; i < 3; i++)
+                foreach (var side in new[] { -0.17f, 0.17f })
                 {
-                    var spoke = Shapes.Box(new Vector3(0.44f, 0.025f, 0.03f), new Vector3(0f, 1.08f, 0.44f), brass);
-                    spoke.Basis = Basis.FromEuler(new Vector3(Mathf.DegToRad(50f), 0f, 0f)) * new Basis(Vector3.Up, i * Mathf.Pi / 3f);
-                    AddChild(spoke);
+                    AddChild(Shapes.Rod(new Vector3(side, 0.88f, 0.26f), new Vector3(side, 1.08f, 0.36f), 0.028f, dark));
+                    AddChild(Shapes.Pill(0.032f, 0.15f, new Vector3(side, 1.12f, 0.37f), brass));
+                    AddChild(Shapes.Box(new Vector3(0.02f, 0.02f, 0.02f), new Vector3(side, 1.2f, 0.37f), Shapes.Glow("ff7a30", 2f)));
                 }
+                AddChild(Shapes.Box(new Vector3(0.24f, 0.04f, 0.16f), new Vector3(0f, 0.92f, 0.24f), trim));
                 break;
             default:
                 Solid(new Vector3(0.7f, 1f, 0.7f), new Vector3(0f, 0.5f, 0f), dark);
@@ -263,6 +271,7 @@ public partial class MachineNode : StaticBody3D
         _status.Emission = color;
         _status.AlbedoColor = color;
         _smoke.Emitting = !System.Intact;
+        _plasma.EmissionEnergyMultiplier = working ? 0.9f + 2.2f * Mathf.Abs(_ship.Voyage.Throttle) + 0.2f * Mathf.Sin((float)_time * 7f) : 0.05f;
         if (_halo is not null)
         {
             _halo.LightColor = color;
@@ -276,9 +285,9 @@ public partial class MachineNode : StaticBody3D
             {
                 part.RotateObjectLocal(Vector3.Up, (float)delta * pace);
             }
-            for (var i = 0; i < _pistons.Count; i++)
+            for (var i = 0; i < _coils.Count; i++)
             {
-                _pistons[i].Position = _pistons[i].Position with { Y = 2.18f + 0.17f * Mathf.Sin((float)_time * 3f + i * Mathf.Pi * 0.5f) };
+                _coils[i].Position = _coils[i].Position with { Z = -1.1f + i * 0.55f + 0.09f * Mathf.Sin((float)_time * 3f + i * Mathf.Pi * 0.4f) };
             }
         }
     }
@@ -494,8 +503,8 @@ public partial class Crate : RigidBody3D
         AngularDamp = 0.2f;
         SetLost(false);
         PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.35f, Bounce = 0.1f };
-        var coat = Shapes.Steel(id % 2 == 0 ? "7a5a20" : "5f6a3c", 0.5f, 5f, 5f, anchored: false, rivets: false, metal: 0.25f);
-        var frame = Shapes.Steel("33302a", 0.6f, 5f, 5f, anchored: false, rivets: false);
+        var coat = Shapes.Steel(id % 2 == 0 ? "b0682c" : "8a918c", 0.3f, 5f, 5f, anchored: false, rivets: false, metal: 0.25f);
+        var frame = Shapes.Steel("343b3e", 0.35f, 5f, 5f, anchored: false, rivets: false);
         AddChild(Shapes.Box(Dimensions * 0.95f, Vector3.Zero, coat));
         foreach (var (a, b) in new[] { (-1f, -1f), (-1f, 1f), (1f, -1f), (1f, 1f) })
         {

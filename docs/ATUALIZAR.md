@@ -13,7 +13,7 @@ Copie `atualizacao.zip` para `Jogos Salvos\SpaceTrauma\pacote`. O jogo se atuali
 ## Publicar para outras pessoas
 
 ```
-tools/publicar.sh /caminho/do/godot /pasta/de/saida 0.1.0
+tools/publicar.sh /caminho/do/godot /pasta/de/saida
 ```
 
 O zip gerado abre em qualquer Windows de 64 bits, sem instalar nada, e leva o `LEIA-ME.txt` de `tools/distribuir` e as licenças do Godot e do .NET. Ele vai como anexo de uma Release no GitHub.

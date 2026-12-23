@@ -22,7 +22,7 @@ void fragment() {
 		textureLod(screen, SCREEN_UV - split, blur).b);
 	float grey = dot(color, vec3(0.3, 0.55, 0.15));
 	color = mix(color, vec3(grey), 0.18 + 0.5 * (1.0 - breath));
-	color = mix(color, color * vec3(0.86, 1.04, 0.98) + vec3(0.0, 0.004, 0.005), 0.8);
+	color = mix(color, color * vec3(0.93, 1.0, 1.03) + vec3(0.0, 0.002, 0.005), 0.8);
 	float vignette = smoothstep(0.62, mix(0.02, 0.12, breath), far * mix(2.6, 1.35, breath));
 	color *= vignette;
 	color += (hash(FRAGCOORD.xy + fract(TIME) * 913.0) - 0.5) * 0.028;

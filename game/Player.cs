@@ -46,7 +46,7 @@ public partial class Player : CharacterBody3D
     private float _landing;
     private float _fall;
     private float _tilt;
-    private bool _thirdPerson = true;
+    private bool _thirdPerson;
     private bool _anchored;
 
     public int Peer { get; private set; } = 1;
@@ -197,8 +197,8 @@ public partial class Player : CharacterBody3D
 
     public override void _Process(double delta)
     {
-        _figure.Visible = !Controlled || Piloting || (_thirdPerson && _arm.GetHitLength() > 1f);
-        _hands.Visible = Controlled && !_thirdPerson && !Crew.Down && !Piloting;
+        _figure.Visible = !_camera.Current || Piloting || (_thirdPerson && _arm.GetHitLength() > 1f);
+        _hands.Visible = Controlled && _camera.Current && !_thirdPerson && !Crew.Down && !Piloting;
         var local = GlobalBasis.Inverse() * Velocity;
         var motion = new Motion(local, Stance, Work != WorkKind.None, Holding, Crew.Down, _pitch);
         _figure.Animate(motion, (float)delta);
@@ -234,6 +234,10 @@ public partial class Player : CharacterBody3D
         if (Piloting && present)
         {
             Pilot(step);
+        }
+        else if (Piloting && Engine.GetPhysicsFrames() % 4 == 0)
+        {
+            _link.Steer(_throttle, Vector3.Zero);
         }
         var active = present && !Piloting;
         var gravity = Room is { } room ? _ship.GravityIn(room).ToGodot() : Vector3.Zero;

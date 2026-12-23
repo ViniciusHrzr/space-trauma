@@ -380,7 +380,7 @@ public sealed partial class Ship
         {
             return;
         }
-        var ahead = Working(SystemKind.Sensors) && Voyage.RockAhead(6f);
+        var ahead = Voyage.Guidance != Guidance.Automatic && Working(SystemKind.Sensors) && Voyage.RockAhead(6f);
         if (ahead && !Voyage.Warned)
         {
             _events.Add(new RockAhead());
