@@ -30,4 +30,6 @@ public sealed record CreatureEjected(RoomId Room) : SimEvent;
 public sealed record Departed : SimEvent;
 public sealed record Docked : SimEvent;
 public sealed record RockAhead : SimEvent;
+public sealed record HelmPassed(Guidance Guidance) : SimEvent;
+public sealed record TurbulenceMet : SimEvent;
 public sealed record CargoDelivered(int Count) : SimEvent;

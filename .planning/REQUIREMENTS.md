@@ -55,7 +55,7 @@ Marcado significa construído e verificado por teste automático ou captura de t
 
 ### Missão
 
-- [x] **MIS-01**: Leme com potência, rumo e radar
+- [x] **MIS-01**: Leme com potência, giro em três eixos e radar; sem piloto, a nave se guia sozinha
 - [x] **MIS-02**: Carregar, soltar, viajar cerca de 10 minutos, atracar e descarregar
 - [x] **MIS-03**: Resultado conta os volumes entregues
 

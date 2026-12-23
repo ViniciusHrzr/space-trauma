@@ -29,6 +29,11 @@ public partial class Probe : Node
                 _main.Begin();
                 await Photograph();
             }
+            else if (_arguments.Contains("--check-flight-shots"))
+            {
+                _main.Begin();
+                await PhotographFlight();
+            }
             else if (_arguments.Contains("--check-creature"))
             {
                 _main.Begin();
@@ -270,21 +275,35 @@ public partial class Probe : Node
         await Ticks(5);
         Check("nave solta", ship.Voyage.Stage == Stage.Travel);
         Check("volume esquecido na doca fica para trás", _main.LostCrates == 1);
-        await Hold(Controls.Forward, 120);
-        await Hold(Controls.Right, 30);
-        await Ticks(60);
-        Check("nave acelera e vira", ship.Voyage.Speed > 0.3f && ship.Voyage.Heading > 0.05f);
+        await Ticks(330);
+        await Hold(Controls.Forward, 90);
+        Check("anel seguinte aparece marcado", _main.GateMarked);
+        Check("leme começa em primeira pessoa", !player.Outside && GetViewport().GetCamera3D().GlobalPosition.Z < -12f);
+        await Press(Controls.View);
+        Check("câmera mostra a nave de fora", player.Outside && GetViewport().GetCamera3D().GlobalPosition.Z > 30f);
+        await Press(Controls.View);
+        Input.ActionPress(Controls.Right);
+        await Ticks(30);
+        Check("nave acelera e vira", ship.Voyage.Speed > 0.3f && ship.Voyage.Spin.Length() > 0.05f);
+        Input.ActionRelease(Controls.Right);
         Check("jogador no leme não anda", player.GlobalPosition.DistanceTo(new Vector3(0f, player.GlobalPosition.Y, -10.6f)) < 0.4f);
+        Input.ActionPress(Controls.Right);
+        _main.SetSchematic(true);
+        await Ticks(90);
+        Check("abrir a planta endireita o leme", player.Piloting && ship.Voyage.Spin.Length() < 0.02f);
+        _main.SetSchematic(false);
+        Input.ActionRelease(Controls.Right);
         await Hold(Controls.Halt, 3);
         await Ticks(10);
         Check("potência zera e a nave segue", ship.Voyage.Throttle == 0f && ship.Voyage.Speed > 0.3f);
-        ship.Teleport(Tuning.RouteLength - 200f);
-        await Ticks(3);
-        await Hold(Controls.Rise, 3);
-        await Ticks(5);
-        Check("nave atraca", ship.Voyage.Stage == Stage.Unloading);
         player.Interact();
         Check("jogador larga o leme", !player.Piloting);
+        ship.Teleport(5000f);
+        await Ticks(240);
+        Check("nave se guia sozinha", ship.Voyage.Guidance == Guidance.Automatic && ship.Voyage.Speed > 20f);
+        Check("casco fica parado enquanto o espaço anda", _main.View.GlobalTransform.IsEqualApprox(Transform3D.Identity) && player.GlobalPosition.DistanceTo(new Vector3(0f, player.GlobalPosition.Y, -10.6f)) < 0.4f);
+        ship.Teleport(Tuning.RouteLength - 120f);
+        await Until("nave atraca sozinha", () => ship.Voyage.Stage == Stage.Unloading, 40f);
         ship.Doors[ShipLayout.DockDoor].Open = true;
         for (var i = 0; i < 4; i++)
         {
@@ -346,6 +365,10 @@ public partial class Probe : Node
         _main.Restart();
         await Ticks(10);
         Check("reinício conserta a nave", ship.Breaches.Count == 0 && ship.Crew.Count == Crowd && ship.Crew.All(member => !member.Down));
+        Check("nave parte com a tripulação", ship.Depart());
+        ship.Teleport(3000f);
+        await Until("convidado pilota a nave", () => ship.Voyage.Pilot > 1 && ship.Voyage.Guidance == Guidance.Manual && ship.Voyage.Speed > 8f && ship.Voyage.Spin.Length() > 0.3f, 25f);
+        await Until("nave volta a se guiar", () => ship.Voyage.Guidance == Guidance.Automatic && ship.Voyage.Speed > 15f, 20f);
         await Until("convidado que sai some da nave", () => _main.Link.Avatars.Count == Crowd - 2 && ship.Crew.Count == Crowd - 1, 20f);
         await Until("todos se despedem", () => _main.Link.Avatars.Count == 0, 20f);
     }
@@ -424,6 +447,29 @@ public partial class Probe : Node
         Check("criatura está no mesmo lugar para todos", hunter.GlobalPosition.DistanceTo(hunter.Creature.Position.ToGodot()) < 1.2f);
         await Until("todos apagam", () => ship.Crew.All(member => member.Down), 10f);
         await Until("reinício chega", () => ship.Breaches.Count == 0 && !player.Crew.Down, 10f);
+        await Until("partida chega", () => ship.Voyage.Stage == Stage.Travel, 10f);
+        if (lead)
+        {
+            await Ticks(20);
+            player.GlobalPosition = new Vector3(0f, ShipLayout.UpperFloor + 0.95f, -10.6f);
+            await Ticks(20);
+            for (var i = 0; i < 20; i++)
+            {
+                player.LookAlong(new Vector3(0f, ShipLayout.UpperFloor + 0.5f, -12.4f) - Eyes());
+                await Ticks(1);
+            }
+            player.Interact();
+            Input.ActionPress(Controls.Forward);
+            Input.ActionPress(Controls.Right);
+            await Until("anfitrião aceita o piloto", () => player.Piloting && ship.Voyage.Pilot == player.Peer && ship.Voyage.Speed > 10f, 10f);
+            await Ticks(60);
+            Input.ActionRelease(Controls.Forward);
+            Input.ActionRelease(Controls.Right);
+            player.Interact();
+        }
+        await Until("piloto aparece para todos", () => lead || ship.Voyage.Pilot > 1, 20f);
+        await Until("piloto automático aparece para todos", () => ship.Voyage.Guidance == Guidance.Automatic && ship.Voyage.Pilot == 0 && ship.Voyage.Speed > 15f, 20f);
+        Check("espaço está no mesmo lugar para todos", _main.SpaceError < 6f);
         if (lead)
         {
             await Ticks(120);
@@ -585,9 +631,7 @@ public partial class Probe : Node
         ship.Doors[ShipLayout.DockDoor].Open = false;
         await Ticks(20);
         ship.Depart();
-        ship.Steer(1f, 0.1f);
-        var rock = ship.Voyage.Rocks[0].Position;
-        ship.Teleport(rock.X - 900f);
+        ship.Teleport(2400f);
         player.GlobalPosition = new Vector3(0f, ShipLayout.UpperFloor + 0.95f, -10.6f);
         player.SetThirdPerson(false);
         player.LookAlong(new Vector3(0f, -0.45f, -1f));
@@ -630,6 +674,14 @@ public partial class Probe : Node
         var folder = OS.GetEnvironment("SHOTS_DIR");
         GetViewport().GetTexture().GetImage().SavePng($"{folder}/{name}.png");
         GD.Print($"SHOT {name}");
+    }
+
+    private async Task Press(string action)
+    {
+        Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = true });
+        await Ticks(2);
+        Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = false });
+        await Ticks(2);
     }
 
     private async Task Hold(string action, int ticks)

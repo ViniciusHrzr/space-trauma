@@ -20,6 +20,7 @@ public partial class Main : Node3D
     private readonly MiniMap _map = new();
     private readonly Markers _markers = new();
     private readonly SpaceView _space = new();
+    private readonly HullView _hull = new();
     private readonly Menu _menu = new();
     private readonly Godot.Environment _environment = new();
 
@@ -33,6 +34,8 @@ public partial class Main : Node3D
     public Link Link { get; } = new() { Name = "Link" };
     public IReadOnlyList<Crate> Crates => _crates;
     public int SoundSkips => _sound.Skips;
+    public float SpaceError => _space.Locate(Ship.Voyage.Goal.ToGodot()).DistanceTo(Ship.Voyage.Local(Ship.Voyage.Goal).ToGodot() + ShipLayout.Pivot.ToGodot());
+    public bool GateMarked => _hud.GateMarked;
     public int MarkersShown => _markers.Shown;
     public int LostCrates => _crates.Count(crate => crate.Lost);
     public int CratesOnDock => _crates.Count(crate => !crate.Lost && ShipLayout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f));
@@ -41,6 +44,7 @@ public partial class Main : Node3D
     public bool Running { get; private set; }
     public string LastLine { get; private set; } = "";
     public int Shakes { get; private set; }
+    private float _rattle;
 
     public override void _Ready()
     {
@@ -61,6 +65,8 @@ public partial class Main : Node3D
         BuildSpace();
         _space.Build(Ship);
         AddChild(_space);
+        _hull.Build(Ship);
+        AddChild(_hull);
         AddChild(View);
         View.Build(Ship);
         Dread.Build(this);
@@ -88,8 +94,9 @@ public partial class Main : Node3D
         AddChild(Player);
         BuildCargo();
         AddChild(_schematic);
+        _schematic.CullMask = ~(SpaceView.SpaceLayer | HullView.HullLayer);
         AddChild(_lens);
-        _hud.Build(Ship);
+        _hud.Build(Ship, Player, _space);
         AddChild(_hud);
         _map.Build(Ship, Player, Link, () => _crates.Where(crate => !crate.Lost).Select(crate => crate.GlobalPosition));
         _hud.AddChild(_map);
@@ -153,7 +160,6 @@ public partial class Main : Node3D
         _schematic.SetActive(active);
         Player.Controlled = !active;
         _environment.AmbientLightEnergy = active ? SchematicAmbient : CabinAmbient;
-        _environment.VolumetricFogEnabled = !active;
         Input.MouseMode = active ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         if (!active)
         {
@@ -298,6 +304,7 @@ public partial class Main : Node3D
         {
             Direct((float)delta);
         }
+        Rattle((float)delta);
         View.SyncBreaches();
         View.SyncFires();
         ShowWork(PlayerState.Of(Player));
@@ -311,6 +318,8 @@ public partial class Main : Node3D
     {
         View.ShowSchematic(_schematic.Active, _schematic.Deck);
         _hud.Visible = Running;
+        _hull.Canopy = Player.Piloting && !Player.Outside;
+        _environment.VolumetricFogEnabled = !_schematic.Active && !Player.Piloting;
         _map.Visible = !_schematic.Active && Sandbox is not { Opened: true };
         _markers.Visible = !_schematic.Active;
         _lens.Refresh(Player, Player.Room is { } here ? Ship.Room(here) : null, Running && !_schematic.Active, (float)delta);
@@ -343,12 +352,37 @@ public partial class Main : Node3D
             member.Room = ShipLayout.RoomAt(member.Position.Value)?.Id;
             Assist(avatar.Peer, avatar.State, delta);
         }
+        ChoosePilot();
         foreach (var happened in Ship.Step(delta))
         {
             React(happened);
         }
         MoveCrates(delta);
     }
+
+    private void Rattle(float delta)
+    {
+        var strength = Ship.Voyage.Turbulence;
+        _rattle -= delta * (0.4f + strength);
+        if (strength < 0.1f || _rattle > 0f)
+        {
+            return;
+        }
+        _rattle = 0.5f + GD.Randf();
+        var push = new Vector3(GD.Randf() - 0.5f, 0f, GD.Randf() - 0.5f) * strength;
+        Trinkets.Kick(push);
+        View.Kick(RoomId.Bridge, push);
+        _sound.Impact(0.2f * strength);
+    }
+
+    private void ChoosePilot()
+    {
+        var current = Ship.Voyage.Pilot;
+        Ship.SetPilot(Steering(current) ? current : Link.Avatars.Keys.Prepend(1).FirstOrDefault(Steering));
+    }
+
+    private bool Steering(int peer) =>
+        HolderState(peer) is { Stance: Stance.Pilot } state && AtHelm(state.Position);
 
     private void Assist(int peer, PlayerState state, float delta)
     {
@@ -510,7 +544,7 @@ public partial class Main : Node3D
             var drag = wind.Length() < 0.5f
                 ? Vector3.Zero
                 : relative * (relative.Length() * 0.5f * room.Density * 1.05f * Crate.Dimensions.X * Crate.Dimensions.Y);
-            var drift = def.Id == RoomId.Dock ? Vector3.Zero : Ship.Drift.ToGodot();
+            var drift = Ship.DriftAt(def.Id, position).ToGodot();
             crate.ApplyCentralForce((Ship.GravityIn(def.Id).ToGodot() + drift) * crate.Mass + drag);
         }
     }
@@ -600,6 +634,7 @@ public partial class Main : Node3D
         _environment.VolumetricFogLength = 28f;
         _environment.VolumetricFogAnisotropy = 0.35f;
         _environment.VolumetricFogAmbientInject = 0.15f;
+        _environment.VolumetricFogSkyAffect = 0f;
         AddChild(new WorldEnvironment { Environment = _environment });
     }
 }

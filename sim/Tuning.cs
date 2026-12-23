@@ -47,13 +47,37 @@ public static class Tuning
     public const float JamSeconds = 24f;
     public const float JamFlipSeconds = 4f;
 
-    public const float RouteLength = 25_000f;
-    public const float EngineAcceleration = 0.4f;
-    public const float TurnRate = 0.12f;
-    public const float DockDistance = 500f;
-    public const float DockSpeed = 15f;
-    public const float ShipRadius = 40f;
-    public const int RockCount = 34;
+    public const float RouteLength = 14_000f;
+    public const float RouteSwing = 85f;
+    public const float GateSpacing = 200f;
+    public const float GateRadius = 14f;
+    public const float GateReach = 16f;
+    public const int NearRocks = 1900;
+    public const int FarRocks = 320;
+    public const float LargestRock = 78f;
+    public const int CloudCount = 4;
+    public const float CloudRadius = 260f;
+
+    public const float CruiseSpeed = 25f;
+    public const float SpeedSeconds = 0.75f;
+    public const float TurnRate = 0.79f;
+    public const float RollRate = 1.9f;
+    public const float TurnSeconds = 0.21f;
+    public const float AutopilotStick = 0.45f;
+    public const float LookAhead = 220f;
+    public const float ClimbSeconds = 5f;
+    public const float ClimbSpeed = 7f;
+    public const float DockDistance = 45f;
+    public const float DockSpeed = 12f;
+
+    public const float HullReach = 13f;
+    public const float HullRadius = 5.5f;
+    public const float CollisionPause = 1.5f;
+    public const float CollisionSpin = 0.05f;
+
+    public const float FeltThrust = 0.05f;
+    public const float FeltTurn = 0.35f;
+    public const float DriftLimit = 8f;
 
     public const float FailureThreshold = 0.25f;
     public const float RepairSeconds = 10f;
