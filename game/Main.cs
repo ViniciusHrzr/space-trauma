@@ -139,8 +139,13 @@ public partial class Main : Node3D
                 Ship.Doors[id].Open = !Ship.Doors[id].Open;
                 break;
             case RequestKind.Gravity when id >= 0 && id < ShipLayout.ShipRoomCount:
-                var room = Ship.Rooms[id];
-                room.GravityMode = (GravityMode)(((int)room.GravityMode + 1) % Enum.GetValues<GravityMode>().Length);
+                Ship.TurnGravity((RoomId)id);
+                break;
+            case RequestKind.RoomGravity when id >= 0 && id < Ship.Rooms.Length:
+                Ship.TurnGravity((RoomId)id);
+                break;
+            case RequestKind.ShipGravity when Enum.IsDefined((GravityMode)id):
+                Ship.TurnAllGravity((GravityMode)id);
                 break;
             case RequestKind.Power:
                 Ship.ResetPower();
@@ -200,6 +205,14 @@ public partial class Main : Node3D
         else if (input.IsActionPressed(Controls.Meteor))
         {
             Link.Request(RequestKind.Meteor, 0);
+        }
+        else if (input.IsActionPressed(Controls.RoomGravity) && Player.Room is { } here)
+        {
+            Link.Request(RequestKind.RoomGravity, (int)here);
+        }
+        else if (input.IsActionPressed(Controls.ShipGravity) && Player.Room is { } there)
+        {
+            Link.Request(RequestKind.ShipGravity, (int)Ship.After(Ship.Room(there).GravityMode));
         }
         else if (input.IsActionPressed(Controls.Release))
         {

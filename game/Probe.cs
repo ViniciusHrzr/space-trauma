@@ -82,6 +82,20 @@ public partial class Probe : Node
         ship.Room(RoomId.Cargo).GravityMode = GravityMode.Down;
         await Ticks(150);
         Check("gravidade normal devolve o chão", player.IsOnFloor() && player.GlobalBasis.Y.Y > 0.95f);
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.G, Pressed = true });
+        await Ticks(5);
+        Check("tecla G vira só a sala do jogador", ship.Room(RoomId.Cargo).GravityMode == GravityMode.Up && ship.Room(RoomId.Bridge).GravityMode == GravityMode.Down);
+        await Ticks(150);
+        Check("jogador anda no teto", player.IsOnFloor() && player.GlobalBasis.Y.Y < -0.95f);
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.G, Pressed = false });
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.T, Pressed = true });
+        await Ticks(5);
+        Check("tecla T vira a nave inteira", ship.Rooms.All(room => room.GravityMode == GravityMode.Front));
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.T, Pressed = false });
+        ship.TurnAllGravity(GravityMode.Down);
+        Stow();
+        player.Respawn(new Vector3(0f, 0.95f, -10f));
+        await Ticks(60);
 
         _main.Link.Request(RequestKind.Door, 4);
         await Ticks(2);

@@ -45,11 +45,28 @@ public sealed partial class Ship
 
     public bool Working(SystemKind kind) => Working(Find(kind));
 
+    public void TurnGravity(RoomId id)
+    {
+        var room = Room(id);
+        room.GravityMode = After(room.GravityMode);
+    }
+
+    public void TurnAllGravity(GravityMode mode)
+    {
+        foreach (var room in Rooms.Where(room => room.Def.Id != RoomId.Dock || Voyage.Docked))
+        {
+            room.GravityMode = mode;
+        }
+    }
+
+    public static GravityMode After(GravityMode mode) =>
+        (GravityMode)(((int)mode + 1) % Enum.GetValues<GravityMode>().Length);
+
     public Vector3 GravityIn(RoomId id)
     {
         if (id == RoomId.Dock)
         {
-            return ShipLayout.Direction(GravityMode.Down) * Tuning.StandardGravity;
+            return ShipLayout.Direction(Room(id).GravityMode) * Tuning.StandardGravity;
         }
         return Working(Generator(id))
             ? ShipLayout.Direction(Room(id).GravityMode) * Tuning.StandardGravity

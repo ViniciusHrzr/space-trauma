@@ -25,6 +25,8 @@ Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fa
 | F | lanterna |
 | H | mostrar ou esconder a ajuda |
 | No leme: W/S, A/D, Q, Espaço | potência, rumo, zerar a potência, soltar ou atracar |
+| G | mudar a gravidade da sala onde você está, de qualquer ponto dela, para teste |
+| T | mudar a gravidade da nave inteira, para teste |
 | F9 | chamar um meteorito, para teste |
 | R | recomeçar quando todos apagaram; só o anfitrião |
 
