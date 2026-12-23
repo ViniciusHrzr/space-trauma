@@ -57,5 +57,6 @@ Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhe
 - [Modo de testes](docs/SANDBOX.md)
 - [Rede](docs/REDE.md)
 - [Atualizar o jogo no Windows](docs/ATUALIZAR.md)
+- [Publicar uma versão](docs/VERSOES.md)
 - [Testes](docs/TESTES.md)
 - [Trabalho em equipe](docs/COLABORACAO.md)

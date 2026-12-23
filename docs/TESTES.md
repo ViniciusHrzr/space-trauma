@@ -1,5 +1,9 @@
 # Testes
 
+O GitHub roda tudo isto em cada pull request e em cada mudança na `main`, em `.github/workflows/testes.yml`. O resultado único é **Testes aprovados**. As capturas de tela ficam de fora.
+
+`tests/roteiros.sh /caminho/do/godot` roda de uma vez as cinco verificações abaixo que usam só um processo.
+
 Simulação e regra de não comentar código:
 
 ```

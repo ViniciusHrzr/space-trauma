@@ -1,0 +1,107 @@
+name: Versão
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/versao.yml
+      - tools/**
+      - export_presets.cfg
+      - "**/*.csproj"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: versao-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    name: Conferir a marca
+    if: github.event_name != 'pull_request'
+    outputs:
+      marca: ${{ steps.conferir.outputs.marca }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: conferir
+        env:
+          PEDIDA: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          marca="$(tools/conferir-versao.sh "$PEDIDA")"
+          echo "marca=$marca" >>"$GITHUB_OUTPUT"
+
+  testes:
+    name: Testar
+    needs: conferir
+    uses: ./.github/workflows/testes.yml
+
+  pacote:
+    name: Gerar o zip do Windows
+    needs: [conferir, testes]
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || (needs.conferir.result == 'success' && needs.testes.result == 'success')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - name: Instalar o Godot e os modelos
+        run: tools/instalar-godot.sh "$RUNNER_TEMP/godot" --modelos
+      - name: Compilar e importar
+        run: |
+          dotnet build SpaceTrauma.csproj
+          "$RUNNER_TEMP/godot/godot" --headless --path . --import
+      - name: Gerar o zip
+        run: tools/publicar.sh "$RUNNER_TEMP/godot/godot" "$RUNNER_TEMP/saida"
+      - name: Conferir o zip
+        run: |
+          cd "$RUNNER_TEMP/saida"
+          rm -f atualizacao.zip
+          file="$(ls SpaceTrauma-*-windows.zip)"
+          unzip -tq "$file"
+          unzip -Z1 "$file" >conteudo.txt
+          grep -qx SpaceTrauma/SpaceTrauma.exe conteudo.txt
+          grep -qx SpaceTrauma/SpaceTrauma.pck conteudo.txt
+          grep -qx SpaceTrauma/data_SpaceTrauma_windows_x86_64/SpaceTrauma.dll conteudo.txt
+          rm conteudo.txt
+          sha256sum "$file"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows
+          path: ${{ runner.temp }}/saida
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar:
+    name: Publicar a versão
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.pacote.result == 'success' }}
+    needs: [conferir, pacote]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows
+          path: saida
+      - name: Criar a Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MARCA: ${{ needs.conferir.outputs.marca }}
+        run: |
+          file="saida/SpaceTrauma-${MARCA#v}-windows.zip"
+          sha256sum "$file"
+          gh release create "$MARCA" "$file" --target "$GITHUB_SHA" --title "Space Trauma ${MARCA#v}" --generate-notes

@@ -1,5 +1,44 @@
 # Arquitetura
 
+A base é o [diagrama de arquitetura do Godot](https://docs.godotengine.org/pt-br/4.x/engine_details/architecture/godot_architecture_diagram.html), por decisão do Vinicius.
+
+## O que o diagrama diz
+
+Ele descreve o motor por dentro, em visão geral e sem esgotar o assunto.
+
+| Parte | Papel no motor |
+|---|---|
+| Scene | camada mais alta: `SceneTree`, `Node`, interface, nós 2D e 3D, malhas e materiais |
+| Servers | subsistemas como física, renderização e áudio, iniciados com o motor |
+| Drivers & Platform Interface | Vulkan, Direct3D, áudio e sistema operacional |
+| Core | tipos e utilidades: `Object`, `Resource`, `Variant`, arquivos, entrada |
+| Main | início, fim e laço principal |
+
+As setas de uso descem: Scene usa Servers, que usa Drivers. Scene e Servers também usam Core. Main inicia o laço que move a `SceneTree`.
+
+## Como o jogo segue o diagrama
+
+Esta parte é interpretação nossa. O diagrama não diz como organizar um jogo; aplicamos a mesma separação e o mesmo sentido das setas.
+
+| Parte | No jogo | Regra |
+|---|---|---|
+| Scene | nós de `game/`, como `ShipView`, `Player` e `Hud` | mostra o estado e recolhe comandos; não decide regra da nave |
+| Servers | `Ship` e as regras de `sim/`: ar, crises, viagem, criatura | dona do estado; não conhece cena, tela nem Godot |
+| Drivers | o próprio Godot e, na borda do jogo, `Link` (rede), `AudioSpace` (canais de áudio) e `Updates` (internet) | só essas classes falam com rede, canais de áudio e internet |
+| Core | tipos comuns de `sim/`: `Layout`, `Tuning`, `State`, `Events`, `Snapshot` | não dependem das outras partes |
+| Main | `game/Main.cs` | monta tudo, chama `Ship.Step` e entrega os eventos |
+
+Regras para código novo:
+
+1. `game/` usa `sim/`; `sim/` nunca usa `game/` nem Godot. O projeto `sim/SpaceTrauma.Sim.csproj` não referencia o Godot, então a compilação reprova o contrário.
+2. A cena muda a nave só por métodos de `Ship`. A nave responde com eventos.
+3. Regra de jogo nova entra em `sim/` com teste, e só depois ganha visual.
+4. Prefira os nós do Godot. Use um servidor do motor direto só quando o nó não resolver.
+
+O código atual ainda não foi conferido por inteiro contra essas regras. A revisão vem quando as frentes em andamento terminarem.
+
+## Pastas
+
 | Pasta | Conteúdo | Depende do Godot |
 |---|---|---|
 | `sim/` | regras da nave: ar, calor, energia, rombos, emergências, voz | não |
