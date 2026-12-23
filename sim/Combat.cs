@@ -72,8 +72,11 @@ public sealed partial class Ship
         var side = _random.Next(2) == 0 ? -1f : 1f;
         var place = Vector3.Normalize(new Vector3(side * Between(0.3f, 0.8f), Between(0.3f, 0.6f), 1f)) * Tuning.HostileArrival;
         var hostile = new Hostile(_nextHostileId++, Voyage.Position + Outward(place)) { Velocity = Voyage.Velocity };
+        if (!Hunted)
+        {
+            _events.Add(new HostileNear());
+        }
         _hostiles.Add(hostile);
-        _events.Add(new HostileNear());
         return hostile;
     }
 

@@ -157,6 +157,7 @@ public partial class Hud : CanvasLayer
 
     private static string Prompt(Ship ship, Player player) => player.CarriedCrate >= 0 ? "E soltar volume" : player.Holding ? "" : player.Target switch
     {
+        BreachNode or FireNode or MachineNode { System.Integrity: < 0.95f } when player.Armed => "1 guardar a arma para trabalhar",
         BreachNode breach => $"Segure o clique esquerdo para soldar  {breach.Breach.WeldProgress * 100f:0}%",
         DoorNode { Door.Def.Id: ShipLayout.DockDoor } when !ship.Voyage.Docked => "Travada durante a viagem",
         DoorNode door => door.Door.Open ? "E fechar" : "E abrir",

@@ -56,6 +56,7 @@ Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhe
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Simulação e números](docs/SIMULACAO.md)
 - [Navegação](docs/NAVEGACAO.md)
+- [Combate](docs/COMBATE.md)
 - [Criatura](docs/CRIATURA.md)
 - [Modo de testes](docs/SANDBOX.md)
 - [Rede](docs/REDE.md)

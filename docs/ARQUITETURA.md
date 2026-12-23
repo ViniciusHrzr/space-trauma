@@ -73,6 +73,7 @@ O código atual ainda não foi conferido por inteiro contra essas regras. `Insta
 - `MiniMap`: mapa isométrico no canto superior direito.
 - `Radar`: painel de quem pilota.
 - `SpaceView`: tudo o que há fora da nave. `HullView`: casco visto de fora. Veja [Navegação](NAVEGACAO.md).
+- `CombatView`, `TurretView`, `GunSight`, `Range`: inimigas, torre, mira e tiros. As regras ficam em `sim/Combat.cs`. Veja [Combate](COMBATE.md).
 - `Lens`: vinheta, granulação, gelo e falta de ar sobre a imagem.
 - `SchematicCamera`: vista isométrica.
 - `Soundscape`: som que reage ao jogo, gerado por código; não há arquivos de áudio.

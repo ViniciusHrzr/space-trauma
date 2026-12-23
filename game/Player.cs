@@ -99,6 +99,9 @@ public partial class Player : CharacterBody3D
         MagneticBoots = false;
         Piloting = false;
         Gunning = false;
+        Armed = false;
+        Rivets = Tuning.RivetClip;
+        _reload = 0f;
         Work = WorkKind.None;
     }
 

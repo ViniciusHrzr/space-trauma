@@ -21,6 +21,7 @@ A linha **Sala** escolhe onde os botões agem. "Onde estou" acompanha o jogador;
 | Gerador | gravidade da sala escolhida. "Dar pane" faz o chão mudar sozinho |
 | Energia | derruba ou religa |
 | Criatura | chama, mata ou faz sumir. Só existe uma viva por vez |
+| Inimiga | chama uma nave inimiga ou destrói as que houver. Só durante a viagem: solte da doca antes |
 | Sustos | toca um susto na hora. Sussurro e passos são só para o anfitrião. Com rombo ou fogo, não tocam |
 | Tripulação | imortal, curar todos, apagar o próprio jogador |
 | Volumes | leva todos para a doca ou para a carga, ou traz um para a frente do jogador. Volumes perdidos voltam |
@@ -30,7 +31,7 @@ A linha **Sala** escolhe onde os botões agem. "Onde estou" acompanha o jogador;
 
 A nave continua reagindo: com as portas abertas, o ar e o calor das salas vizinhas voltam aos poucos, e o suporte de vida repõe o que falta. Para segurar um valor, feche as portas da sala e quebre o oxigênio.
 
-As teclas G, T, F9 e F10 funcionam como no jogo normal.
+As teclas G, T, F8, F9 e F10 funcionam como no jogo normal.
 
 ## Em grupo
 

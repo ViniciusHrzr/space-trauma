@@ -9,7 +9,7 @@ public partial class Link : Node
 {
     public const int DefaultPort = 24565;
     public const int MaximumPlayers = 6;
-    public const int Protocol = 8;
+    public const int Protocol = 9;
     private const int TicksPerUpdate = 3;
     private const float JoinSeconds = 8f;
 
