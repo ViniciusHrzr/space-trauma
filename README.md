@@ -46,7 +46,7 @@ Ligue **Modo de testes** na tela inicial para abrir a nave sem emergências sort
 
 ## Jogar em grupo
 
-Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhem **Entrar**. As versões precisam ser compatíveis; o jogo avisa quando não são. O limite de 6 pessoas vale para quem hospeda na 0.1.1 ou mais nova.
+Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhem **Entrar**. Cabem até 6 pessoas. As versões precisam ser compatíveis; o jogo avisa quando não são. A 0.2.0 não conversa com as 0.1.x.
 
 - Na mesma rede: use o IP local do anfitrião.
 - Pela internet: o anfitrião libera a porta UDP 24565 no roteador, ou o grupo usa uma rede privada virtual.
