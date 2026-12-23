@@ -4,7 +4,7 @@ namespace SpaceTrauma.Game;
 
 public enum Stance { Stand, Float, Climb, Hold, Pilot }
 
-public readonly record struct Motion(Vector3 Velocity, Stance Stance, bool Working, bool Carrying, bool Down, float Pitch);
+public readonly record struct Motion(Vector3 Velocity, Stance Stance, bool Working, bool Carrying, bool Down, float Pitch, bool Armed = false);
 
 public partial class Figure : Node3D
 {
@@ -17,6 +17,7 @@ public partial class Figure : Node3D
     private readonly Node3D[] _arms = [new(), new()];
     private readonly Node3D[] _elbows = [new(), new()];
     private readonly Node3D _torch = new();
+    private readonly RivetGun _gun = new() { Visible = false, Position = new Vector3(0f, -0.36f, -0.02f), RotationDegrees = new Vector3(-90f, 0f, 0f) };
     private float _phase;
     private float _idle;
     private float _stride;
@@ -129,7 +130,12 @@ public partial class Figure : Node3D
         _torch.AddChild(Shapes.Cylinder(0.03f, 0.3f, new Vector3(0f, -0.1f, 0f), steel));
         _torch.AddChild(Shapes.Cone(0.03f, 0.012f, 0.1f, new Vector3(0f, -0.29f, 0f), dark));
         _torch.Visible = false;
+        _elbows[1].AddChild(_gun);
     }
+
+    public Vector3 Muzzle => _gun.Muzzle;
+
+    public void Kick() => _gun.Kick();
 
     public void Animate(Motion motion, float delta)
     {
@@ -158,6 +164,7 @@ public partial class Figure : Node3D
         Turn(_spine, new Vector3(-_lean * 0.7f - breath * 0.012f, -Mathf.Sin(_phase) * 0.2f * _stride, 0f), delta);
         Turn(_neck, new Vector3(Mathf.Clamp(motion.Pitch * 0.75f + _lean * 0.8f, -0.8f, 0.9f), 0f, 0f), delta);
         _torch.Visible = motion.Working;
+        _gun.Visible = motion.Armed;
         for (var i = 0; i < 2; i++)
         {
             Limbs(i, motion, running, backwards, breath, delta);
@@ -206,6 +213,11 @@ public partial class Figure : Node3D
         {
             arm = new Vector3(0.95f + motion.Pitch * 0.6f, 0f, side * 0.06f);
             elbow = new Vector3(0.7f, 0f, -side * 0.12f);
+        }
+        if (motion.Armed)
+        {
+            arm = i == 1 ? new Vector3(1.45f + motion.Pitch, 0f, 0.02f) : new Vector3(1.25f + motion.Pitch, 0f, 0.42f);
+            elbow = i == 1 ? new Vector3(0.12f, 0f, 0f) : new Vector3(0.45f, 0f, 0.3f);
         }
         if (motion.Working)
         {

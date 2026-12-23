@@ -50,6 +50,9 @@ public partial class ShipView : Node3D
         var console = new ConsoleNode();
         console.Build(ship.Layout.Console.ToGodot());
         _dock.AddChild(console);
+        var station = new GunStation();
+        station.Build(ship.Layout);
+        _decks[ship.Layout.Decks - 1].AddChild(station);
         foreach (var room in ship.Rooms)
         {
             BuildRoom(room.Def);

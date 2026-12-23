@@ -87,6 +87,15 @@ public partial class Probe
         await Ticks(5);
         Check("recomeçar mantém o modo de testes", ship.Sandbox && _main.CratesOnDock == 10 && !ship.Emergencies.Enabled);
         await VerifyWalk(player);
+        player.Respawn(_main.SpawnPoint);
+        await Ticks(5);
+        ship.Depart();
+        ship.Teleport(3000f);
+        var hostile = Lure(80f);
+        await TakeCannon();
+        Check("canhão da Arraia tem artilheiro", player.Gunning && GetViewport().GetCamera3D().GlobalPosition.Y > 7f);
+        await DestroyHostile(45f);
+        Check("canhão da Arraia destrói a inimiga", !hostile.Alive);
         Tap(panel, "Nave Cargueiro");
         await Ticks(40);
         panel = _main.Sandbox!;

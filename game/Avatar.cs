@@ -14,7 +14,8 @@ public readonly record struct PlayerState(
     WorkKind Work,
     int WorkTarget,
     int Carried,
-    Vector3 Hold)
+    Vector3 Hold,
+    bool Armed = false)
 {
     public static PlayerState Of(Player player) => new(
         player.GlobalPosition,
@@ -25,12 +26,13 @@ public readonly record struct PlayerState(
         player.Work,
         player.WorkTarget,
         player.CarriedCrate,
-        player.HoldPoint);
+        player.HoldPoint,
+        player.Armed);
 
-    public int Flags => (Lantern ? 1 : 0) | (int)Stance << 1;
+    public int Flags => (Lantern ? 1 : 0) | (Armed ? 2 : 0) | (int)Stance << 2;
 
     public static PlayerState Unpack(Vector3 position, Quaternion turn, float pitch, int flags, int work, int workTarget, int carried, Vector3 hold) =>
-        new(position, turn, pitch, (flags & 1) != 0, (Stance)(flags >> 1), (WorkKind)work, workTarget, carried, hold);
+        new(position, turn, pitch, (flags & 1) != 0, (Stance)(flags >> 2), (WorkKind)work, workTarget, carried, hold, (flags & 2) != 0);
 
     public bool Sane => Position.IsFinite() && Turn.IsFinite() && Turn.IsNormalized() && Hold.IsFinite() &&
                         float.IsFinite(Pitch) && Enum.IsDefined(Work) && Enum.IsDefined(Stance);
@@ -49,6 +51,8 @@ public partial class Avatar : AnimatableBody3D
     public event Action<Avatar>? Stepped;
 
     public string Title => _label.Text;
+    public Figure Figure => _figure;
+    public ulong LastShot { get; set; }
 
     public void Build(Ship ship, int peer, string title, Vector3 position)
     {
@@ -98,7 +102,7 @@ public partial class Avatar : AnimatableBody3D
         var down = _ship.FindCrew(Peer) is { Down: true };
         var moved = (GlobalPosition - before) / (float)delta;
         _speed = _speed.Lerp(moved.LimitLength(9f), Mathf.Min(1f, (float)delta * 10f));
-        _figure.Animate(new Motion(GlobalBasis.Inverse() * _speed, State.Stance, State.Work != WorkKind.None, State.Carried >= 0, down, State.Pitch), (float)delta);
+        _figure.Animate(new Motion(GlobalBasis.Inverse() * _speed, State.Stance, State.Work != WorkKind.None, State.Carried >= 0, down, State.Pitch, State.Armed), (float)delta);
         CollisionLayer = down ? Shapes.PlayerLayer | Shapes.TargetLayer : Shapes.PlayerLayer;
         _lantern.Visible = State.Lantern && !down;
         _lantern.Rotation = new Vector3(State.Pitch, 0f, 0f);

@@ -65,6 +65,8 @@ public sealed partial class Ship
 
     public void Burn(Creature creature, float seconds) => Wound(creature, seconds / Tuning.CreatureBurnSeconds);
 
+    public void Shoot(Creature creature) => Wound(creature, Tuning.RivetDamage);
+
     public void Batter(Creature creature, float speed)
     {
         if (!creature.Inside || !creature.Alive)

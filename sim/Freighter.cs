@@ -9,6 +9,8 @@ public sealed partial class ShipLayout
         Id = 0,
         Name = "Cargueiro",
         Pivot = new(0f, 3.2f, 0f),
+        Turret = new(0f, 9f, 4.4f),
+        GunSeat = new(0f, UpperFloor, 4.4f),
         Spawn = new(0f, UpperFloor + 0.95f, -1.5f),
         Console = new(0f, 0f, -26.4f),
         PilotEye = new(0f, UpperFloor + 1.6f, -14.4f),

@@ -12,6 +12,8 @@ Da nave habitável até a entrega completa em grupo. A rede vem antes dos sistem
 - [x] **Phase 4: Sistemas e crises** - Os sistemas quebram e derrubam uns aos outros
 - [x] **Phase 5: Navegação e missão** - Uma entrega completa, do início ao resultado
 - [x] **Phase 5.1: Navegação em três dimensões (INSERTED)** - A nave se guia sozinha e o piloto voa em qualquer direção
+- [x] **Phase 5.2: Combate (INSERTED)** - Nave inimiga, canhão externo e arma de mão
+- [x] **Phase 5.3: Arraia (INSERTED)** - Nave nova no modo de testes, com mapa trocável
 - [x] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
 - [x] **Phase 7: Terror** - O som e a luz deixam a tripulação insegura
 - [ ] **Phase 8: Construção** - A visão isométrica serve para montar a nave
@@ -96,6 +98,32 @@ Plans:
 Plans:
 - [x] 05.1-01: A nave se guia sozinha e o piloto voa em qualquer direção
 
+### Phase 5.2: Combate (INSERTED)
+**Goal**: A tripulação se defende de naves inimigas e da criatura
+**Depends on**: Phase 5.1
+**Success Criteria** (what must be TRUE):
+  1. Uma nave inimiga persegue, atira e pode ser destruída pelo canhão
+  2. O artilheiro mira sem depender do piloto
+  3. O jogador saca uma arma de mão e mata a criatura com ela
+  4. Todos os jogadores veem a mesma luta
+**Plans**: 1 plan
+
+Plans:
+- [x] 05.2-01: Nave inimiga, canhão externo e arma de mão
+
+### Phase 5.3: Arraia (INSERTED)
+**Goal**: Uma segunda nave, jogável no modo de testes
+**Depends on**: Phase 5.2
+**Requirements**: FIS-06
+**Success Criteria** (what must be TRUE):
+  1. O modo de testes abre na Arraia, com as sete salas da planta de referência
+  2. Todas as regras valem nas duas naves
+  3. Os convidados recebem a nave do anfitrião
+**Plans**: 1 plan
+
+Plans:
+- [x] 05.3-01: Mapa trocável e a nave Arraia
+
 ### Phase 6: Criatura
 **Goal**: Uma criatura entra e caça a tripulação
 **Depends on**: Phase 5
@@ -138,6 +166,8 @@ Plans:
 | 4. Sistemas e crises | 1/1 | Complete | 2026-12-23 |
 | 5. Navegação e missão | 1/1 | Complete | 2026-12-23 |
 | 5.1. Navegação em três dimensões | 1/1 | Complete | 2026-12-23 |
+| 5.2. Combate | 1/1 | Complete | 2026-12-23 |
+| 5.3. Arraia | 1/1 | Complete | 2026-12-23 |
 | 6. Criatura | 1/1 | Complete | 2026-12-23 |
 | 7. Terror | 1/1 | Complete | 2026-12-23 |
 | 8. Construção | 0/TBD | Not started | - |

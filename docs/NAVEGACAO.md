@@ -39,6 +39,8 @@ A velocidade segue a direção da proa, sem deriva lateral longa, enquanto o mot
 
 `sim/Course.cs` cria a rota a partir da semente: anéis a cada 200 m, cerca de 2 mil rochas, um planeta e quatro nuvens. O caminho pelos anéis é livre de rochas. A viagem automática dura cerca de 10 minutos. Os testes medem isso em seis sementes.
 
+O casco colide como cápsulas de raio fixo em volta dos eixos de `ShipLayout.Spines`: uma no cargueiro, duas em cruz na Arraia. Na Arraia elas cobrem o corpo até 11 m de cada lado, e as pontas das asas passam por cima das rochas. Com asas que colidem, o piloto automático batia em parte das rotas, porque o caminho livre tem 15 m. Com as medidas atuais, nenhuma de 60 rotas teve batida.
+
 Bater abre um rombo perto do ponto de contato e empurra a nave de volta.
 
 ## O que se sente dentro

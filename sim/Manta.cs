@@ -9,6 +9,8 @@ public sealed partial class ShipLayout
         Id = 1,
         Name = "Arraia",
         Pivot = new(0f, 1.6f, 1f),
+        Turret = new(0f, 7.5f, 8.9f),
+        GunSeat = new(0f, 0f, 8.9f),
         Spawn = new(0f, 0.95f, 1.2f),
         Console = new(16.8f, 0f, -8.1f),
         PilotEye = new(0f, 1.8f, -12.6f),

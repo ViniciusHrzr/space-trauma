@@ -7,6 +7,8 @@ public partial class Hands : Node3D
     private readonly Node3D[] _arms = [new(), new()];
     private readonly Node3D _torch = new();
     private readonly OmniLight3D _arc = new();
+    private readonly RivetGun _gun = new() { Visible = false, Position = new Vector3(0f, 0.01f, -0.1f) };
+    private float _kick;
     private float _time;
 
     public Hands()
@@ -44,12 +46,23 @@ public partial class Hands : Node3D
         _arc.LightColor = new Color("9fd4ff");
         _arc.OmniRange = 3f;
         _torch.AddChild(_arc);
+        _arms[1].AddChild(_gun);
+    }
+
+    public Vector3 Muzzle => _gun.Muzzle;
+
+    public void Kick()
+    {
+        _gun.Kick();
+        _kick = 1f;
     }
 
     public void Animate(Motion motion, float phase, float stride, float delta)
     {
         _time += delta;
         _torch.Visible = motion.Working;
+        _gun.Visible = motion.Armed;
+        _kick = Mathf.MoveToward(_kick, 0f, delta * 6f);
         _arc.LightEnergy = motion.Working ? 1f + GD.Randf() * 3f : 0f;
         for (var i = 0; i < 2; i++)
         {
@@ -82,6 +95,11 @@ public partial class Hands : Node3D
             {
                 place = new Vector3(side * 0.34f, -0.36f, -0.55f);
                 turn = new Vector3(0.1f, side * 0.15f, side * 1.2f);
+            }
+            if (motion.Armed)
+            {
+                place = new Vector3(i == 1 ? 0.19f : 0.02f, i == 1 ? -0.2f : -0.27f, i == 1 ? -0.5f : -0.43f) + new Vector3(0f, swing * 0.006f * stride, _kick * 0.07f);
+                turn = i == 1 ? new Vector3(_kick * 0.22f, 0.03f, 0f) : new Vector3(0.1f, -0.5f, 0.35f);
             }
             if (motion.Working)
             {

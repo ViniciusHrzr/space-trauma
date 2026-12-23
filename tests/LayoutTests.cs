@@ -234,4 +234,17 @@ public class LayoutTests
         ship.Voyage.Position = rock.Position - offset;
         return ship.Voyage.Collide() is not null;
     }
+
+    [Fact]
+    public void SwapEndsTheFight()
+    {
+        var ship = new Ship(3, ShipLayout.Manta);
+        ship.Depart();
+        ship.Teleport(3000f);
+        Assert.NotNull(ship.LaunchHostile());
+        ship.SetGunner(1);
+        ship.Refit(ShipLayout.Freighter);
+        Assert.Empty(ship.Hostiles);
+        Assert.Equal(0, ship.Turret.Gunner);
+    }
 }

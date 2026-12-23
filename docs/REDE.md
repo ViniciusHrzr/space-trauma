@@ -17,6 +17,6 @@ Cada jogador move o próprio corpo, então o movimento não espera a rede. O anf
 
 O espaço não é enviado: rochas, anéis, planeta e nuvens saem da semente da viagem, igual para todos. O anfitrião manda posição, direção e giro da nave, e cada computador move o espaço em volta. Só uma pessoa pilota por vez, e o anfitrião decide quem.
 
-Quem entra no meio da partida recebe o estado completo. Se o anfitrião sai, a partida acaba. `Link.Protocol` precisa subir quando o formato das mensagens mudar, para recusar versões diferentes.
+Quem entra no meio da partida recebe o estado completo. Se o anfitrião sai, a partida acaba. O estado começa pelo número da planta da nave, e o convidado troca de nave quando ele muda. `Link.Protocol` precisa subir quando o formato das mensagens mudar, para recusar versões diferentes.
 
 A porta é a UDP 24565. Não há servidor intermediário nem convite pela Steam.

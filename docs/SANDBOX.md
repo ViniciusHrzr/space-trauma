@@ -2,6 +2,22 @@
 
 Na tela inicial, ligue **Modo de testes (sandbox)** e escolha **Jogar sem companhia** ou **Hospedar**. A nave abre sem emergências sorteadas, sem sustos sorteados e sem fim de entrega.
 
+## Nave
+
+O modo abre na **Arraia**, feita a partir das imagens de referência do Vinicius. A missão continua no cargueiro. A linha **Nave** do painel troca entre as duas e recomeça a partida.
+
+| Sala | O que tem |
+|---|---|
+| Cockpit | leme, sensores, cadeira central e consoles |
+| Corredor | liga cockpit, med bay, estoque e motores |
+| Med bay | duas camas, mesa em L, monitor e armários |
+| Estoque | prateleira, caixas e a escotilha para a doca, à direita |
+| O2 | suporte de vida, tanques e cilindros |
+| Motores | motor e posto do canhão |
+| Reator | reator roxo e caixa vermelha de chaves |
+
+Camas, extintores, chaves e caixas fixas são só cenário. O fogo continua sendo apagado como antes. As pontas das asas não colidem; veja [Navegação](NAVEGACAO.md).
+
 ## Painel
 
 F1 abre e fecha. Clicar fora do painel devolve o mouse para a câmera, com o painel ainda visível. Esc solta o mouse de novo. WASD continua funcionando com o painel aberto.
@@ -10,6 +26,7 @@ A linha **Sala** escolhe onde os botões agem. "Onde estou" acompanha o jogador;
 
 | Linha | O que faz |
 |---|---|
+| Nave | troca entre cargueiro e Arraia, e recomeça |
 | Casco | chama um meteorito, que chega em 5 a 9 segundos; abre um rombo; fecha os rombos da sala |
 | Fogo | acende ou apaga na sala |
 | Gravidade | seis direções ou zero, na sala ou na nave inteira |
@@ -21,6 +38,7 @@ A linha **Sala** escolhe onde os botões agem. "Onde estou" acompanha o jogador;
 | Gerador | gravidade da sala escolhida. "Dar pane" faz o chão mudar sozinho |
 | Energia | derruba ou religa |
 | Criatura | chama, mata ou faz sumir. Só existe uma viva por vez |
+| Inimiga | chama uma nave inimiga ou destrói as que houver. Só durante a viagem: solte da doca antes |
 | Sustos | toca um susto na hora. Sussurro e passos são só para o anfitrião. Com rombo ou fogo, não tocam |
 | Tripulação | imortal, curar todos, apagar o próprio jogador |
 | Volumes | leva todos para a doca ou para a carga, ou traz um para a frente do jogador. Volumes perdidos voltam |
@@ -30,7 +48,7 @@ A linha **Sala** escolhe onde os botões agem. "Onde estou" acompanha o jogador;
 
 A nave continua reagindo: com as portas abertas, o ar e o calor das salas vizinhas voltam aos poucos, e o suporte de vida repõe o que falta. Para segurar um valor, feche as portas da sala e quebre o oxigênio.
 
-As teclas G, T, F9 e F10 funcionam como no jogo normal.
+As teclas G, T, F8, F9 e F10 funcionam como no jogo normal.
 
 ## Em grupo
 

@@ -7,8 +7,8 @@ public partial class Hud : CanvasLayer
 {
     private const string Help =
         "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar/apagar  Clique dir. pegar/agarrar\n" +
-        "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  H esconder ajuda  Esc soltar mouse\n" +
-        "Testes: G gravidade da sala  T gravidade da nave  F9 chamar meteorito  F10 chamar criatura";
+        "B botas  V câmera  Tab planta da nave  F lanterna  1 arma  Z/X girar  H esconder ajuda  Esc soltar mouse\n" +
+        "Testes: G gravidade da sala  T gravidade da nave  F8 chamar inimigo  F9 chamar meteorito  F10 chamar criatura";
 
     private readonly Label _room = new();
     private readonly Label _body = new();
@@ -19,6 +19,7 @@ public partial class Hud : CanvasLayer
     private readonly Label _goal = new();
     private readonly Label _result = new();
     private readonly Radar _radar = new();
+    private readonly GunSight _sight = new();
     private readonly Gauges _gauges = new();
     private readonly ColorRect _veil = new();
     private readonly Queue<string> _lines = [];
@@ -27,7 +28,13 @@ public partial class Hud : CanvasLayer
 
     public bool GateMarked => _radar.Visible && _radar.GateMarked;
 
-    public void Build(Ship ship, Player player, SpaceView space) => _radar.Build(ship, player, space);
+    public int HostilesMarked => _sight.Visible ? _sight.Marked : 0;
+
+    public void Build(Ship ship, Player player, SpaceView space)
+    {
+        _radar.Build(ship, player, space);
+        _sight.Build(ship, player, space);
+    }
 
     public override void _Ready()
     {
@@ -46,6 +53,8 @@ public partial class Hud : CanvasLayer
         Place(_result, Control.LayoutPreset.Center, new Vector2(-400f, -190f), 34, "ffd2a0");
         _radar.Visible = false;
         AddChild(_radar);
+        _sight.Visible = false;
+        AddChild(_sight);
         foreach (var label in new[] { _voice, _prompt, _reticle, _goal, _result, _help })
         {
             label.CustomMinimumSize = new Vector2(800f, 0f);
@@ -68,20 +77,24 @@ public partial class Hud : CanvasLayer
               $"Temperatura {room.Temperature - 273.15f:0} °C\nCasco {room.HullIntegrity * 100f:0}%\nGravidade {Direction(ship, room)}\nReserva de ar {ship.AirReserve / Tuning.LifeSupportReserve * 100f:0}%" +
               (ship.Working(SystemKind.Sensors) ? $"\nCalor do reator {ship.ReactorHeat * 100f:0}%" : "");
         var stance = player.Grabbing ? "Agarrado" : player.Climbing ? "Na escada" : player.Floating ? "Flutuando" : "De pé";
-        _body.Text = $"{stance}   Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\nVolumes a bordo {aboard}   perdidos {lost}";
-        _room.Visible = !player.Piloting || schematic;
+        _body.Text = $"{stance}   Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\n{(player.Armed ? player.Rivets > 0 ? $"Rebites {player.Rivets} de {Tuning.RivetClip}" : "Recarregando rebites" : $"Volumes a bordo {aboard}   perdidos {lost}")}";
+        _room.Visible = !player.Seated || schematic;
         _gauges.Compact = !_room.Visible;
         _gauges.Health = player.Crew.Health;
         _gauges.Breath = player.Crew.Oxygenation;
-        _prompt.Text = player.Crew.Down ? Fallen(ship, hosting) : schematic || player.Piloting ? "" : Prompt(ship, player);
+        _prompt.Text = player.Crew.Down ? Fallen(ship, hosting) : schematic || player.Seated ? "" : Prompt(ship, player);
         _radar.Visible = player.Piloting && !schematic;
+        _sight.Visible = player.Seated && !schematic;
         _goal.Text = Goal(ship, aboard, total - lost - aboard, total - lost);
         _result.Text = ship.Voyage.Stage == Stage.Delivered
             ? $"Entrega encerrada\n{ship.Voyage.Delivered} de {total} volumes\n{(hosting ? "R para uma nova entrega" : "O anfitrião pode começar outra")}"
             : "";
-        _reticle.Visible = !schematic && !player.Piloting;
+        _reticle.Visible = !schematic && !player.Seated;
+        _reticle.Text = player.Armed ? "+" : "·";
         _help.Text = player.Piloting && !schematic
             ? "Mouse aponta a nave  W/S potência  A/D rolar  Q parar e centrar  Clique dir. olhar em volta\nV ver a nave de fora  E sair"
+            : player.Gunning && !schematic
+            ? "Mouse mira  Clique esq. atirar  Clique dir. aproximar  Atire no círculo vermelho, à frente do inimigo\nE sair"
             : schematic
             ? "WASD mover  Roda do mouse aproximar  Z/X girar  Espaço trocar de andar  Tab voltar"
             : _helpTime > 0d ? Help : "H ajuda";
@@ -144,9 +157,11 @@ public partial class Hud : CanvasLayer
 
     private static string Prompt(Ship ship, Player player) => player.CarriedCrate >= 0 ? "E soltar volume" : player.Holding ? "" : player.Target switch
     {
+        BreachNode or FireNode or MachineNode { System.Integrity: < 0.95f } when player.Armed => "1 guardar a arma para trabalhar",
         BreachNode breach => $"Segure o clique esquerdo para soldar  {breach.Breach.WeldProgress * 100f:0}%",
         DoorNode { Door.Def.Id: ShipLayout.DockDoor } when !ship.Voyage.Docked => "Travada durante a viagem",
         DoorNode door => door.Door.Open ? "E fechar" : "E abrir",
+        CreatureNode { Creature.Alive: true } when player.Armed => "Clique esquerdo para atirar",
         CreatureNode { Creature.Alive: true } => "Segure o clique esquerdo para queimar",
         FireNode fire => $"Segure o clique esquerdo para apagar  {fire.Fire.Intensity * 100f:0}%",
         MachineNode { System.Def.Kind: SystemKind.Reactor } when ship.Tripped => "E religar a energia",
@@ -159,6 +174,8 @@ public partial class Hud : CanvasLayer
         MachineNode { System.Def.Kind: SystemKind.Gravity } => "E mudar a direção da gravidade",
         MachineNode { System.Def.Kind: SystemKind.Helm } when ship.Voyage.Pilot != 0 && ship.Voyage.Pilot != player.Peer => "Leme ocupado",
         MachineNode { System.Def.Kind: SystemKind.Helm } => "E assumir o leme",
+        GunStation when ship.Turret.Gunner != 0 && ship.Turret.Gunner != player.Peer => "Canhão ocupado",
+        GunStation => "E assumir o canhão",
         ConsoleNode => ship.Voyage.Stage == Stage.Unloading ? "E encerrar a entrega" : "Terminal da doca",
         MachineNode machine => machine.Title,
         _ => ""

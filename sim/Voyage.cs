@@ -183,7 +183,7 @@ public sealed class Voyage
             return null;
         }
         var place = Local(rock.Position);
-        var arm = _spines.Select(spine => Nearest(spine, place)).MinBy(point => Vector3.DistanceSquared(point, place));
+        var arm = OnSpine(place);
         var offset = Vector3.Transform(arm - place, Attitude);
         var distance = offset.Length();
         if (distance >= reach)
@@ -206,6 +206,9 @@ public sealed class Voyage
         Spin -= Vector3.Cross(arm, local) * Tuning.CollisionSpin;
         return arm + local * _radius;
     }
+
+    internal Vector3 OnSpine(Vector3 place) =>
+        _spines.Select(spine => Nearest(spine, place)).MinBy(point => Vector3.DistanceSquared(point, place));
 
     private static Vector3 Nearest(Spine spine, Vector3 place) =>
         spine.Center + spine.Reach * Math.Clamp(Vector3.Dot(place - spine.Center, spine.Reach) / spine.Reach.LengthSquared(), -1f, 1f);
@@ -341,6 +344,7 @@ public sealed partial class Ship
         Voyage.Release();
         Doors[ShipLayout.DockDoor].Open = false;
         AbandonCreatures();
+        EndCombat();
         Room(RoomId.Dock).GravityMode = GravityMode.Down;
         _events.Add(new Departed());
         return true;
@@ -355,6 +359,7 @@ public sealed partial class Ship
         Voyage.Stage = Stage.Unloading;
         Voyage.Arrive();
         _meteors.Clear();
+        EndCombat();
         _events.Add(new Docked());
         return true;
     }
@@ -415,10 +420,7 @@ public sealed partial class Ship
 
     private void Crash(Vector3 contact)
     {
-        var (room, face) = Layout.Rooms.Take(Layout.ShipRoomCount)
-            .SelectMany(room => room.ExteriorFaces.Select(face => (room, face)))
-            .MinBy(pair => Vector3.DistanceSquared(ShipLayout.PointOnFace(pair.room, pair.face, 0.5f, 0.5f), contact));
-        var point = Layout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
+        var (room, face, point) = Skin(contact);
         Strike(new Meteor(room.Id, face, point, 9f, 4000f + Voyage.Speed * 20f));
     }
 

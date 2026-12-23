@@ -23,7 +23,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 8 of 8 (Construção)
 Plan: 0 of TBD in current phase
 Status: Ready to plan
-Last activity: 2026-12-23 — visual de espaçonave, modo de testes e atualização automática
+Last activity: 2026-12-23 — nave Arraia no modo de testes e mapa trocável
 
 Progress: [█████████░] 87%
 
@@ -32,6 +32,7 @@ Progress: [█████████░] 87%
 ### Pending Todos
 
 - Vinicius jogar as fases 1 a 7 e dizer o que muda.
+- Vinicius dizer se a Arraia substitui o cargueiro na missão.
 - Definir o que se constrói na visão isométrica, já que a nave do MVP é fixa.
 
 ### Blockers/Concerns

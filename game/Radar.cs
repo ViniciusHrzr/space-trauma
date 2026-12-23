@@ -127,6 +127,10 @@ public partial class Radar : Control
             var near = 1f - Mathf.Clamp(Mathf.Abs(local.Y) / Range * 2.2f, 0f, 0.85f);
             DrawCircle(center + OnDisc(local), Mathf.Max(1.4f, rock.Radius / Range * Radius), new Color("e0793a") with { A = near });
         }
+        foreach (var hostile in _ship.Hostiles.Where(hostile => hostile.Alive))
+        {
+            DrawCircle(center + OnDisc(voyage.Local(hostile.Position)).LimitLength(Radius - 4f), 4f, Alarm);
+        }
         var goal = OnDisc(voyage.Local(voyage.Goal)).LimitLength(Radius - 5f);
         DrawArc(center + goal, 5f, 0f, Mathf.Tau, 16, Amber, 2f, true);
         DrawLine(center, center + OnDisc(voyage.Local(voyage.Position + voyage.Velocity * 4f)).LimitLength(Radius), new Color("f5e08a"), 1.5f, true);

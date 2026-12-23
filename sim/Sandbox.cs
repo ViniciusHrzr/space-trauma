@@ -108,6 +108,14 @@ public sealed partial class Ship
         }
     }
 
+    public void DestroyHostiles()
+    {
+        foreach (var hostile in _hostiles.Where(hostile => hostile.Alive))
+        {
+            Pierce(hostile, 1f);
+        }
+    }
+
     public void KillCreatures()
     {
         foreach (var creature in _creatures.Where(creature => creature.Alive).ToArray())
@@ -147,6 +155,7 @@ public sealed partial class Ship
     {
         Voyage.Moor();
         _meteors.Clear();
+        EndCombat();
     }
 
     public void HealCrew()
@@ -163,6 +172,7 @@ public sealed partial class Ship
     {
         ClearCrises();
         _meteors.Clear();
+        EndCombat();
         _creatures.Clear();
         _breaches.Clear();
         _fires.Clear();

@@ -54,11 +54,25 @@ O código atual ainda não foi conferido por inteiro contra essas regras. `Insta
 
 ## Planta da nave
 
-`sim/Layout.cs` define salas, portas e máquinas em metros. O 3D e a simulação leem o mesmo arquivo, então mudar uma sala ali muda os dois. O eixo Z negativo é a frente da nave.
+Há duas naves, em metros, com o eixo Z negativo na frente:
+
+| Nave | Arquivo | Onde aparece |
+|---|---|---|
+| Cargueiro, dois andares e seis salas | `sim/Freighter.cs` | missão |
+| Arraia, um andar e sete salas | `sim/Manta.cs` | modo de testes |
+
+`sim/Layout.cs` define o que toda planta tem: salas, portas, máquinas, janelas, doca, torre, posto do canhão, olho do piloto e volume de colisão. O 3D e a simulação leem a mesma planta, então mudar uma sala ali muda os dois. As regras não sabem qual nave está em uso: perguntam a `Ship.Layout`.
+
+`Ship.Refit` troca a planta, e `Main.Fit` refaz o que depende dela na cena. O estado enviado aos convidados começa pelo número da planta, então eles trocam sozinhos.
+
+Para criar outra nave: um arquivo de planta em `sim/`, com número novo, incluído em `ShipLayout.All`; móveis em `Dressing`; casco em `HullView`. `tests/LayoutTests.cs` confere cada planta de `All`. As salas são caixas alinhadas aos eixos e cada parede aceita uma abertura só, porta ou janela.
+
+Para levar a Arraia à missão, `new Ship(semente, ShipLayout.Manta)` em `Main` é a troca. As outras verificações dentro do Godot usam posições do cargueiro e precisariam mudar junto.
 
 ## Arquivos do jogo
 
 - `ShipView`: gera paredes, luzes e etiquetas a partir da planta. `Dimmer` multiplica a luz de uma sala.
+- `DressingManta`, `HullManta`: móveis e casco da Arraia.
 - `Dressing`: molduras, chanfros, dutos, painéis, janelas, móveis e vapor de cada sala. Pula o que ficaria na frente de `ShipLayout.Windows`. A semente é a sala, então todos veem o mesmo.
 - `Lamp`: painel de luz pendurado, que balança com gravidade, vento e tranco, e sinalizador de alarme.
 - `Trinkets`: canecas, chaves, papéis e destroços soltos.
@@ -73,6 +87,7 @@ O código atual ainda não foi conferido por inteiro contra essas regras. `Insta
 - `MiniMap`: mapa isométrico no canto superior direito.
 - `Radar`: painel de quem pilota.
 - `SpaceView`: tudo o que há fora da nave. `HullView`: casco visto de fora. Veja [Navegação](NAVEGACAO.md).
+- `CombatView`, `TurretView`, `GunSight`, `Range`: inimigas, torre, mira e tiros. As regras ficam em `sim/Combat.cs`. Veja [Combate](COMBATE.md).
 - `Lens`: vinheta, granulação, gelo e falta de ar sobre a imagem.
 - `SchematicCamera`: vista isométrica.
 - `Soundscape`: som que reage ao jogo, gerado por código; não há arquivos de áudio.
@@ -80,7 +95,7 @@ O código atual ainda não foi conferido por inteiro contra essas regras. `Insta
 - `AudioSpace`, `DreadNode`, `DreadSounds`, `Synth`: canais de áudio e sustos. Veja [Terror](TERROR.md).
 - `Nest`, `CreatureNode`, `CreatureBody`, `CreatureSounds`, `Feeler`: criatura. Veja [Criatura](CRIATURA.md).
 - `SandboxPanel`: painel do modo de testes. Veja [Modo de testes](SANDBOX.md).
-- `Probe`, `ProbeCreature`, `ProbeSandbox`, `ProbeFlight`: verificação automática dentro do Godot.
+- `Probe`, `ProbeCreature`, `ProbeSandbox`, `ProbeFlight`, `ProbeManta`: verificação automática dentro do Godot.
 
 ## Camadas de colisão
 

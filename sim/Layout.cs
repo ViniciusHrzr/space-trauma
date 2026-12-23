@@ -53,6 +53,8 @@ public sealed partial class ShipLayout
     public required SystemDef[] Systems { get; init; }
     public required WindowDef[] Windows { get; init; }
     public required Vector3 Pivot { get; init; }
+    public required Vector3 Turret { get; init; }
+    public required Vector3 GunSeat { get; init; }
     public required Vector3 Spawn { get; init; }
     public required Vector3 Console { get; init; }
     public required Vector3 PilotEye { get; init; }
