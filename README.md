@@ -2,7 +2,7 @@
 
 Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fala com a tripulação. Godot 4.8 (versão .NET), C# e .NET 10.
 
-**Estado:** fases 1 a 6 de 8 construídas, com coop de até 4 jogadores. Veja o [roteiro](.planning/ROADMAP.md).
+**Estado:** fases 1 a 7 de 8 construídas, com coop de até 4 jogadores. Veja o [roteiro](.planning/ROADMAP.md).
 
 ## Baixar para Windows
 
