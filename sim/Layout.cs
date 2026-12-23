@@ -27,6 +27,8 @@ public sealed record DoorDef(int Id, RoomId A, RoomId B, Vector3 Center, Vector2
     public float Area => Size.X * Size.Y;
 }
 
+public sealed record WindowDef(RoomId Room, Face Face, Vector3 Center, Vector2 Size);
+
 public sealed record SystemDef(SystemKind Kind, RoomId Room, Vector3 Position);
 
 public static class ShipLayout
@@ -82,6 +84,46 @@ public static class ShipLayout
         new(SystemKind.Gravity, RoomId.Reactor, new(3.5f, 0f, 1.2f)),
         new(SystemKind.Gravity, RoomId.Engine, new(3.5f, 0f, 9.2f))
     ];
+
+    public static readonly WindowDef[] Windows =
+    [
+        new(RoomId.Bridge, Face.Front, new(0f, UpperFloor + 1.65f, -14f), new(6f, 2.1f)),
+        new(RoomId.Bridge, Face.Up, new(0f, UpperCeiling, -12.3f), new(4.4f, 2.2f)),
+        new(RoomId.Bridge, Face.Left, new(-HalfWidth, UpperFloor + 1.65f, -11.9f), new(2.6f, 1.3f)),
+        new(RoomId.Bridge, Face.Right, new(HalfWidth, UpperFloor + 1.65f, -11.9f), new(2.6f, 1.3f)),
+        new(RoomId.Quarters, Face.Left, new(-HalfWidth, UpperFloor + 1.6f, 3.2f), new(2.4f, 1.2f)),
+        new(RoomId.Quarters, Face.Right, new(HalfWidth, UpperFloor + 1.6f, -2.2f), new(2f, 1.2f)),
+        new(RoomId.Cargo, Face.Left, new(-HalfWidth, 1.6f, -7.6f), new(1.8f, 1.2f)),
+        new(RoomId.Cargo, Face.Right, new(HalfWidth, 1.6f, -14.1f), new(2.4f, 1.2f)),
+        new(RoomId.LifeSupport, Face.Right, new(HalfWidth, 1.6f, -3.1f), new(1.6f, 1.1f)),
+        new(RoomId.Reactor, Face.Left, new(-HalfWidth, 1.6f, 6.7f), new(1.4f, 1.1f)),
+        new(RoomId.Engine, Face.Right, new(HalfWidth, 1.6f, 13.8f), new(2.2f, 1.2f)),
+        new(RoomId.Engine, Face.Left, new(-HalfWidth, 1.6f, 13.8f), new(2.2f, 1.2f))
+    ];
+
+    public static Vector3 AwayFromGlass(RoomDef room, Face face, Vector3 point)
+    {
+        const float margin = 0.6f;
+        var lengthwise = face is Face.Left or Face.Right;
+        foreach (var window in Windows.Where(window => window.Room == room.Id && window.Face == face))
+        {
+            var offset = point - window.Center;
+            var along = lengthwise ? offset.Z : offset.X;
+            var across = face is Face.Up or Face.Down ? offset.Z : offset.Y;
+            var reach = window.Size.X * 0.5f + margin;
+            if (MathF.Abs(along) >= reach || MathF.Abs(across) >= window.Size.Y * 0.5f + margin)
+            {
+                continue;
+            }
+            var center = lengthwise ? window.Center.Z : window.Center.X;
+            var low = (lengthwise ? room.Min.Z : room.Min.X) + 0.4f;
+            var high = (lengthwise ? room.Max.Z : room.Max.X) - 0.4f;
+            var forward = along >= 0f ? center + reach <= high : center - reach < low;
+            var moved = Math.Clamp(forward ? center + reach : center - reach, low, high);
+            point = lengthwise ? point with { Z = moved } : point with { X = moved };
+        }
+        return point;
+    }
 
     public static RoomDef Room(RoomId id) => Rooms[(int)id];
 

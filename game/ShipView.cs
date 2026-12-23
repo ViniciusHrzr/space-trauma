@@ -329,9 +329,15 @@ public partial class ShipView : Node3D
 
     private static Opening? FindOpening(RoomDef room, Face face)
     {
-        if (room.Id == RoomId.Bridge && face == Face.Front)
+        if (ShipLayout.Windows.FirstOrDefault(window => window.Room == room.Id && window.Face == face) is { } glass)
         {
-            return new Opening(new Vector3(0f, room.Min.Y + 1.7f, room.Min.Z), new Vector3(5.6f, 1.5f, 1f), true);
+            var span = face switch
+            {
+                Face.Left or Face.Right => new Vector3(1f, glass.Size.Y, glass.Size.X),
+                Face.Up or Face.Down => new Vector3(glass.Size.X, 1f, glass.Size.Y),
+                _ => new Vector3(glass.Size.X, glass.Size.Y, 1f)
+            };
+            return new Opening(glass.Center.ToGodot(), span, true);
         }
         foreach (var door in ShipLayout.Doors)
         {

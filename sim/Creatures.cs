@@ -114,7 +114,7 @@ public sealed partial class Ship
         for (var i = 0; i < 12; i++)
         {
             var face = _random.Next(2) == 0 ? Face.Left : Face.Right;
-            var point = ShipLayout.PointOnFace(room, face, Between(0.12f, 0.88f), Between(0.22f, 0.4f));
+            var point = ShipLayout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.12f, 0.88f), Between(0.22f, 0.4f)));
             var nearest = Systems.Where(system => system.Def.Room == id)
                 .Min(system => Vector3.Distance(system.Def.Position, point));
             if (nearest > clearance)

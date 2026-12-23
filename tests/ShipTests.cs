@@ -300,4 +300,25 @@ public class ShipTests
         Assert.All(ShipLayout.Systems, system =>
             Assert.True(ShipLayout.Room(system.Room).Contains(system.Position)));
     }
+
+    [Fact]
+    public void ImpactsAvoidGlass()
+    {
+        foreach (var window in ShipLayout.Windows)
+        {
+            var room = ShipLayout.Room(window.Room);
+            for (var u = 0.05f; u < 1f; u += 0.05f)
+            {
+                for (var v = 0.1f; v < 1f; v += 0.1f)
+                {
+                    var point = ShipLayout.AwayFromGlass(room, window.Face, ShipLayout.PointOnFace(room, window.Face, u, v));
+                    var offset = Vector3.Abs(point - window.Center);
+                    var along = window.Face is Face.Left or Face.Right ? offset.Z : offset.X;
+                    var across = window.Face is Face.Up ? offset.Z : offset.Y;
+                    Assert.True(along >= window.Size.X * 0.5f + 0.35f || across >= window.Size.Y * 0.5f + 0.35f);
+                    Assert.True(room.Contains(point, 0.01f));
+                }
+            }
+        }
+    }
 }

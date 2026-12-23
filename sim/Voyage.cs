@@ -189,7 +189,7 @@ public sealed partial class Ship
         Voyage.LastRock = hit;
         var room = ShipLayout.Room((RoomId)_random.Next(ShipLayout.ShipRoomCount));
         var face = room.ExteriorFaces[_random.Next(room.ExteriorFaces.Length)];
-        var point = ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f));
+        var point = ShipLayout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
         Voyage.Velocity *= 0.75f;
         Strike(new Meteor(room.Id, face, point, 9f, 4000f + Voyage.Speed * 20f));
     }

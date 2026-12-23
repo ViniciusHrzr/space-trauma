@@ -136,7 +136,7 @@ public sealed partial class Ship
     {
         var room = target is { } id ? Room(id).Def : ShipLayout.Rooms[_random.Next(ShipLayout.ShipRoomCount)];
         var face = room.ExteriorFaces[_random.Next(room.ExteriorFaces.Length)];
-        var point = ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f));
+        var point = ShipLayout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
         var meteor = new Meteor(room.Id, face, point, Between(0.5f, 6f), Between(2000f, 6000f))
         {
             Remaining = Between(5f, 9f)
