@@ -24,7 +24,7 @@ Esta parte é interpretação nossa. O diagrama não diz como organizar um jogo;
 |---|---|---|
 | Scene | nós de `game/`, como `ShipView`, `Player` e `Hud` | mostra o estado e recolhe comandos; não decide regra da nave |
 | Servers | `Ship` e as regras de `sim/`: ar, crises, viagem, criatura | dona do estado; não conhece cena, tela nem Godot |
-| Drivers | o próprio Godot e, na borda do jogo, `Link` (rede), `AudioSpace` (canais de áudio) e `Updates` (internet) | só essas classes falam com rede, canais de áudio e internet |
+| Drivers | o próprio Godot e, na borda do jogo, `Link` (rede), `AudioSpace` (canais de áudio), `Updates` e `Installer` (internet, arquivos e processos) | só essas classes falam com rede, canais de áudio, internet e arquivos do computador |
 | Core | tipos comuns de `sim/`: `Layout`, `Tuning`, `State`, `Events`, `Snapshot` | não dependem das outras partes |
 | Main | `game/Main.cs` | monta tudo, chama `Ship.Step` e entrega os eventos |
 
