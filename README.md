@@ -28,7 +28,9 @@ Baixe o zip na página de [versões](https://github.com/ViniciusHrzr/space-traum
 | Tab | planta isométrica da nave |
 | F | lanterna |
 | H | mostrar ou esconder a ajuda |
-| No leme: W/S, A/D, Q, Espaço | potência, rumo, zerar a potência, soltar ou atracar |
+| No leme: mouse, W/S, A/D | apontar a nave, potência, rolar |
+| No leme: Q, Espaço, E | parar e centrar, soltar ou atracar, devolver o comando à nave |
+| No leme: V, clique direito | ver a nave de dentro ou de fora, olhar em volta |
 | G | mudar a gravidade da sala onde você está, de qualquer ponto dela, para teste |
 | T | mudar a gravidade da nave inteira, para teste |
 | F9 | chamar um meteorito, para teste |
@@ -48,6 +50,7 @@ Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhe
 
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Simulação e números](docs/SIMULACAO.md)
+- [Navegação](docs/NAVEGACAO.md)
 - [Criatura](docs/CRIATURA.md)
 - [Rede](docs/REDE.md)
 - [Atualizar o jogo no Windows](docs/ATUALIZAR.md)

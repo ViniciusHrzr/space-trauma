@@ -39,6 +39,14 @@ tests/coop.sh /caminho/do/godot
 
 Para testar por um endereço de rede em vez do endereço local, defina `COOP_HOST` com o IP da máquina antes do comando.
 
+O fim do teste de coop também passa o leme para um convidado e confere se todos veem o espaço no mesmo lugar.
+
+Manobra do vídeo de referência, com capturas nos mesmos instantes. `FLIGHT_PART=cenas` troca a manobra por vistas de fora, janelas, turbulência e chegada:
+
+```
+godot --path . --fixed-fps 60 -- --check-flight-shots
+```
+
 Capturas de tela, com a pasta de destino em `SHOTS_DIR`:
 
 ```
