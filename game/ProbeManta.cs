@@ -20,11 +20,6 @@ public partial class Probe
         _main.AddChild(lens);
         _main.Player.Respawn(new Vector3(17.8f, 0.95f, -5f));
         await Ticks(30);
-        var layers = _main.GetChildren().OfType<CanvasLayer>().Where(layer => layer.Visible).ToArray();
-        foreach (var layer in layers)
-        {
-            layer.Visible = false;
-        }
         lens.MakeCurrent();
         foreach (var (name, place, target) in new[]
                  {
@@ -63,10 +58,6 @@ public partial class Probe
             lens.LookAt(target, name == "fora-cima" ? Vector3.Forward : Vector3.Up);
             await Ticks(20);
             await Snap($"arraia-{name}");
-        }
-        foreach (var layer in layers)
-        {
-            layer.Visible = true;
         }
         lens.QueueFree();
         var player = _main.Player;

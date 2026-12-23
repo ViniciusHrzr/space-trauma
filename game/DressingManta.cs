@@ -52,7 +52,6 @@ public sealed partial class Dressing
                 Extinguisher(At(-3.9f, 5.3f), -90f);
                 break;
             case RoomId.Engine:
-                Barrels(At(-3.2f, 9.5f));
                 Extinguisher(At(3.6f, 5f), -90f);
                 Extinguisher(At(3.6f, 9.3f), -90f);
                 break;

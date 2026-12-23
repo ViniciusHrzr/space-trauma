@@ -84,6 +84,7 @@ public partial class Player : CharacterBody3D
         Drop();
         Velocity = Vector3.Zero;
         GlobalTransform = new Transform3D(Basis.Identity, position);
+        Room = _ship.Layout.RoomAt(position.ToSim())?.Id;
         MagneticBoots = false;
         Piloting = false;
         Work = WorkKind.None;

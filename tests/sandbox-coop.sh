@@ -14,5 +14,6 @@ wait "$guest" || result=1
 for name in anfitriao convidado; do
   echo "== $name"
   grep -E "OK  |FALHA|pos=|PROBE|ERROR|Exception" "$logs/$name.log"
+  ! grep -q "Exception" "$logs/$name.log" || result=1
 done
 exit $result

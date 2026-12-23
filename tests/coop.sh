@@ -29,6 +29,7 @@ result=0
 for name in anfitriao lider $(seq -f "convidado-%g" 1 $((size - 2))) $extra; do
   echo "== $name"
   grep -E "OK  |FALHA|pos=|PROBE|ERROR|Exception" "$logs/$name.log"
+  ! grep -q "Exception" "$logs/$name.log" || result=1
   [ "$(cat "$logs/$name.code")" = 0 ] || result=1
 done
 exit $result
