@@ -43,6 +43,8 @@ public static class ShipLayout
     public const float UpperCeiling = 6.3f;
 
     public static readonly Vector3 Pivot = new(0f, 3.2f, 0f);
+    public static readonly Vector3 Turret = new(0f, 9f, 4.4f);
+    public static readonly Vector3 GunSeat = new(0f, UpperFloor, 4.4f);
 
     public static readonly RoomDef[] Rooms =
     [

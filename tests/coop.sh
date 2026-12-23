@@ -7,7 +7,7 @@ size="${COOP_SIZE:-6}"
 export COOP_SIZE="$size"
 logs="$(mktemp -d)"
 run() {
-  timeout 170 "$godot" --headless --path "$(if [ "$1" = anfitriao ]; then echo "$root"; else echo "$guests"; fi)" -- "${@:2}" >"$logs/$1.log" 2>&1
+  timeout 260 "$godot" --headless --path "$(if [ "$1" = anfitriao ]; then echo "$root"; else echo "$guests"; fi)" -- "${@:2}" >"$logs/$1.log" 2>&1
   echo $? >"$logs/$1.code"
 }
 run anfitriao --check-host &

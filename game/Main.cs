@@ -31,6 +31,10 @@ public partial class Main : Node3D
     public Player Player { get; } = new();
     public DreadNode Dread { get; } = new() { Name = "Dread" };
     public Ambience Ambience { get; } = new();
+    public Range Range { get; } = new();
+    public TurretView Cannon { get; } = new();
+    public CombatView Combat => _space.Combat;
+    public int HostilesMarked => _hud.HostilesMarked;
     public Link Link { get; } = new() { Name = "Link" };
     public IReadOnlyList<Crate> Crates => _crates;
     public int SoundSkips => _sound.Skips;
@@ -67,6 +71,13 @@ public partial class Main : Node3D
         AddChild(_space);
         _hull.Build(Ship);
         AddChild(_hull);
+        Cannon.Build(Ship);
+        AddChild(Cannon);
+        Cannon.Fired += () => _sound.Shot(Player.Gunning ? 0.9f : 0.35f, 58f);
+        Combat.Burst += () => _sound.Impact(0.3f);
+        Range.Build(this);
+        AddChild(Range);
+        Range.Fired += place => _sound.Shot(0.8f * Nearness(place), 165f);
         AddChild(View);
         View.Build(Ship);
         Dread.Build(this);
@@ -103,6 +114,7 @@ public partial class Main : Node3D
         _markers.Build(Ship, Player, _crates);
         _hud.AddChild(_markers);
         _hud.MoveChild(_markers, 0);
+        Player.Sky = () => _space.Attitude;
         Player.Loose = () => _crates.Where(crate => !crate.Lost && crate.Holder == 0).Concat(Trinkets.Bodies);
         Player.Stepped += () => _sound.Step(0.8f);
         Player.Landed += strength => _sound.Step(1f + strength);
@@ -203,6 +215,12 @@ public partial class Main : Node3D
             case RequestKind.Creature:
                 Ship.SummonCreature();
                 break;
+            case RequestKind.Hostile:
+                if (Ship.LaunchHostile() is null)
+                {
+                    Link.Announce("Aqui ninguém me persegue. Só na viagem.");
+                }
+                break;
         }
     }
 
@@ -272,6 +290,10 @@ public partial class Main : Node3D
         {
             Link.Request(RequestKind.Creature, 0);
         }
+        else if (input.IsActionPressed(Controls.Hostile))
+        {
+            Link.Request(RequestKind.Hostile, 0);
+        }
         else if (input.IsActionPressed(Controls.RoomGravity) && Player.Room is { } here)
         {
             Link.Request(RequestKind.RoomGravity, (int)here);
@@ -318,8 +340,9 @@ public partial class Main : Node3D
     {
         View.ShowSchematic(_schematic.Active, _schematic.Deck);
         _hud.Visible = Running;
+        Cannon.Held = Player.Gunning ? Player.Barrel : null;
         _hull.Canopy = Player.Piloting && !Player.Outside;
-        _environment.VolumetricFogEnabled = !_schematic.Active && !Player.Piloting;
+        _environment.VolumetricFogEnabled = !_schematic.Active && !Player.Seated;
         _map.Visible = !_schematic.Active && Sandbox is not { Opened: true };
         _markers.Visible = !_schematic.Active;
         _lens.Refresh(Player, Player.Room is { } here ? Ship.Room(here) : null, Running && !_schematic.Active, (float)delta);
@@ -353,6 +376,7 @@ public partial class Main : Node3D
             Assist(avatar.Peer, avatar.State, delta);
         }
         ChoosePilot();
+        ChooseGunner();
         foreach (var happened in Ship.Step(delta))
         {
             React(happened);
@@ -380,6 +404,15 @@ public partial class Main : Node3D
         var current = Ship.Voyage.Pilot;
         Ship.SetPilot(Steering(current) ? current : Link.Avatars.Keys.Prepend(1).FirstOrDefault(Steering));
     }
+
+    private void ChooseGunner()
+    {
+        var current = Ship.Turret.Gunner;
+        Ship.SetGunner(Shooting(current) ? current : Link.Avatars.Keys.Prepend(1).FirstOrDefault(Shooting));
+    }
+
+    private bool Shooting(int peer) =>
+        HolderState(peer) is { Stance: Stance.Pilot } state && state.Position.DistanceTo(ShipLayout.GunSeat.ToGodot()) < WorkReach;
 
     private bool Steering(int peer) =>
         HolderState(peer) is { Stance: Stance.Pilot } state && AtHelm(state.Position);
@@ -461,6 +494,10 @@ public partial class Main : Node3D
                 crate.LinearVelocity -= jolt;
             }
             Link.Shake(impact.Room, jolt);
+        }
+        if (happened is HullHit hit)
+        {
+            Link.Shake(hit.Room, hit.Jolt.ToGodot());
         }
         if (ShipVoice.Speak(happened, Ship.Working(SystemKind.Sensors)) is { } line)
         {

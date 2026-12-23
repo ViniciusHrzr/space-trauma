@@ -3,7 +3,7 @@ using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
-public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish, RoomGravity, ShipGravity, Creature }
+public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish, RoomGravity, ShipGravity, Creature, Hostile }
 
 public partial class Link : Node
 {
@@ -116,6 +116,40 @@ public partial class Link : Node
         else if (Settled)
         {
             RpcId(1, MethodName.Command, throttle, stick);
+        }
+    }
+
+    public void Aim(Vector3 direction, bool firing)
+    {
+        if (Hosting)
+        {
+            _main.Ship.AimCannon(_main.Player.Peer, direction.ToSim(), firing);
+        }
+        else if (Settled)
+        {
+            RpcId(1, MethodName.Gun, direction, firing);
+        }
+    }
+
+    public void Shoot(Vector3 from, Vector3 direction)
+    {
+        if (Hosting)
+        {
+            Resolve(_main.Player.Peer, from, direction);
+        }
+        else if (Settled)
+        {
+            RpcId(1, MethodName.Trigger, from, direction);
+        }
+    }
+
+    private void Resolve(int peer, Vector3 from, Vector3 direction)
+    {
+        var (to, struck) = _main.Range.Resolve(from, direction, peer == _main.Player.Peer ? _main.Player : _avatars[peer]);
+        _main.Range.Show(peer, to, struck);
+        if (Online)
+        {
+            Rpc(MethodName.Traced, peer, to, struck);
         }
     }
 
@@ -301,6 +335,36 @@ public partial class Link : Node
             _main.Ship.Steer(Multiplayer.GetRemoteSenderId(), throttle, stick.ToSim());
         }
     }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 2)]
+    private void Gun(Vector3 direction, bool firing)
+    {
+        if (Hosting)
+        {
+            _main.Ship.AimCannon(Multiplayer.GetRemoteSenderId(), direction.ToSim(), firing);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void Trigger(Vector3 from, Vector3 direction)
+    {
+        var sender = Multiplayer.GetRemoteSenderId();
+        if (!Hosting || !_avatars.TryGetValue(sender, out var avatar) || !from.IsFinite() || !direction.IsFinite() || direction.LengthSquared() < 0.01f ||
+            avatar.State.Position.DistanceTo(from) > 2.5f || _main.Ship.FindCrew(sender) is not { Down: false })
+        {
+            return;
+        }
+        var now = Time.GetTicksMsec();
+        if (avatar.LastShot != 0 && now - avatar.LastShot < Tuning.RivetReload * 500f)
+        {
+            return;
+        }
+        avatar.LastShot = now;
+        Resolve(sender, from, direction.Normalized());
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void Traced(int peer, Vector3 to, bool struck) => _main.Range.Show(peer, to, struck);
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Hear(string line) => _main.Hear(line);

@@ -7,6 +7,7 @@ public partial class Markers : Control
 {
     private static readonly Color Pending = new("ffb030");
     private static readonly Color Settled = new("4fd694");
+    private static readonly Color Threat = new("ff5a3c");
     private static readonly Color Goal = new("8fd0ff");
 
     private Ship _ship = null!;
@@ -36,11 +37,15 @@ public partial class Markers : Control
     public override void _Draw()
     {
         Shown = 0;
-        if (_player.Piloting || _player.Crew.Down || GetViewport().GetCamera3D() is not { } camera)
+        if (_player.Seated || _player.Crew.Down || GetViewport().GetCamera3D() is not { } camera)
         {
             return;
         }
         var stage = _ship.Voyage.Stage;
+        if (_ship.Hunted && _ship.Turret.Gunner == 0)
+        {
+            Mark(camera, ShipLayout.GunSeat.ToGodot() + Vector3.Up * 1.6f, "INIMIGO: ASSUMA O CANHÃO", Threat, 10f, true);
+        }
         var waiting = _crates.Where(crate => !crate.Lost && !InPlace(crate) && crate.Id != _player.CarriedCrate).ToArray();
         var carrying = _player.CarriedCrate >= 0;
         var nearest = waiting.MinBy(crate => crate.GlobalPosition.DistanceSquaredTo(_player.GlobalPosition));

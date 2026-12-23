@@ -110,6 +110,7 @@ public sealed partial class Ship
         Emergencies.Register(new EmergencyKind("Energia", 1.5f, TripPower));
         Emergencies.Register(new EmergencyKind("Gravidade", 1.5f, () => UpsetGravity((RoomId)_random.Next(ShipLayout.ShipRoomCount))));
         Emergencies.Register(new EmergencyKind("Criatura", 1.5f, () => SummonCreature()));
+        Emergencies.Register(new EmergencyKind("Nave inimiga", 1.5f, Raid));
         Emergencies.Register(new EmergencyKind("Antepara", 1f, () => JamDoor(_random.Next(ShipLayout.DockDoor))));
         Emergencies.Register(new EmergencyKind("Temperatura", 1f, () => UpsetClimate(_random.Next(2) == 0)));
     }

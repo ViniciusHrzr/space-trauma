@@ -114,6 +114,7 @@ public sealed partial class Ship
         var crew = _crew.Select(member => member.Id).ToArray();
         Snapshot.Apply(this, Snapshot.Write(new Ship(seed)));
         _meteors.Clear();
+        EndCombat();
         _events.Clear();
         Array.Fill(_pressureWarned, false);
         Array.Fill(_systemWorking, true);
@@ -193,6 +194,7 @@ public sealed partial class Ship
     public IReadOnlyList<SimEvent> Step(float delta)
     {
         StepVoyage(delta);
+        StepCombat(delta);
         if (Voyage.Stage == Stage.Travel || Sandbox)
         {
             Emergencies.Step(delta);

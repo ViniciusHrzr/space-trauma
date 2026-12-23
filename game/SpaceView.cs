@@ -32,12 +32,17 @@ public partial class SpaceView : Node3D
     private float _arrival = ArrivalSeconds;
     private Stage _stage;
 
+    public CombatView Combat { get; } = new();
+    public Quaternion Attitude => _attitude;
+
     public void Build(Ship ship)
     {
         _ship = ship;
         AddChild(_sky);
         AddChild(_world);
         _world.AddChild(_seeded);
+        _world.AddChild(Combat);
+        Combat.Build(ship);
         BuildSun();
         BuildStars();
         BuildStation(Vector3.Zero);
@@ -411,14 +416,14 @@ public partial class SpaceView : Node3D
         return point * size;
     }
 
-    private static T Mark<T>(T part) where T : GeometryInstance3D
+    public static T Mark<T>(T part) where T : GeometryInstance3D
     {
         part.Layers = SpaceLayer;
         part.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         return part;
     }
 
-    private static StandardMaterial3D Matter(string color, float roughness) => new()
+    public static StandardMaterial3D Matter(string color, float roughness) => new()
     {
         AlbedoColor = new Color(color),
         Roughness = roughness,
@@ -426,7 +431,7 @@ public partial class SpaceView : Node3D
         DisableFog = true
     };
 
-    private static StandardMaterial3D Beam(string color, float energy) => new()
+    public static StandardMaterial3D Beam(string color, float energy) => new()
     {
         AlbedoColor = Colors.Black,
         EmissionEnabled = true,

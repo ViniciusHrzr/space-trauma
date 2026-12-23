@@ -79,6 +79,40 @@ public static class Tuning
     public const float FeltTurn = 0.35f;
     public const float DriftLimit = 8f;
 
+    public const float CannonShotSpeed = 240f;
+    public const float CannonShotSeconds = 2.2f;
+    public const float CannonReload = 0.16f;
+    public const float CannonDamage = 0.1f;
+    public const float CannonLength = 5.4f;
+    public const float CannonGauge = 0.75f;
+    public const float CannonLowest = -0.16f;
+    public const float CannonHighest = 1.48f;
+
+    public const int HostileLimit = 3;
+    public const int HostilePairCrew = 4;
+    public const float HostileArrival = 380f;
+    public const float HostileLastDistance = 900f;
+    public const float HostilePatience = 100f;
+    public const float HostileSpeed = 45f;
+    public const float HostileThrust = 38f;
+    public const float HostileBerth = 30f;
+    public const float HostileRadius = 3.2f;
+    public const float HostileRange = 190f;
+    public const float HostileReload = 4.5f;
+    public const int HostileBurst = 2;
+    public const float HostileSpread = 0.09f;
+    public const float HostileShotSpeed = 95f;
+    public const float HostileShotSeconds = 3.5f;
+    public const int HostileHitsPerBreach = 6;
+    public const float HostileWreckSeconds = 1.6f;
+
+    public const float RivetDamage = 0.12f;
+    public const float RivetReload = 0.28f;
+    public const int RivetClip = 8;
+    public const float RivetClipSeconds = 1.4f;
+    public const float RivetRange = 30f;
+    public const float RivetRecoil = 0.45f;
+
     public const float FailureThreshold = 0.25f;
     public const float RepairSeconds = 10f;
     public const float WeldSeconds = 9f;

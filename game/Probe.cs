@@ -34,6 +34,16 @@ public partial class Probe : Node
                 _main.Begin();
                 await PhotographFlight();
             }
+            else if (_arguments.Contains("--check-combat"))
+            {
+                _main.Begin();
+                await VerifyCombat();
+            }
+            else if (_arguments.Contains("--check-combat-shots"))
+            {
+                _main.Begin();
+                await PhotographCombat();
+            }
             else if (_arguments.Contains("--check-creature"))
             {
                 _main.Begin();
@@ -369,6 +379,11 @@ public partial class Probe : Node
         ship.Teleport(3000f);
         await Until("convidado pilota a nave", () => ship.Voyage.Pilot > 1 && ship.Voyage.Guidance == Guidance.Manual && ship.Voyage.Speed > 8f && ship.Voyage.Spin.Length() > 0.3f, 25f);
         await Until("nave volta a se guiar", () => ship.Voyage.Guidance == Guidance.Automatic && ship.Voyage.Speed > 15f, 20f);
+        var hostile = ship.LaunchHostile()!;
+        await Until("convidado atira com o canhão", () => ship.Turret.Gunner > 1 && ship.Turret.Fired > 0, 25f);
+        await Until("convidado destrói a nave inimiga", () => !hostile.Alive, 60f);
+        var shown = _main.Range.Shown;
+        await Until("tiro de mão do convidado chega", () => _main.Range.Shown > shown, 25f);
         await Until("convidado que sai some da nave", () => _main.Link.Avatars.Count == Crowd - 2 && ship.Crew.Count == Crowd - 1, 20f);
         await Until("todos se despedem", () => _main.Link.Avatars.Count == 0, 20f);
     }
@@ -470,6 +485,23 @@ public partial class Probe : Node
         await Until("piloto aparece para todos", () => lead || ship.Voyage.Pilot > 1, 20f);
         await Until("piloto automático aparece para todos", () => ship.Voyage.Guidance == Guidance.Automatic && ship.Voyage.Pilot == 0 && ship.Voyage.Speed > 15f, 20f);
         Check("espaço está no mesmo lugar para todos", _main.SpaceError < 6f);
+        await Until("inimiga aparece para todos", () => _main.Combat.Raiders == 1, 20f);
+        if (lead)
+        {
+            await TakeCannon();
+            await DestroyHostile(60f);
+            Input.ActionRelease(Controls.Weld);
+            player.Interact();
+            await Press(Controls.Weapon);
+            await Ticks(30);
+            await Hold(Controls.Weld, 60);
+        }
+        else
+        {
+            await Until("tiros do canhão aparecem para todos", () => ship.Turret.Gunner > 1 && _main.Combat.Bolts > 0, 40f);
+            await Until("explosão aparece para todos", () => ship.Hostiles.All(hostile => !hostile.Alive), 60f);
+        }
+        await Until("tiro de mão aparece para todos", () => _main.Range.Shown > 0, 25f);
         if (lead)
         {
             await Ticks(120);

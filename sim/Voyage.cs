@@ -326,6 +326,7 @@ public sealed partial class Ship
         Voyage.Release();
         Doors[ShipLayout.DockDoor].Open = false;
         AbandonCreatures();
+        EndCombat();
         Room(RoomId.Dock).GravityMode = GravityMode.Down;
         _events.Add(new Departed());
         return true;
@@ -340,6 +341,7 @@ public sealed partial class Ship
         Voyage.Stage = Stage.Unloading;
         Voyage.Arrive();
         _meteors.Clear();
+        EndCombat();
         _events.Add(new Docked());
         return true;
     }
@@ -400,10 +402,7 @@ public sealed partial class Ship
 
     private void Crash(Vector3 contact)
     {
-        var (room, face) = ShipLayout.Rooms.Take(ShipLayout.ShipRoomCount)
-            .SelectMany(room => room.ExteriorFaces.Select(face => (room, face)))
-            .MinBy(pair => Vector3.DistanceSquared(ShipLayout.PointOnFace(pair.room, pair.face, 0.5f, 0.5f), contact));
-        var point = ShipLayout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
+        var (room, face, point) = Skin(contact);
         Strike(new Meteor(room.Id, face, point, 9f, 4000f + Voyage.Speed * 20f));
     }
 

@@ -31,6 +31,9 @@ public partial class Soundscape : AudioStreamPlayer
     private float _clinkPitch = 1200f;
     private float _engineLevel;
     private double _enginePhase;
+    private float _shot;
+    private float _shotTone;
+    private double _shotTime;
 
     public float Wind { get; set; }
     public float Power { get; set; } = 1f;
@@ -54,6 +57,13 @@ public partial class Soundscape : AudioStreamPlayer
     }
 
     public void Impact(float strength) => _impact = Mathf.Max(_impact, strength);
+
+    public void Shot(float strength, float tone)
+    {
+        _shot = strength;
+        _shotTone = tone;
+        _shotTime = 0d;
+    }
 
     public int Skips => _playback?.GetSkips() ?? 0;
 
@@ -107,7 +117,7 @@ public partial class Soundscape : AudioStreamPlayer
         {
             mix += (float)Math.Sin(Math.Tau * 410d * _phase) * 0.09f;
         }
-        mix += Steps(noise) + Doors(noise) + Creaks() + Clinks() + Motor();
+        mix += Steps(noise) + Doors(noise) + Creaks() + Clinks() + Motor() + Shots(noise);
         _output += (mix - _output) * 0.61f;
         return Math.Clamp(_output, -1f, 1f);
     }
@@ -182,6 +192,23 @@ public partial class Soundscape : AudioStreamPlayer
         _clink *= 0.9991f;
         _clinkTime += 1d / Rate;
         return (float)(Math.Sin(Math.Tau * _clinkPitch * _clinkTime) + 0.5 * Math.Sin(Math.Tau * _clinkPitch * 1.73 * _clinkTime)) * _clink * 0.12f;
+    }
+
+    private float Shots(float noise)
+    {
+        if (_shot < 0.001f)
+        {
+            return 0f;
+        }
+        _shotTime += 1d / Rate;
+        var fall = _shotTone * (1d + 1.4 * Math.Exp(-_shotTime * 34d));
+        var body = Math.Sin(Math.Tau * fall * _shotTime) * Math.Exp(-_shotTime * 15d);
+        var value = (float)(body * 0.6 + noise * 0.55 * Math.Exp(-_shotTime * 48d)) * _shot;
+        if (_shotTime > 0.4d)
+        {
+            _shot = 0f;
+        }
+        return value;
     }
 
     private float Motor()

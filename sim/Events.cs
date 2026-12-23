@@ -32,4 +32,7 @@ public sealed record Docked : SimEvent;
 public sealed record RockAhead : SimEvent;
 public sealed record HelmPassed(Guidance Guidance) : SimEvent;
 public sealed record TurbulenceMet : SimEvent;
+public sealed record HostileNear : SimEvent;
+public sealed record HostileDestroyed : SimEvent;
+public sealed record HullHit(RoomId Room, Vector3 Jolt) : SimEvent;
 public sealed record CargoDelivered(int Count) : SimEvent;

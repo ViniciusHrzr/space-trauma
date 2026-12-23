@@ -87,6 +87,7 @@ public static class Snapshot
             writer.Write(meteor.Speed);
             writer.Write(meteor.Remaining);
         }
+        WriteCombat(ship, writer);
         writer.Flush();
         return stream.ToArray();
     }
@@ -136,6 +137,50 @@ public static class Snapshot
         ReadFires(ship, reader);
         ReadCreatures(ship, reader);
         ReadMeteors(ship, reader);
+        ReadCombat(ship, reader);
+    }
+
+    private static void WriteCombat(Ship ship, BinaryWriter writer)
+    {
+        writer.Write(ship.Turret.Gunner);
+        writer.Write(ship.Turret.Fired);
+        Write(writer, ship.Turret.Aim);
+        writer.Write((byte)ship.Hostiles.Count);
+        foreach (var hostile in ship.Hostiles)
+        {
+            writer.Write(hostile.Id);
+            writer.Write(hostile.Health);
+            Write(writer, hostile.Position);
+            Write(writer, hostile.Velocity);
+        }
+        writer.Write((byte)ship.Shots.Count);
+        foreach (var shot in ship.Shots)
+        {
+            writer.Write(shot.Id);
+            writer.Write(shot.Hostile);
+            Write(writer, shot.Position);
+            Write(writer, shot.Velocity);
+        }
+    }
+
+    private static void ReadCombat(Ship ship, BinaryReader reader)
+    {
+        ship.Turret.Gunner = reader.ReadInt32();
+        ship.Turret.Fired = reader.ReadInt32();
+        ship.Turret.Aim = ReadVector(reader);
+        var hostiles = new Hostile[reader.ReadByte()];
+        for (var i = 0; i < hostiles.Length; i++)
+        {
+            var id = reader.ReadInt32();
+            var health = reader.ReadSingle();
+            hostiles[i] = new Hostile(id, ReadVector(reader)) { Health = health, Velocity = ReadVector(reader) };
+        }
+        var shots = new Shot[reader.ReadByte()];
+        for (var i = 0; i < shots.Length; i++)
+        {
+            shots[i] = new Shot(reader.ReadInt32(), reader.ReadBoolean(), ReadVector(reader), ReadVector(reader));
+        }
+        ship.ReplaceCombat(hostiles, shots);
     }
 
     private static void ReadMeteors(Ship ship, BinaryReader reader)

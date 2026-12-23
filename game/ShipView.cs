@@ -50,6 +50,9 @@ public partial class ShipView : Node3D
         var console = new ConsoleNode();
         console.Build(new Vector3(0f, 0f, -26.4f));
         _dock.AddChild(console);
+        var station = new GunStation();
+        station.Build();
+        _decks[1].AddChild(station);
         foreach (var room in ship.Rooms)
         {
             BuildRoom(room.Def);

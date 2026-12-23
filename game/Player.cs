@@ -39,6 +39,8 @@ public partial class Player : CharacterBody3D
     private Vector2 _look;
     private Vector3 _sway;
     private bool _outside;
+    private Vector3 _sight = Vector3.Forward;
+    private float _reload;
     private int _displaced;
     private double _time;
     private float _pitch;
@@ -60,13 +62,20 @@ public partial class Player : CharacterBody3D
     public bool Controlled { get; set; } = true;
     public bool Distracted { get; set; }
     public bool Piloting { get; private set; }
+    public bool Gunning { get; private set; }
+    public bool Seated => Piloting || Gunning;
+    public bool Armed { get; private set; }
+    public int Rivets { get; private set; } = Tuning.RivetClip;
+    public Vector3 Barrel => Turret.Reach((Sky().Inverse() * _sight).ToSim()).ToGodot();
+    public Vector3 Muzzle => _thirdPerson ? _figure.Muzzle : _hands.Muzzle;
+    public Func<Quaternion> Sky { get; set; } = () => Quaternion.Identity;
     public bool Outside => Piloting && _outside;
     public Vector2 Cursor => _aim;
     public bool MagneticBoots { get; private set; }
     public bool Grabbing { get; private set; }
     public bool Floating { get; private set; }
     public bool Climbing { get; private set; }
-    public Stance Stance => Piloting ? Stance.Pilot : Grabbing ? Stance.Hold : Climbing ? Stance.Climb : Floating ? Stance.Float : Stance.Stand;
+    public Stance Stance => Seated ? Stance.Pilot : Grabbing ? Stance.Hold : Climbing ? Stance.Climb : Floating ? Stance.Float : Stance.Stand;
     public Figure Figure => _figure;
     public Func<IEnumerable<RigidBody3D>> Loose { get; set; } = () => [];
     public bool Holding => _carried is not null || _held is not null;
@@ -89,6 +98,7 @@ public partial class Player : CharacterBody3D
         GlobalTransform = new Transform3D(Basis.Identity, position);
         MagneticBoots = false;
         Piloting = false;
+        Gunning = false;
         Work = WorkKind.None;
     }
 
@@ -170,6 +180,11 @@ public partial class Player : CharacterBody3D
                 Point(motion.Relative);
                 return;
             }
+            if (Gunning)
+            {
+                Sweep(motion.Relative);
+                return;
+            }
             RotateObjectLocal(Vector3.Up, -motion.Relative.X * 0.0025f);
             _pitch = Mathf.Clamp(_pitch - motion.Relative.Y * 0.0025f, -1.45f, 1.45f);
             _head.Rotation = new Vector3(_pitch, 0f, 0f);
@@ -178,7 +193,11 @@ public partial class Player : CharacterBody3D
         {
             _outside = !_outside;
         }
-        else if (input.IsActionPressed(Controls.View))
+        else if (input.IsActionPressed(Controls.Weapon) && !Seated)
+        {
+            Armed = !Armed;
+        }
+        else if (input.IsActionPressed(Controls.View) && !Gunning)
         {
             SetThirdPerson(!_thirdPerson);
         }
@@ -198,10 +217,10 @@ public partial class Player : CharacterBody3D
 
     public override void _Process(double delta)
     {
-        _figure.Visible = !_camera.Current || Piloting || (_thirdPerson && _arm.GetHitLength() > 1f);
-        _hands.Visible = Controlled && _camera.Current && !_thirdPerson && !Crew.Down && !Piloting;
+        _figure.Visible = !_camera.Current || Seated || (_thirdPerson && _arm.GetHitLength() > 1f);
+        _hands.Visible = Controlled && _camera.Current && !_thirdPerson && !Crew.Down && !Seated;
         var local = GlobalBasis.Inverse() * Velocity;
-        var motion = new Motion(local, Stance, Work != WorkKind.None, Holding, Crew.Down, _pitch);
+        var motion = new Motion(local, Stance, Work != WorkKind.None, Holding, Crew.Down, _pitch, Armed && !Seated && !Holding);
         _figure.Animate(motion, (float)delta);
         _hands.Animate(motion, _figure.Phase, _figure.Stride, (float)delta);
         _landing = Mathf.MoveToward(_landing, 0f, (float)delta * 0.9f);
@@ -218,10 +237,14 @@ public partial class Player : CharacterBody3D
         var beat = (float)_time;
         _camera.HOffset = (GD.Randf() - 0.5f) * strength + (Mathf.Sin(beat * 23f) + Mathf.Sin(beat * 37f + 1f)) * 0.5f * rough;
         _camera.VOffset = (GD.Randf() - 0.5f) * strength + (Mathf.Sin(beat * 29f + 2f) + Mathf.Sin(beat * 41f)) * 0.5f * rough;
-        _camera.TopLevel = Piloting;
+        _camera.TopLevel = Seated;
         if (Piloting)
         {
             PlaceFlightCamera((float)delta, rough + strength * 0.5f);
+        }
+        else if (Gunning)
+        {
+            PlaceGunCamera((float)delta);
         }
     }
 
@@ -232,6 +255,11 @@ public partial class Player : CharacterBody3D
         Crew.Room = Room;
         var present = Controlled && !Crew.Down;
         Piloting = Piloting && !Crew.Down && NearHelm();
+        Gunning = Gunning && !Crew.Down && GlobalPosition.DistanceTo(ShipLayout.GunSeat.ToGodot()) < 3.2f;
+        if (Gunning)
+        {
+            Gun(present && !Distracted && Input.IsActionPressed(Controls.Weld));
+        }
         if (Piloting && present)
         {
             Pilot(step);
@@ -240,7 +268,7 @@ public partial class Player : CharacterBody3D
         {
             _link.Steer(_throttle, Vector3.Zero);
         }
-        var active = present && !Piloting;
+        var active = present && !Seated;
         var gravity = Room is { } room ? _ship.GravityIn(room).ToGodot() : Vector3.Zero;
         var wind = WindAcceleration();
         Grip(active);
@@ -260,7 +288,7 @@ public partial class Player : CharacterBody3D
         {
             Velocity = Velocity.MoveToward(Crawl(move), 30f * step);
         }
-        else if (Piloting && Floating)
+        else if (Seated && Floating)
         {
             Velocity = Velocity.MoveToward(Vector3.Zero, 8f * step);
         }
@@ -288,6 +316,7 @@ public partial class Player : CharacterBody3D
         PushLoose();
         FindTarget();
         ChooseWork(active);
+        Fire(active, step);
         CheckCarry(step);
         MoveHeld();
     }
@@ -419,6 +448,67 @@ public partial class Player : CharacterBody3D
             return;
         }
         _aim = (_aim + relative * 0.0035f).LimitLength();
+    }
+
+    private void Sweep(Vector2 relative)
+    {
+        var local = Barrel;
+        var turn = relative * (0.0025f * _camera.Fov / 75f);
+        var yaw = Mathf.Atan2(-local.X, -local.Z) - turn.X;
+        var pitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(local.Y, -1f, 1f)) - turn.Y, Tuning.CannonLowest, Tuning.CannonHighest);
+        _sight = Sky() * (Basis.FromEuler(new Vector3(pitch, yaw, 0f)) * Vector3.Forward);
+    }
+
+    public void AimAt(Vector3 direction) => _sight = Sky() * direction.Normalized();
+
+    private void PlaceGunCamera(float step)
+    {
+        var local = Barrel;
+        var frame = Basis.FromEuler(new Vector3(Mathf.Asin(Mathf.Clamp(local.Y, -1f, 1f)), Mathf.Atan2(-local.X, -local.Z), 0f));
+        _camera.Fov = Mathf.Lerp(_camera.Fov, Input.IsActionPressed(Controls.Grab) && Controlled ? 34f : 75f, Mathf.Min(1f, step * 10f));
+        _camera.GlobalTransform = new Transform3D(frame, ShipLayout.Turret.ToGodot());
+    }
+
+    private void Gun(bool firing)
+    {
+        if (Engine.GetPhysicsFrames() % 4 == 0)
+        {
+            _link.Aim(Sky() * Barrel, firing);
+        }
+        var gunner = _ship.Turret.Gunner;
+        _displaced = gunner != 0 && gunner != Peer ? _displaced + 1 : 0;
+        if (_displaced > 30)
+        {
+            Gunning = false;
+        }
+    }
+
+    private void Fire(bool active, float step)
+    {
+        _reload = Mathf.Max(0f, _reload - step);
+        if (Rivets == 0 && _reload <= 0f)
+        {
+            Rivets = Tuning.RivetClip;
+        }
+        if (!active || !Armed || Holding || Distracted || _reload > 0f || !Input.IsActionPressed(Controls.Weld))
+        {
+            return;
+        }
+        Rivets--;
+        _reload = Rivets == 0 ? Tuning.RivetClipSeconds : Tuning.RivetReload;
+        var from = _head.GlobalPosition;
+        var aim = Aim(from);
+        _link.Shoot(from, aim);
+        if (Floating && !_anchored)
+        {
+            Velocity -= aim * Tuning.RivetRecoil;
+        }
+    }
+
+    public void Kick()
+    {
+        _hands.Kick();
+        _figure.Kick();
     }
 
     private void PlaceFlightCamera(float step, float tremble)
@@ -558,7 +648,7 @@ public partial class Player : CharacterBody3D
         query.Exclude = _carried is null ? [GetRid()] : [GetRid(), _carried.GetRid()];
         var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         Target = hit.Count > 0 ? hit["collider"].AsGodotObject() : null;
-        if (_near is not null && Target is not (DoorNode or MachineNode or BreachNode or FireNode or ConsoleNode or Crate or Avatar))
+        if (_near is not null && Target is not (DoorNode or MachineNode or BreachNode or FireNode or ConsoleNode or GunStation or Crate or Avatar))
         {
             Target = _near;
         }
@@ -608,9 +698,10 @@ public partial class Player : CharacterBody3D
 
     public void Interact()
     {
-        if (Piloting)
+        if (Seated)
         {
             Piloting = false;
+            Gunning = false;
             return;
         }
         if (Holding)
@@ -637,6 +728,11 @@ public partial class Player : CharacterBody3D
                 _throttle = _ship.Voyage.Throttle;
                 (_aim, _look, _sway) = (Vector2.Zero, Vector2.Zero, Vector3.Zero);
                 break;
+            case GunStation when _ship.Turret.Gunner == 0 || _ship.Turret.Gunner == Peer:
+                Gunning = true;
+                _displaced = 0;
+                _sight = Sky() * Vector3.Forward;
+                break;
             case ConsoleNode:
                 _link.Request(RequestKind.Finish, 0);
                 break;
@@ -652,7 +748,7 @@ public partial class Player : CharacterBody3D
     private void ChooseWork(bool active)
     {
         Work = WorkKind.None;
-        if (!active || Distracted || !Input.IsActionPressed(Controls.Weld))
+        if (!active || Armed || Distracted || !Input.IsActionPressed(Controls.Weld))
         {
             return;
         }
