@@ -44,6 +44,22 @@ public partial class Probe : Node
                 _main.Begin();
                 await PhotographCreature();
             }
+            else if (_arguments.Contains("--check-sandbox"))
+            {
+                await VerifySandbox();
+            }
+            else if (_arguments.Contains("--check-sandbox-host"))
+            {
+                await VerifySandboxHost();
+            }
+            else if (_arguments.Contains("--check-sandbox-guest"))
+            {
+                await VerifySandboxGuest();
+            }
+            else if (_arguments.Contains("--check-sandbox-shots"))
+            {
+                await PhotographSandbox();
+            }
             else if (_arguments.Contains("--check-host"))
             {
                 await VerifyHost();

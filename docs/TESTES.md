@@ -31,6 +31,13 @@ godot --headless --path . --fixed-fps 60 -- --check-creature-entries
 
 A segunda solta a criatura em cada sala, quatro vezes, e confere se ela alcança o jogador.
 
+Modo de testes, sozinho e com um convidado:
+
+```
+godot --headless --path . --fixed-fps 60 -- --check-sandbox
+tests/sandbox-coop.sh /caminho/do/godot
+```
+
 Coop com seis processos na mesma máquina, em cerca de um minuto. `COOP_SIZE` muda a quantidade, de 3 a 6. Com seis, um sétimo tenta entrar e precisa ser recusado. `COOP_GUEST_ROOT` aponta para outra cópia do projeto e faz os convidados rodarem aquela versão. Compile antes com `dotnet build SpaceTrauma.csproj`:
 
 ```
@@ -44,4 +51,5 @@ Capturas de tela, com a pasta de destino em `SHOTS_DIR`:
 ```
 godot --path . --fixed-fps 60 -- --shots
 godot --path . --fixed-fps 60 -- --check-creature-shots
+godot --path . --fixed-fps 60 -- --check-sandbox-shots
 ```

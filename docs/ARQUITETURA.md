@@ -38,7 +38,8 @@
 - `Ambience`, `AmbientSynth`: som ambiente contínuo por sala.
 - `AudioSpace`, `DreadNode`, `DreadSounds`, `Synth`: canais de áudio e sustos. Veja [Terror](TERROR.md).
 - `Nest`, `CreatureNode`, `CreatureBody`, `CreatureSounds`, `Feeler`: criatura. Veja [Criatura](CRIATURA.md).
-- `Probe`, `ProbeCreature`: verificação automática dentro do Godot.
+- `SandboxPanel`: painel do modo de testes. Veja [Modo de testes](SANDBOX.md).
+- `Probe`, `ProbeCreature`, `ProbeSandbox`: verificação automática dentro do Godot.
 
 ## Camadas de colisão
 

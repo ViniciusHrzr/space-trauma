@@ -33,9 +33,14 @@ Baixe o zip na página de [versões](https://github.com/ViniciusHrzr/space-traum
 | T | mudar a gravidade da nave inteira, para teste |
 | F9 | chamar um meteorito, para teste |
 | F10 | chamar a criatura, para teste |
+| F1 | abrir ou fechar o painel do modo de testes |
 | R | recomeçar quando todos apagaram; só o anfitrião |
 
 Na escada, olhe para cima ou para a frente e ande para subir. Olhe bem para baixo e ande para descer. A escotilha precisa estar aberta.
+
+## Modo de testes
+
+Ligue **Modo de testes** na tela inicial para abrir a nave sem emergências sorteadas e disparar o que quiser por um painel. Veja [Modo de testes](docs/SANDBOX.md).
 
 ## Jogar em grupo
 
@@ -49,6 +54,7 @@ Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhe
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Simulação e números](docs/SIMULACAO.md)
 - [Criatura](docs/CRIATURA.md)
+- [Modo de testes](docs/SANDBOX.md)
 - [Rede](docs/REDE.md)
 - [Atualizar o jogo no Windows](docs/ATUALIZAR.md)
 - [Testes](docs/TESTES.md)

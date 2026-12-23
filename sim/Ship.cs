@@ -179,7 +179,7 @@ public sealed partial class Ship
 
     public void Harm(Crew member, float amount)
     {
-        if (member.Down)
+        if (member.Down || Immortal)
         {
             return;
         }
@@ -193,7 +193,7 @@ public sealed partial class Ship
     public IReadOnlyList<SimEvent> Step(float delta)
     {
         StepVoyage(delta);
-        if (Voyage.Stage == Stage.Travel)
+        if (Voyage.Stage == Stage.Travel || Sandbox)
         {
             Emergencies.Step(delta);
         }
@@ -204,6 +204,10 @@ public sealed partial class Ship
         StepHeat(delta);
         StepLifeSupport(delta);
         StepCrew(delta);
+        if (Immortal)
+        {
+            HealCrew();
+        }
         ReportSystems();
         ReportPressure();
         _events.AddRange(Dread.Step(this, delta).Select(cue => new DreadStirred(cue)));
