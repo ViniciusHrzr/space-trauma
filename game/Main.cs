@@ -16,12 +16,15 @@ public partial class Main : Node3D
     private readonly SchematicCamera _schematic = new();
     private readonly Hud _hud = new();
     private readonly Soundscape _sound = new();
+    private readonly Lens _lens = new();
+    private readonly MiniMap _map = new();
     private readonly SpaceView _space = new();
     private readonly Menu _menu = new();
     private readonly Godot.Environment _environment = new();
 
     public Ship Ship { get; private set; } = null!;
     public ShipView View { get; } = new();
+    public Trinkets Trinkets { get; } = new();
     public Player Player { get; } = new();
     public Link Link { get; } = new() { Name = "Link" };
     public IReadOnlyList<Crate> Crates => _crates;
@@ -43,6 +46,17 @@ public partial class Main : Node3D
         AddChild(_space);
         AddChild(View);
         View.Build(Ship);
+        AddChild(Trinkets);
+        Trinkets.Build(Ship);
+        View.Torn += node =>
+        {
+            Trinkets.Scatter(node.GlobalPosition, node.GlobalBasis.Y, Vector3.Zero);
+            _sound.Impact(0.8f);
+        };
+        foreach (var door in View.Doors)
+        {
+            door.Moved += place => _sound.Door(Nearness(place));
+        }
         Link.Build(this);
         AddChild(Link);
         Link.Closed += Leave;
@@ -51,8 +65,13 @@ public partial class Main : Node3D
         AddChild(Player);
         BuildCargo();
         AddChild(_schematic);
+        AddChild(_lens);
         _hud.Build(Ship);
         AddChild(_hud);
+        _map.Build(Ship, Player, Link, () => _crates.Where(crate => !crate.Lost).Select(crate => crate.GlobalPosition));
+        _hud.AddChild(_map);
+        Player.Stepped += () => _sound.Step(0.8f);
+        Player.Landed += strength => _sound.Step(1f + strength);
         AddChild(_sound);
         BuildMenu();
         Player.MakeCurrent();
@@ -62,6 +81,13 @@ public partial class Main : Node3D
             probe.Build(this, arguments);
             AddChild(probe);
         }
+    }
+
+    public override void _ExitTree()
+    {
+        Shapes.Forget();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
     }
 
     public void Begin()
@@ -135,6 +161,8 @@ public partial class Main : Node3D
     {
         Shakes++;
         Player.Jolt(jolt);
+        Trinkets.Kick(jolt);
+        View.Kick(room, jolt);
         _sound.Impact(room == Player.Room ? 1f : 0.55f);
     }
 
@@ -142,6 +170,7 @@ public partial class Main : Node3D
     {
         Player.Respawn(SpawnPoint);
         View.Clean();
+        Trinkets.ReturnHome();
     }
 
     public void Restart()
@@ -209,6 +238,8 @@ public partial class Main : Node3D
     {
         View.ShowSchematic(_schematic.Active, _schematic.Deck);
         _hud.Visible = Running;
+        _map.Visible = !_schematic.Active;
+        _lens.Refresh(Player, Player.Room is { } here ? Ship.Room(here) : null, Running && !_schematic.Active, (float)delta);
         _hud.Refresh(Ship, Player, _schematic.Active, _crates.Count - LostCrates - CratesOnDock, LostCrates, _crates.Count, Link.Hosting);
         if (Player.Room is not { } id)
         {
@@ -220,7 +251,13 @@ public partial class Main : Node3D
         _sound.Fire = Mathf.Clamp(Ship.Fires.Where(fire => fire.Room == id).Sum(fire => fire.Intensity), 0f, 1f);
         _sound.Alarm = Ship.ReactorHeat > 0.35f ? Ship.ReactorHeat : 0f;
         _sound.Welding = Player.Welding;
+        _sound.Clutter = Mathf.Clamp(Trinkets.Restlessness * 0.5f, 0f, 1f);
+        _sound.Engine = Ship.Working(SystemKind.Engine) ? Mathf.Abs(Ship.Voyage.Throttle) : 0f;
     }
+
+    public void Watch(Avatar avatar) => avatar.Stepped += who => _sound.Step(0.8f * Nearness(who.GlobalPosition));
+
+    private float Nearness(Vector3 place) => Mathf.Clamp(1f - Player.GlobalPosition.DistanceTo(place) / 14f, 0f, 1f);
 
     private void Direct(float delta)
     {
@@ -451,14 +488,24 @@ public partial class Main : Node3D
         _environment.BackgroundMode = Godot.Environment.BGMode.Color;
         _environment.BackgroundColor = new Color("020306");
         _environment.AmbientLightSource = Godot.Environment.AmbientSource.Color;
-        _environment.AmbientLightColor = new Color("33424f");
+        _environment.AmbientLightColor = new Color("2c4240");
         _environment.AmbientLightEnergy = CabinAmbient;
-        _environment.TonemapMode = Godot.Environment.ToneMapper.Filmic;
+        _environment.TonemapMode = Godot.Environment.ToneMapper.Aces;
+        _environment.TonemapExposure = 1.15f;
+        _environment.TonemapWhite = 5f;
         _environment.GlowEnabled = true;
-        _environment.GlowIntensity = 0.6f;
+        _environment.GlowIntensity = 0.8f;
+        _environment.GlowBloom = 0.06f;
+        _environment.GlowHdrThreshold = 0.9f;
+        _environment.SsaoEnabled = true;
+        _environment.SsaoRadius = 0.8f;
+        _environment.SsaoIntensity = 3.2f;
         _environment.VolumetricFogEnabled = true;
-        _environment.VolumetricFogDensity = 0.012f;
-        _environment.VolumetricFogLength = 40f;
+        _environment.VolumetricFogDensity = 0.028f;
+        _environment.VolumetricFogAlbedo = new Color("8a9a90");
+        _environment.VolumetricFogLength = 28f;
+        _environment.VolumetricFogAnisotropy = 0.35f;
+        _environment.VolumetricFogAmbientInject = 0.15f;
         AddChild(new WorldEnvironment { Environment = _environment });
     }
 }

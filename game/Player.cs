@@ -21,6 +21,7 @@ public partial class Player : CharacterBody3D
     private readonly SpringArm3D _arm = new();
     private readonly SpotLight3D _lantern = new();
     private readonly Figure _figure = new();
+    private readonly Hands _hands = new();
     private Ship _ship = null!;
     private Link _link = null!;
     private Crate? _carried;
@@ -30,6 +31,9 @@ public partial class Player : CharacterBody3D
     private int _steerTick;
     private float _pitch;
     private float _shake;
+    private float _landing;
+    private float _fall;
+    private float _tilt;
     private bool _thirdPerson = true;
     private bool _anchored;
 
@@ -47,6 +51,10 @@ public partial class Player : CharacterBody3D
     public bool Grabbing { get; private set; }
     public bool Floating { get; private set; }
     public bool Climbing { get; private set; }
+    public Stance Stance => Piloting ? Stance.Pilot : Grabbing ? Stance.Hold : Climbing ? Stance.Climb : Floating ? Stance.Float : Stance.Stand;
+    public Figure Figure => _figure;
+    public event Action? Stepped;
+    public event Action<float>? Landed;
     public bool Welding => Work is WorkKind.Weld or WorkKind.Repair;
     public GodotObject? Target { get; private set; }
     public RoomId? Room { get; private set; }
@@ -73,10 +81,11 @@ public partial class Player : CharacterBody3D
         _link = link;
         Position = position;
         CollisionLayer = Shapes.PlayerLayer;
-        CollisionMask = Shapes.WorldLayer | Shapes.LooseLayer;
+        CollisionMask = Shapes.Hard | Shapes.LooseLayer;
         FloorSnapLength = 0.25f;
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.35f, Height = 1.75f } });
         AddChild(_figure);
+        _figure.Stepped += () => Stepped?.Invoke();
         _head.Position = new Vector3(0f, HeadHeight, 0f);
         AddChild(_head);
         _arm.Position = new Vector3(0.4f, 0.15f, 0f);
@@ -87,6 +96,7 @@ public partial class Player : CharacterBody3D
         _camera.Fov = 78f;
         _camera.Near = 0.05f;
         _arm.AddChild(_camera);
+        _camera.AddChild(_hands);
         _lantern.SpotRange = 16f;
         _lantern.SpotAngle = 32f;
         _lantern.LightEnergy = 3.5f;
@@ -162,7 +172,18 @@ public partial class Player : CharacterBody3D
     public override void _Process(double delta)
     {
         _figure.Visible = !Controlled || (_thirdPerson && _arm.GetHitLength() > 1f);
-        _figure.SetDown(Crew.Down);
+        _hands.Visible = Controlled && !_thirdPerson && !Crew.Down;
+        var local = GlobalBasis.Inverse() * Velocity;
+        var motion = new Motion(local, Stance, Work != WorkKind.None, _carried is not null, Crew.Down, _pitch);
+        _figure.Animate(motion, (float)delta);
+        _hands.Animate(motion, _figure.Phase, _figure.Stride, (float)delta);
+        _landing = Mathf.MoveToward(_landing, 0f, (float)delta * 0.9f);
+        _tilt = Mathf.Lerp(_tilt, -Mathf.Clamp(local.X / 5f, -1f, 1f) * 0.02f, Mathf.Min(1f, (float)delta * 6f));
+        var bob = _thirdPerson ? 0.35f : 1f;
+        var sway = new Vector3(Mathf.Sin(_figure.Phase) * 0.028f, -Mathf.Abs(Mathf.Cos(_figure.Phase)) * 0.045f, 0f) * (_figure.Stride * bob);
+        _arm.Position = (_thirdPerson ? new Vector3(0.45f, 0.2f, 0f) : Vector3.Zero) + sway + Vector3.Down * _landing;
+        _camera.Rotation = new Vector3(0f, 0f, _tilt + Mathf.Sin(_figure.Phase) * 0.004f * _figure.Stride);
+        _camera.Fov = Mathf.Lerp(_camera.Fov, 78f + 6f * Mathf.Clamp(_figure.Stride - 1f, 0f, 0.6f), Mathf.Min(1f, (float)delta * 5f));
         _shake = Mathf.Max(0f, _shake - (float)delta * 1.4f);
         var strength = _shake * _shake * 0.12f;
         _camera.HOffset = (GD.Randf() - 0.5f) * strength;
@@ -215,7 +236,14 @@ public partial class Player : CharacterBody3D
             Walk(move, gravity, surface, wind, active, step);
         }
         MotionMode = Floating || Climbing ? MotionModeEnum.Floating : MotionModeEnum.Grounded;
+        _fall = -Velocity.Dot(UpDirection);
+        var airborne = !IsOnFloor();
         MoveAndSlide();
+        if (airborne && IsOnFloor() && !Climbing && _fall > 2.2f)
+        {
+            _landing = Mathf.Min(0.3f, _fall * 0.035f);
+            Landed?.Invoke(Mathf.Clamp(_fall / 7f, 0.3f, 1f));
+        }
         PushLoose();
         FindTarget();
         ChooseWork(active);
@@ -344,7 +372,7 @@ public partial class Player : CharacterBody3D
         {
             Shape = new SphereShape3D { Radius = 1.05f },
             Transform = GlobalTransform,
-            CollisionMask = Shapes.WorldLayer
+            CollisionMask = Shapes.Hard
         };
         return GetWorld3D().DirectSpaceState.IntersectShape(query, 1).Count > 0;
     }
@@ -352,7 +380,7 @@ public partial class Player : CharacterBody3D
     private Vector3? BootSurface()
     {
         var from = GlobalPosition;
-        var query = PhysicsRayQueryParameters3D.Create(from, from - GlobalBasis.Y * 1.7f, Shapes.WorldLayer);
+        var query = PhysicsRayQueryParameters3D.Create(from, from - GlobalBasis.Y * 1.7f, Shapes.Hard);
         var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         return hit.Count > 0 ? hit["normal"].AsVector3() : null;
     }
@@ -464,6 +492,5 @@ public partial class Player : CharacterBody3D
     private void ApplyView()
     {
         _arm.SpringLength = _thirdPerson ? 2.4f : 0f;
-        _arm.Position = _thirdPerson ? new Vector3(0.4f, 0.15f, 0f) : Vector3.Zero;
     }
 }

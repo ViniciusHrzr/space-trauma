@@ -9,7 +9,7 @@ public partial class Link : Node
 {
     public const int DefaultPort = 24565;
     public const int MaximumPlayers = 4;
-    public const int Protocol = 3;
+    public const int Protocol = 4;
     private const int TicksPerUpdate = 3;
     private const float JoinSeconds = 8f;
 
@@ -255,17 +255,17 @@ public partial class Link : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 1)]
-    private void Report(Vector3 position, Quaternion turn, float pitch, bool lantern, int work, int workTarget, int carried, Vector3 hold)
+    private void Report(Vector3 position, Quaternion turn, float pitch, int flags, int work, int workTarget, int carried, Vector3 hold)
     {
         if (Hosting)
         {
-            Store(Multiplayer.GetRemoteSenderId(), new PlayerState(position, turn, pitch, lantern, (WorkKind)work, workTarget, carried, hold));
+            Store(Multiplayer.GetRemoteSenderId(), PlayerState.Unpack(position, turn, pitch, flags, work, workTarget, carried, hold));
         }
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Unreliable, TransferChannel = 1)]
-    private void Mirror(int peer, Vector3 position, Quaternion turn, float pitch, bool lantern, int work, int workTarget, int carried, Vector3 hold) =>
-        Store(peer, new PlayerState(position, turn, pitch, lantern, (WorkKind)work, workTarget, carried, hold));
+    private void Mirror(int peer, Vector3 position, Quaternion turn, float pitch, int flags, int work, int workTarget, int carried, Vector3 hold) =>
+        Store(peer, PlayerState.Unpack(position, turn, pitch, flags, work, workTarget, carried, hold));
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Ask(int kind, int id)
@@ -328,6 +328,7 @@ public partial class Link : Node
         avatar.Build(_main.Ship, peer, title, Main.SpawnPoint);
         _main.AddChild(avatar);
         _avatars[peer] = avatar;
+        _main.Watch(avatar);
     }
 
     private void RemoveAvatar(int peer)
@@ -350,11 +351,11 @@ public partial class Link : Node
     {
         if (subject is { } peer)
         {
-            RpcId(target, method, peer, state.Position, state.Turn, state.Pitch, state.Lantern, (int)state.Work, state.WorkTarget, state.Carried, state.Hold);
+            RpcId(target, method, peer, state.Position, state.Turn, state.Pitch, state.Flags, (int)state.Work, state.WorkTarget, state.Carried, state.Hold);
         }
         else
         {
-            RpcId(target, method, state.Position, state.Turn, state.Pitch, state.Lantern, (int)state.Work, state.WorkTarget, state.Carried, state.Hold);
+            RpcId(target, method, state.Position, state.Turn, state.Pitch, state.Flags, (int)state.Work, state.WorkTarget, state.Carried, state.Hold);
         }
     }
 

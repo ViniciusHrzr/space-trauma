@@ -7,7 +7,7 @@ public partial class Hud : CanvasLayer
 {
     private const string Help =
         "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar/apagar  Clique dir. agarrar\n" +
-        "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  F9 chamar meteorito  Esc soltar mouse";
+        "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  F9 chamar meteorito  H esconder ajuda  Esc soltar mouse";
 
     private readonly Label _room = new();
     private readonly Label _body = new();
@@ -18,9 +18,11 @@ public partial class Hud : CanvasLayer
     private readonly Label _goal = new();
     private readonly Label _result = new();
     private readonly Radar _radar = new();
+    private readonly Gauges _gauges = new();
     private readonly ColorRect _veil = new();
     private readonly Queue<string> _lines = [];
     private double _voiceTime;
+    private double _helpTime = 25d;
 
     public void Build(Ship ship) => _radar.Build(ship);
 
@@ -30,21 +32,24 @@ public partial class Hud : CanvasLayer
         _veil.MouseFilter = Control.MouseFilterEnum.Ignore;
         _veil.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_veil);
-        Place(_room, Control.LayoutPreset.TopLeft, new Vector2(24f, 20f), 18, "bcd8cf");
-        Place(_body, Control.LayoutPreset.TopRight, new Vector2(-300f, 20f), 18, "d8cfbc");
-        Place(_voice, Control.LayoutPreset.CenterBottom, new Vector2(-400f, -190f), 26, "ff8a6b");
+        AddChild(_gauges);
+        Place(_room, Control.LayoutPreset.TopLeft, new Vector2(34f, 28f), 16, "bcd8cf");
+        Place(_body, Control.LayoutPreset.BottomLeft, new Vector2(34f, -76f), 15, "d8cfbc");
+        Place(_voice, Control.LayoutPreset.CenterBottom, new Vector2(-400f, -170f), 25, "ff8a6b");
         Place(_prompt, Control.LayoutPreset.Center, new Vector2(-400f, 40f), 18, "ffffff");
-        Place(_help, Control.LayoutPreset.BottomLeft, new Vector2(24f, -64f), 14, "7d8a88");
+        Place(_help, Control.LayoutPreset.CenterBottom, new Vector2(-310f, -58f), 13, "93a09c");
         Place(_reticle, Control.LayoutPreset.Center, new Vector2(-400f, -14f), 20, "ffffff");
-        Place(_goal, Control.LayoutPreset.CenterTop, new Vector2(-400f, 20f), 18, "9fe8c4");
+        Place(_goal, Control.LayoutPreset.CenterTop, new Vector2(-330f, 24f), 18, "9fe8c4");
         Place(_result, Control.LayoutPreset.Center, new Vector2(-400f, -190f), 34, "ffd2a0");
         _radar.Visible = false;
         AddChild(_radar);
-        foreach (var label in new[] { _voice, _prompt, _reticle, _goal, _result })
+        foreach (var label in new[] { _voice, _prompt, _reticle, _goal, _result, _help })
         {
             label.CustomMinimumSize = new Vector2(800f, 0f);
             label.HorizontalAlignment = HorizontalAlignment.Center;
         }
+        _goal.CustomMinimumSize = new Vector2(560f, 0f);
+        _goal.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _help.Text = Help;
         _reticle.Text = "·";
     }
@@ -60,8 +65,9 @@ public partial class Hud : CanvasLayer
               $"Temperatura {room.Temperature - 273.15f:0} °C\nCasco {room.HullIntegrity * 100f:0}%\nReserva de ar {ship.AirReserve / Tuning.LifeSupportReserve * 100f:0}%" +
               (ship.Working(SystemKind.Sensors) ? $"\nCalor do reator {ship.ReactorHeat * 100f:0}%" : "");
         var stance = player.Grabbing ? "Agarrado" : player.Climbing ? "Na escada" : player.Floating ? "Flutuando" : "De pé";
-        _body.Text = $"Saúde {player.Crew.Health * 100f:0}%\nFôlego {player.Crew.Oxygenation * 100f:0}%\n{stance}\n" +
-                     $"Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\nVolumes a bordo {aboard}\nVolumes perdidos {lost}";
+        _body.Text = $"{stance}   Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\nVolumes a bordo {aboard}   perdidos {lost}";
+        _gauges.Health = player.Crew.Health;
+        _gauges.Breath = player.Crew.Oxygenation;
         _prompt.Text = player.Crew.Down ? Fallen(ship, hosting) : schematic || player.Piloting ? "" : Prompt(ship, player);
         _radar.Visible = player.Piloting && !schematic;
         _goal.Text = Goal(ship);
@@ -71,13 +77,18 @@ public partial class Hud : CanvasLayer
         _reticle.Visible = !schematic && !player.Piloting;
         _help.Text = schematic
             ? "WASD mover  Roda do mouse aproximar  Z/X girar  Espaço trocar de andar  Tab voltar"
-            : Help;
+            : _helpTime > 0d ? Help : "H ajuda";
         _veil.Color = new Color(0f, 0f, 0f, player.Crew.Down ? 0.85f : (1f - player.Crew.Oxygenation) * 0.75f);
     }
 
     public override void _Process(double delta)
     {
         _voiceTime -= delta;
+        _helpTime -= Visible ? delta : 0d;
+        if (Visible && Input.IsActionJustPressed(Controls.Help))
+        {
+            _helpTime = _helpTime > 0d ? 0d : double.MaxValue;
+        }
         if (_voiceTime <= 0d && _lines.Count > 0)
         {
             _voice.Text = _lines.Dequeue();
@@ -133,5 +144,57 @@ public partial class Hud : CanvasLayer
         label.AddThemeColorOverride("font_outline_color", Colors.Black);
         label.AddThemeConstantOverride("outline_size", 6);
         AddChild(label);
+    }
+}
+
+public partial class Gauges : Control
+{
+    private static readonly Color Edge = new("5a4a2c");
+
+    public float Health { get; set; } = 1f;
+    public float Breath { get; set; } = 1f;
+
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public override void _Process(double delta) => QueueRedraw();
+
+    public override void _Draw()
+    {
+        Plate(new Rect2(16f, 16f, 226f, 200f));
+        var low = Size.Y - 16f;
+        Plate(new Rect2(16f, low - 126f, 312f, 126f));
+        Bar(new Vector2(34f, low - 112f), "SAÚDE", Health, new Color("b83a24"));
+        Bar(new Vector2(34f, low - 88f), "FÔLEGO", Breath, new Color("4a9ab0"));
+    }
+
+    private void Plate(Rect2 area)
+    {
+        DrawRect(area, new Color(0.03f, 0.04f, 0.035f, 0.78f));
+        DrawRect(area, Edge, false, 3f);
+        DrawRect(area.Grow(-5f), new Color("22302a"), false, 1f);
+        foreach (var corner in new[] { new Vector2(9f, 9f), new Vector2(area.Size.X - 9f, 9f), new Vector2(9f, area.Size.Y - 9f), area.Size - Vector2.One * 9f })
+        {
+            DrawCircle(area.Position + corner, 2.6f, new Color("8a7446"));
+        }
+    }
+
+    private void Bar(Vector2 place, string title, float amount, Color color)
+    {
+        DrawString(ThemeDB.FallbackFont, place + new Vector2(0f, 13f), title, HorizontalAlignment.Left, -1f, 13, new Color("d8cfbc"));
+        var frame = new Rect2(place + new Vector2(66f, 0f), new Vector2(208f, 16f));
+        DrawRect(frame, new Color("0a0c0b"));
+        const int cells = 20;
+        for (var i = 0; i < cells; i++)
+        {
+            if (i < Mathf.CeilToInt(Mathf.Clamp(amount, 0f, 1f) * cells))
+            {
+                DrawRect(new Rect2(frame.Position + new Vector2(3f + i * 10.15f, 3f), new Vector2(8f, 10f)), color);
+            }
+        }
+        DrawRect(frame, Edge, false, 1.5f);
     }
 }

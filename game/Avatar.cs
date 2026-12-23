@@ -10,6 +10,7 @@ public readonly record struct PlayerState(
     Quaternion Turn,
     float Pitch,
     bool Lantern,
+    Stance Stance,
     WorkKind Work,
     int WorkTarget,
     int Carried,
@@ -20,13 +21,19 @@ public readonly record struct PlayerState(
         player.GlobalBasis.GetRotationQuaternion(),
         player.Pitch,
         player.LanternOn,
+        player.Stance,
         player.Work,
         player.WorkTarget,
         player.CarriedCrate,
         player.HoldPoint);
 
+    public int Flags => (Lantern ? 1 : 0) | (int)Stance << 1;
+
+    public static PlayerState Unpack(Vector3 position, Quaternion turn, float pitch, int flags, int work, int workTarget, int carried, Vector3 hold) =>
+        new(position, turn, pitch, (flags & 1) != 0, (Stance)(flags >> 1), (WorkKind)work, workTarget, carried, hold);
+
     public bool Sane => Position.IsFinite() && Turn.IsFinite() && Turn.IsNormalized() && Hold.IsFinite() &&
-                        float.IsFinite(Pitch) && Enum.IsDefined(Work);
+                        float.IsFinite(Pitch) && Enum.IsDefined(Work) && Enum.IsDefined(Stance);
 }
 
 public partial class Avatar : AnimatableBody3D
@@ -35,9 +42,12 @@ public partial class Avatar : AnimatableBody3D
     private readonly SpotLight3D _lantern = new();
     private readonly Label3D _label = new();
     private Ship _ship = null!;
+    private Vector3 _speed;
 
     public int Peer { get; private set; }
     public PlayerState State { get; private set; }
+    public event Action<Avatar>? Stepped;
+
     public string Title => _label.Text;
 
     public void Build(Ship ship, int peer, string title, Vector3 position)
@@ -45,12 +55,13 @@ public partial class Avatar : AnimatableBody3D
         _ship = ship;
         Peer = peer;
         Position = position;
-        State = new PlayerState(position, Quaternion.Identity, 0f, true, WorkKind.None, 0, -1, position);
+        State = new PlayerState(position, Quaternion.Identity, 0f, true, Stance.Stand, WorkKind.None, 0, -1, position);
         SyncToPhysics = false;
         CollisionLayer = Shapes.PlayerLayer;
         CollisionMask = 0;
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.35f, Height = 1.75f } });
         AddChild(_figure);
+        _figure.Stepped += () => Stepped?.Invoke(this);
         _lantern.Position = new Vector3(0.2f, 0.55f, -0.3f);
         _lantern.SpotRange = 16f;
         _lantern.SpotAngle = 32f;
@@ -79,12 +90,15 @@ public partial class Avatar : AnimatableBody3D
 
     public override void _PhysicsProcess(double delta)
     {
+        var before = GlobalPosition;
         var weight = Mathf.Min(1f, (float)delta * 15f);
         GlobalTransform = new Transform3D(
             new Basis(GlobalBasis.GetRotationQuaternion().Slerp(State.Turn, weight)),
             GlobalPosition.Lerp(State.Position, weight));
         var down = _ship.FindCrew(Peer) is { Down: true };
-        _figure.SetDown(down);
+        var moved = (GlobalPosition - before) / (float)delta;
+        _speed = _speed.Lerp(moved.LimitLength(9f), Mathf.Min(1f, (float)delta * 10f));
+        _figure.Animate(new Motion(GlobalBasis.Inverse() * _speed, State.Stance, State.Work != WorkKind.None, State.Carried >= 0, down, State.Pitch), (float)delta);
         CollisionLayer = down ? Shapes.PlayerLayer | Shapes.TargetLayer : Shapes.PlayerLayer;
         _lantern.Visible = State.Lantern && !down;
         _lantern.Rotation = new Vector3(State.Pitch, 0f, 0f);

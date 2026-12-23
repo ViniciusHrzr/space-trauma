@@ -2,7 +2,7 @@
 
 Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fala com a tripulação. Godot 4.8 (versão .NET), C# e .NET 10.
 
-**Estado:** fases 1 a 4 de 8 construídas, com coop de até 4 jogadores. Veja o [roteiro](.planning/ROADMAP.md).
+**Estado:** fases 1 a 5 de 8 construídas, com coop de até 4 jogadores. Veja o [roteiro](.planning/ROADMAP.md).
 
 ## Rodar
 
@@ -23,6 +23,8 @@ Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fa
 | V | primeira ou terceira pessoa |
 | Tab | planta isométrica da nave |
 | F | lanterna |
+| H | mostrar ou esconder a ajuda |
+| No leme: W/S, A/D, Q, Espaço | potência, rumo, zerar a potência, soltar ou atracar |
 | F9 | chamar um meteorito, para teste |
 | R | recomeçar quando todos apagaram; só o anfitrião |
 

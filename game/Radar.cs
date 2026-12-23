@@ -16,6 +16,7 @@ public partial class Radar : Control
         _ship = ship;
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsPreset(LayoutPreset.Center);
+        Position = new Vector2(-190f, -5f);
         _text.Position = new Vector2(Radius + 24f, -Radius);
         _text.AddThemeFontSizeOverride("font_size", 18);
         _text.AddThemeColorOverride("font_color", new Color("9fe8c4"));

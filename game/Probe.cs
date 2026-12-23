@@ -383,6 +383,35 @@ public partial class Probe : Node
         Check(name, condition());
     }
 
+    private async Task Portrait()
+    {
+        var player = _main.Player;
+        var camera = new Camera3D { Fov = 55f };
+        _main.AddChild(camera);
+        var floor = ShipLayout.UpperFloor;
+        player.GlobalPosition = new Vector3(0.6f, floor + 0.95f, 4.6f);
+        player.LookAlong(Vector3.Forward);
+        await Ticks(20);
+        camera.Position = new Vector3(-1.5f, floor + 1.5f, 0.2f);
+        camera.LookAt(new Vector3(0.6f, floor + 0.9f, 2.9f));
+        camera.MakeCurrent();
+        await Hold(Controls.Forward, 28);
+        await Save("8-andando");
+        player.GlobalPosition = new Vector3(0.6f, floor + 0.95f, 5.4f);
+        Input.ActionPress(Controls.Sprint);
+        await Hold(Controls.Forward, 28);
+        await Save("9-correndo");
+        Input.ActionRelease(Controls.Sprint);
+        _main.Ship.Room(RoomId.Quarters).GravityMode = GravityMode.Zero;
+        _main.Feel(RoomId.Quarters, new Vector3(1.2f, 0f, 0.6f));
+        await Ticks(50);
+        await Save("10-sem-gravidade");
+        _main.Ship.Room(RoomId.Quarters).GravityMode = GravityMode.Down;
+        player.Velocity = Vector3.Zero;
+        camera.QueueFree();
+        player.MakeCurrent();
+    }
+
     private async Task Photograph()
     {
         var player = _main.Player;
@@ -391,8 +420,11 @@ public partial class Probe : Node
         player.LookAlong(new Vector3(0f, -0.1f, -1f));
         await Ticks(40);
         await Save("1-ponte");
+        await Ticks(2);
         Stow();
         ship.Doors[ShipLayout.DockDoor].Open = false;
+        await Ticks(20);
+        await Portrait();
         ship.Depart();
         ship.Steer(1f, 0.1f);
         var rock = ship.Voyage.Rocks[0].Position;

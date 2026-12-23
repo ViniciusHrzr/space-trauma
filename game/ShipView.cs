@@ -7,8 +7,9 @@ public partial class ShipView : Node3D
 {
     private readonly record struct Opening(Vector3 Center, Vector3 Size, bool Glass);
 
-    private readonly Dictionary<RoomId, OmniLight3D> _lamps = [];
-    private readonly Dictionary<RoomId, StandardMaterial3D> _tubes = [];
+    private readonly Dictionary<RoomId, Lamp[]> _lamps = [];
+    private readonly Dictionary<RoomId, Beacon> _beacons = [];
+    private readonly Dictionary<StaticBody3D, uint> _dockBodies = [];
     private readonly Dictionary<RoomId, Label3D> _labels = [];
     private readonly Dictionary<int, BreachNode> _breaches = [];
     private readonly Dictionary<int, FireNode> _fires = [];
@@ -19,10 +20,7 @@ public partial class ShipView : Node3D
     private bool _dockShown = true;
     private readonly Node3D[] _decks = [new(), new()];
     private readonly Node3D[] _ceilings = [new(), new()];
-    private readonly StandardMaterial3D _wall = Shapes.Paint("3b4146");
-    private readonly StandardMaterial3D _floor = Shapes.Paint("2a2d30", 0.6f, 0.6f);
-    private readonly StandardMaterial3D _rib = Shapes.Paint("5b4a38", 0.7f, 0.55f);
-    private readonly StandardMaterial3D _pipe = Shapes.Paint("6b3a24", 0.6f, 0.5f);
+    private readonly Material _rib = Shapes.Steel("6a4a1c", 0.6f, 5f, 5f, rivets: false);
     private readonly StandardMaterial3D _glass = new()
     {
         AlbedoColor = new Color(0.35f, 0.5f, 0.55f, 0.18f),
@@ -75,6 +73,36 @@ public partial class ShipView : Node3D
         }
     }
 
+    public event Action<BreachNode>? Torn;
+    public Func<RoomId, float>? Dimmer { get; set; }
+
+    public void Kick(RoomId room, Vector3 change)
+    {
+        foreach (var (id, lamps) in _lamps)
+        {
+            foreach (var lamp in lamps)
+            {
+                lamp.Kick(change * (id == room ? 1.4f : 0.7f));
+            }
+        }
+        foreach (var other in ShipLayout.Rooms.Where(other => other.Id != RoomId.Dock || _ship.Voyage.Docked))
+        {
+            Drizzle(other, other.Id == room ? 90 : 36);
+        }
+    }
+
+    private void Drizzle(RoomDef room, int amount)
+    {
+        var dust = Shapes.Burst(amount, 2.4f, 0.5f, 0.02f, Shapes.Paint("6a5c48", 0f, 1f), _ship.GravityIn(room.Id).ToGodot() * 0.35f);
+        dust.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box;
+        dust.EmissionBoxExtents = new Vector3(room.Size.X * 0.45f, 0.1f, room.Size.Z * 0.45f);
+        dust.Position = new Vector3(0f, room.Max.Y - 0.25f, room.Center.Z);
+        dust.Explosiveness = 0.6f;
+        AddChild(dust);
+        dust.Finished += dust.QueueFree;
+        dust.Emitting = true;
+    }
+
     public void SyncBreaches()
     {
         foreach (var breach in _ship.Breaches)
@@ -87,6 +115,7 @@ public partial class ShipView : Node3D
             node.Build(breach);
             AddChild(node);
             _breaches[breach.Id] = node;
+            Torn?.Invoke(node);
         }
         foreach (var (id, node) in _breaches.Where(pair => !_ship.Breaches.Contains(pair.Value.Breach)).ToArray())
         {
@@ -158,9 +187,16 @@ public partial class ShipView : Node3D
         }
         _dockShown = shown;
         _dock.Visible = shown;
-        foreach (var body in _dock.GetChildren().OfType<StaticBody3D>().Concat(_dockCeiling.GetChildren().OfType<StaticBody3D>()))
+        if (_dockBodies.Count == 0)
         {
-            body.CollisionLayer = !shown ? 0 : body is ConsoleNode ? Shapes.WorldLayer | Shapes.TargetLayer : Shapes.WorldLayer;
+            foreach (var body in _dock.FindChildren("*", "StaticBody3D", true, false).Cast<StaticBody3D>())
+            {
+                _dockBodies[body] = body.CollisionLayer;
+            }
+        }
+        foreach (var (body, layer) in _dockBodies)
+        {
+            body.CollisionLayer = shown ? layer : 0;
         }
         _labels[RoomId.Dock].Text = "";
     }
@@ -179,8 +215,7 @@ public partial class ShipView : Node3D
             var id = room.Def.Id;
             if (id == RoomId.Dock)
             {
-                _lamps[id].LightColor = new Color(0.7f, 0.85f, 1f);
-                _lamps[id].LightEnergy = 1.8f;
+                Shine(id, new Color(0.62f, 0.85f, 1f), 1.7f);
                 _labels[id].Text = _ship.Voyage.Docked ? "Doca" : "";
                 continue;
             }
@@ -190,12 +225,10 @@ public partial class ShipView : Node3D
             var alarm = !_ship.Powered || leaking || burning || hot || room.Pressure < Tuning.StandardPressure * 0.6f;
             var pulse = 0.55f + 0.45f * Mathf.Sin((float)_time * 3.2f);
             var flicker = reactor < 0.7f && GD.Randf() > reactor + 0.25f ? 0.25f : 1f;
-            var color = alarm ? new Color(1f, 0.12f, 0.06f) : new Color(1f, 0.82f, 0.58f);
-            var energy = alarm ? 0.5f + 1.4f * pulse : 1.5f * flicker;
-            _lamps[id].LightColor = color;
-            _lamps[id].LightEnergy = energy;
-            _tubes[id].Emission = color;
-            _tubes[id].EmissionEnergyMultiplier = energy * 1.6f;
+            var color = alarm ? new Color(1f, 0.13f, 0.06f) : Tint(id);
+            var energy = alarm ? 0.35f + 0.8f * pulse : 1.8f * flicker;
+            Shine(id, color, energy);
+            _beacons[id].Active = alarm;
             _labels[id].Text = sensors
                 ? $"{room.Def.Name}\n{room.Pressure / 1000f:0} kPa  {room.Temperature - 273.15f:0} °C{(leaking ? "\nROMBO" : "")}{(burning ? "\nFOGO" : "")}{(hot ? "\nSUPERAQUECENDO" : "")}"
                 : $"{room.Def.Name}\nsem sinal";
@@ -203,28 +236,48 @@ public partial class ShipView : Node3D
         }
     }
 
+    private void Shine(RoomId id, Color color, float energy)
+    {
+        foreach (var lamp in _lamps[id])
+        {
+            lamp.Shine(color, energy * (Dimmer?.Invoke(id) ?? 1f));
+        }
+    }
+
+    private static Color Tint(RoomId id) => id switch
+    {
+        RoomId.Bridge => new Color("9fd8c8"),
+        RoomId.Quarters => new Color("ffb870"),
+        RoomId.Cargo => new Color("e8c98a"),
+        RoomId.LifeSupport => new Color("a4e8a8"),
+        RoomId.Reactor => new Color("ff9a58"),
+        _ => new Color("ffa050")
+    };
+
     private void BuildRoom(RoomDef room)
     {
         foreach (var face in Enum.GetValues<Face>())
         {
             BuildFace(room, face);
         }
-        BuildDressing(room);
+        var floor = new Node3D();
+        var ceiling = new Node3D();
+        FloorOf(room).AddChild(floor);
+        CeilingOf(room).AddChild(ceiling);
+        new Dressing(_ship, room, floor, ceiling).Build();
         var center = room.Center.ToGodot();
         var top = room.Max.Y;
-        var tube = Shapes.Glow("ffd6a0", 2f);
-        _tubes[room.Id] = tube;
-        CeilingOf(room).AddChild(Shapes.Box(new Vector3(0.18f, 0.08f, 1.6f), new Vector3(0f, top - 0.06f, center.Z), tube));
-        var lamp = new OmniLight3D
+        var spread = room.Size.Z * 0.25f;
+        _lamps[room.Id] = new[] { -spread, spread }.Select(offset =>
         {
-            Position = new Vector3(0f, top - 0.45f, center.Z),
-            OmniRange = 9f,
-            OmniAttenuation = 1.3f,
-            ShadowEnabled = true,
-            LightVolumetricFogEnergy = 1.5f
-        };
-        _lamps[room.Id] = lamp;
-        FloorOf(room).AddChild(lamp);
+            var lamp = new Lamp();
+            lamp.Build(_ship, room.Id, new Vector3(offset > 0f ? 0.35f : -0.35f, top - 0.1f, center.Z + offset));
+            FloorOf(room).AddChild(lamp);
+            return lamp;
+        }).ToArray();
+        var beacon = new Beacon { Position = new Vector3(-1.4f, top - 0.32f, room.Max.Z - 0.4f) };
+        _beacons[room.Id] = beacon;
+        FloorOf(room).AddChild(beacon);
         var label = new Label3D
         {
             Position = new Vector3(0f, room.Min.Y + 2.2f, center.Z),
@@ -249,7 +302,7 @@ public partial class ShipView : Node3D
         var center = room.Center.ToGodot() - normal * (Along(room.Size.ToGodot(), normal) * 0.5f + thickness * 0.5f);
         size = Replace(size, normal, thickness);
         var parent = face == Face.Up ? CeilingOf(room) : FloorOf(room);
-        var material = face == Face.Down ? _floor : _wall;
+        var material = face == Face.Down ? Dressing.Floor(room.Id) : face == Face.Up ? Dressing.Ceiling(room.Id) : Dressing.Wall(room.Id);
         var body = new StaticBody3D { CollisionLayer = Shapes.WorldLayer, CollisionMask = 0 };
         parent.AddChild(body);
         if (FindOpening(room, face) is not { } opening)
@@ -315,40 +368,6 @@ public partial class ShipView : Node3D
     {
         body.AddChild(Shapes.Box(size, center, material));
         body.AddChild(Shapes.BoxCollider(size, center));
-    }
-
-    private void BuildDressing(RoomDef room)
-    {
-        var deck = FloorOf(room);
-        var height = room.Size.Y;
-        var middle = room.Center.Y;
-        for (var z = room.Min.Z + 0.8f; z < room.Max.Z - 0.4f; z += 2.1f)
-        {
-            deck.AddChild(Shapes.Box(new Vector3(0.14f, height, 0.22f), new Vector3(room.Min.X + 0.07f, middle, z), _rib));
-            deck.AddChild(Shapes.Box(new Vector3(0.14f, height, 0.22f), new Vector3(room.Max.X - 0.07f, middle, z), _rib));
-            CeilingOf(room).AddChild(Shapes.Box(new Vector3(room.Size.X, 0.14f, 0.22f), new Vector3(0f, room.Max.Y - 0.07f, z), _rib));
-        }
-        foreach (var x in new[] { room.Min.X + 0.35f, room.Max.X - 0.35f })
-        {
-            var pipe = Shapes.Cylinder(0.1f, room.Size.Z, new Vector3(x, room.Max.Y - 0.4f, room.Center.Z), _pipe, 6);
-            pipe.RotationDegrees = new Vector3(90f, 0f, 0f);
-            CeilingOf(room).AddChild(pipe);
-        }
-        if (room.Id == RoomId.Quarters)
-        {
-            foreach (var z in new[] { 1f, 3.4f })
-            {
-                AddFurniture(deck, new Vector3(1f, 0.4f, 2f), new Vector3(3.3f, room.Min.Y + 0.4f, z), Shapes.Paint("4d5340", 0f, 0.95f));
-                AddFurniture(deck, new Vector3(1f, 0.15f, 2f), new Vector3(3.3f, room.Min.Y + 1.6f, z), Shapes.Paint("4d5340", 0f, 0.95f));
-            }
-        }
-    }
-
-    private static void AddFurniture(Node3D parent, Vector3 size, Vector3 position, Material material)
-    {
-        var body = new StaticBody3D { CollisionLayer = Shapes.WorldLayer, CollisionMask = 0 };
-        parent.AddChild(body);
-        AddSlab(body, size, position, material);
     }
 
     private void BuildLadder(DoorDef door)

@@ -14,7 +14,7 @@ Marcado significa construído e verificado por teste automático ou captura de t
 - [x] **FIS-03**: Temperatura por sala
 - [x] **FIS-04**: Impacto e integridade do casco
 - [x] **FIS-05**: Vento puxa pessoas e volumes para o rombo
-- [ ] **FIS-06**: Movimento e inércia da nave
+- [x] **FIS-06**: Movimento e inércia da nave
 
 ### Nave
 
@@ -55,9 +55,9 @@ Marcado significa construído e verificado por teste automático ou captura de t
 
 ### Missão
 
-- [ ] **MIS-01**: Leme com potência, rumo e radar
-- [ ] **MIS-02**: Carregar, soltar, viajar cerca de 10 minutos, atracar e descarregar
-- [ ] **MIS-03**: Resultado conta os volumes entregues
+- [x] **MIS-01**: Leme com potência, rumo e radar
+- [x] **MIS-02**: Carregar, soltar, viajar cerca de 10 minutos, atracar e descarregar
+- [x] **MIS-03**: Resultado conta os volumes entregues
 
 ### Terror
 
@@ -78,7 +78,7 @@ Marcado significa construído e verificado por teste automático ou captura de t
 | FIS-03 | Phase 1 | Complete |
 | FIS-04 | Phase 2 | Complete |
 | FIS-05 | Phase 2 | Complete |
-| FIS-06 | Phase 5 | Pending |
+| FIS-06 | Phase 5 | Complete |
 | NAV-01 | Phase 1 | Complete |
 | NAV-02 | Phase 1 | Complete |
 | NAV-03 | Phase 4 | Complete |
@@ -101,9 +101,9 @@ Marcado significa construído e verificado por teste automático ou captura de t
 | REP-03 | Phase 4 | Complete |
 | REP-04 | Phase 3 | Complete |
 | COP-01 | Phase 3 | Complete |
-| MIS-01 | Phase 5 | Pending |
-| MIS-02 | Phase 5 | Pending |
-| MIS-03 | Phase 5 | Pending |
+| MIS-01 | Phase 5 | Complete |
+| MIS-02 | Phase 5 | Complete |
+| MIS-03 | Phase 5 | Complete |
 | TER-01 | Phase 2 | Complete |
 | TER-02 | Phase 2 | Complete |
 | TER-03 | Phase 7 | Pending |
