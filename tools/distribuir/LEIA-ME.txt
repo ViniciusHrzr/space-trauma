@@ -5,6 +5,10 @@ ABRIR
 2. Abra SpaceTrauma.exe. Não precisa instalar nada.
 3. O arquivo não é assinado, então o Windows pode avisar que não o reconhece. Se você baixou da página do projeto, escolha "Mais informações" e "Executar assim mesmo".
 
+ATUALIZAR
+Ao abrir com internet, o jogo procura versão nova na página do projeto, baixa e se reinicia sozinho. Se não conseguir, mostra um botão para baixar.
+Deixe o jogo em uma pasta sua, como Documentos. Em Arquivos de Programas ele não consegue se atualizar.
+
 JOGAR EM GRUPO COM O RADMIN VPN (2 a 6 pessoas)
 1. Todos baixam o jogo. Quem tem a 0.1.0 também entra, desde que o anfitrião use a 0.1.1 ou mais nova.
 2. Todos instalam o Radmin VPN e entram na mesma rede dele.

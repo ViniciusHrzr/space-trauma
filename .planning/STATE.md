@@ -23,7 +23,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 8 of 8 (Construção)
 Plan: 0 of TBD in current phase
 Status: Ready to plan
-Last activity: 2026-12-23 — fases 6 e 7 construídas
+Last activity: 2026-12-23 — visual de espaçonave, modo de testes e atualização automática
 
 Progress: [█████████░] 87%
 

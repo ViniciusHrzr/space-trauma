@@ -59,13 +59,14 @@ O código atual ainda não foi conferido por inteiro contra essas regras. A revi
 ## Arquivos do jogo
 
 - `ShipView`: gera paredes, luzes e etiquetas a partir da planta. `Dimmer` multiplica a luz de uma sala.
-- `Dressing`: vigas, canos, cabos, móveis, quadros e vapor de cada sala. A semente é a sala, então todos veem o mesmo.
-- `Lamp`: lâmpada pendurada, que balança com gravidade, vento e tranco, e sinalizador de alarme.
+- `Dressing`: molduras, chanfros, dutos, painéis, janelas, móveis e vapor de cada sala. Pula o que ficaria na frente de `ShipLayout.Windows`. A semente é a sala, então todos veem o mesmo.
+- `Lamp`: painel de luz pendurado, que balança com gravidade, vento e tranco, e sinalizador de alarme.
 - `Trinkets`: canecas, chaves, papéis e destroços soltos.
 - `Shapes`: peças básicas, materiais e camadas de colisão.
 - `Targets`: portas, máquinas, rombos e volumes.
 - `Player`: andar, flutuar, escada, botas, agarrar, carregar e soldar.
 - `Link`, `Avatar`, `Menu`: partida em rede, colegas e tela inicial.
+- `Updates`, `Installer`: atualização automática, descrita em [Atualizar](ATUALIZAR.md).
 - `Figure`: corpo do tripulante e suas poses, calculadas a partir da velocidade.
 - `Hands`: braços vistos em primeira pessoa.
 - `Markers`: losangos na tela. Laranja é volume fora do lugar, verde é volume no lugar e azul é o próximo destino.
