@@ -9,6 +9,7 @@ public partial class SchematicCamera : Camera3D
     private float _yaw = Mathf.Pi / 4f;
 
     public bool Active { get; private set; }
+    public int Decks { get; set; } = 2;
     public int Deck { get; private set; } = 1;
 
     public override void _Ready()
@@ -22,6 +23,7 @@ public partial class SchematicCamera : Camera3D
     public void SetActive(bool active)
     {
         Active = active;
+        Deck = Mathf.Min(Deck, Decks - 1);
         if (active)
         {
             MakeCurrent();
@@ -49,7 +51,7 @@ public partial class SchematicCamera : Camera3D
         }
         else if (input.IsActionPressed(Controls.Rise))
         {
-            Deck = 1 - Deck;
+            Deck = (Deck + 1) % Decks;
         }
     }
 

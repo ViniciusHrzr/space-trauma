@@ -16,7 +16,7 @@ public class CreatureTests
 
     private static Crew Place(Ship ship, int id, RoomId room)
     {
-        var def = ShipLayout.Room(room);
+        var def = ShipLayout.Freighter.Room(room);
         var member = ship.AddCrew(id);
         member.Room = room;
         member.Position = def.Center with { Y = def.Min.Y + 0.9f };
@@ -66,14 +66,14 @@ public class CreatureTests
         Assert.Contains(events, happened => happened is CreatureNear { Room: RoomId.Cargo });
         Assert.Contains(events, happened => happened is CreatureEntered { Room: RoomId.Cargo });
         Assert.Single(ship.Breaches);
-        Assert.Equal(RoomId.Cargo, ShipLayout.RoomAt(creature.Position)?.Id);
+        Assert.Equal(RoomId.Cargo, ShipLayout.Freighter.RoomAt(creature.Position)?.Id);
     }
 
     [Fact]
     public void UsesAnOpenBreach()
     {
         var ship = Quiet();
-        var engine = ShipLayout.Room(RoomId.Engine);
+        var engine = ShipLayout.Freighter.Room(RoomId.Engine);
         ship.OpenBreach(RoomId.Engine, Face.Left, ShipLayout.PointOnFace(engine, Face.Left, 0.3f, 0.4f), 0.4f);
         var creature = Released(ship, RoomId.Bridge);
         Assert.Single(ship.Breaches);
@@ -156,9 +156,9 @@ public class CreatureTests
         var ship = Quiet();
         ship.Doors[ShipLayout.DockDoor].Open = true;
         var creature = Released(ship, RoomId.Cargo);
-        creature.Position = ShipLayout.Room(RoomId.Dock).Center;
+        creature.Position = ShipLayout.Freighter.Room(RoomId.Dock).Center;
         Run(ship, 20f);
-        creature.Position = ShipLayout.Room(RoomId.Dock).Center;
+        creature.Position = ShipLayout.Freighter.Room(RoomId.Dock).Center;
         ship.Step(Delta);
         Assert.True(ship.Depart());
         Assert.Empty(ship.Creatures);

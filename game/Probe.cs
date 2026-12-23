@@ -42,7 +42,16 @@ public partial class Probe : Node
             else if (_arguments.Contains("--check-creature-entries"))
             {
                 _main.Begin();
-                await VerifyEntries();
+                await VerifyEntries(ShipLayout.Freighter);
+            }
+            else if (_arguments.Contains("--check-manta-entries"))
+            {
+                _main.Begin();
+                await VerifyEntries(ShipLayout.Manta);
+            }
+            else if (_arguments.Contains("--check-manta-shots"))
+            {
+                await PhotographManta();
             }
             else if (_arguments.Contains("--check-creature-shots"))
             {
@@ -171,7 +180,7 @@ public partial class Probe : Node
         await Ticks(2);
 
         await Ticks(5);
-        var room = ShipLayout.Room(RoomId.Cargo);
+        var room = _main.Ship.Layout.Room(RoomId.Cargo);
         ship.OpenBreach(RoomId.Cargo, Face.Right, ShipLayout.PointOnFace(room, Face.Right, 0.25f, 0.25f), 0.5f);
         await Ticks(1);
         var breach = ship.Breaches.Single();
@@ -248,7 +257,7 @@ public partial class Probe : Node
         {
             var crate = _main.Crates[i];
             crate.ReturnHome();
-            crate.GlobalPosition = new Vector3(2.2f - i / 5 * 0.8f, 0.31f, -14.8f + i % 5 * 0.85f);
+            crate.GlobalPosition = _main.Ship.Layout.CargoSpots[i].ToGodot();
         }
     }
 
@@ -344,7 +353,7 @@ public partial class Probe : Node
         await Until("convidado carrega um volume", () => _main.Crates.Any(crate => crate.Holder > 1 && crate.GlobalPosition.Y > 0.7f), 20f);
         await Until("convidado solta o volume", () => _main.Crates.All(crate => crate.Holder == 0), 15f);
         ship.OpenBreach(RoomId.Quarters, Face.Left,
-            ShipLayout.PointOnFace(ShipLayout.Room(RoomId.Quarters), Face.Left, 0.5f, 0.35f), 0.4f);
+            ShipLayout.PointOnFace(_main.Ship.Layout.Room(RoomId.Quarters), Face.Left, 0.5f, 0.35f), 0.4f);
         await Until("convidado solda o rombo", () => ship.Breaches.Count == 0, 30f);
         player.GlobalPosition = new Vector3(0f, ShipLayout.UpperFloor + 0.95f, 2f);
         ship.Harm(ship.AddCrew(1), 1f);
@@ -414,7 +423,7 @@ public partial class Probe : Node
             Check("anfitrião confirma o volume", _main.Crates[7].Holder == player.Peer);
             await Ticks(60);
             player.Interact();
-            player.GlobalPosition = Main.SpawnPoint;
+            player.GlobalPosition = _main.SpawnPoint;
         }
         await Until("rombo aparece para todos", () => _main.View.Breaches.Count == 1, 40f);
         if (lead)
@@ -648,7 +657,7 @@ public partial class Probe : Node
         await Save("2-reator");
         player.GlobalPosition = new Vector3(-1.5f, 0.95f, -8f);
         player.LookAlong(new Vector3(0.8f, -0.05f, -0.8f));
-        var room = ShipLayout.Room(RoomId.Cargo);
+        var room = _main.Ship.Layout.Room(RoomId.Cargo);
         ship.OpenBreach(RoomId.Cargo, Face.Right, ShipLayout.PointOnFace(room, Face.Right, 0.45f, 0.5f), 0.5f);
         await Ticks(50);
         await Save("3-rombo");

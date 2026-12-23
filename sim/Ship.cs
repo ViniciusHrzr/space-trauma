@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 
 namespace SpaceTrauma.Sim;
@@ -9,27 +10,24 @@ public sealed partial class Ship
     private readonly List<Meteor> _meteors = [];
     private readonly List<Crew> _crew = [];
     private readonly List<SimEvent> _events = [];
-    private readonly bool[] _pressureWarned;
-    private readonly bool[] _systemWorking;
+    private bool[] _pressureWarned = [];
+    private bool[] _systemWorking = [];
     private int _nextBreachId;
 
-    public Ship(int seed)
+    public Ship(int seed, ShipLayout? layout = null)
     {
         _random = new Random(seed);
-        Rooms = ShipLayout.Rooms.Select(def => new Room(def)).ToArray();
-        Doors = ShipLayout.Doors.Select(def => new Door(def)).ToArray();
-        Systems = ShipLayout.Systems.Select(def => new ShipSystem(def)).ToArray();
-        _pressureWarned = new bool[Rooms.Length];
-        _systemWorking = Enumerable.Repeat(true, Systems.Length).ToArray();
-        Voyage = new Voyage(_random.Next());
+        Assemble(layout ?? ShipLayout.Freighter);
+        Voyage = new Voyage(_random.Next(), Layout);
         Emergencies = new EmergencyDirector(_random, 45f, 110f, 0.2f);
         Dread = new DreadDirector(seed);
         RegisterCrises();
     }
 
-    public Room[] Rooms { get; }
-    public Door[] Doors { get; }
-    public ShipSystem[] Systems { get; }
+    public ShipLayout Layout { get; private set; }
+    public Room[] Rooms { get; private set; }
+    public Door[] Doors { get; private set; }
+    public ShipSystem[] Systems { get; private set; }
     public EmergencyDirector Emergencies { get; }
     public DreadDirector Dread { get; }
     public IReadOnlyList<Breach> Breaches => _breaches;
@@ -38,7 +36,7 @@ public sealed partial class Ship
     public float AirReserve { get; internal set; } = Tuning.LifeSupportReserve;
     public bool Powered => !Tripped && Find(SystemKind.Reactor).Intact;
 
-    public Room Room(RoomId id) => Rooms[(int)id];
+    public Room Room(RoomId id) => Rooms[Layout.IndexOf(id)];
 
     public ShipSystem Find(SystemKind kind) => Systems.First(system => system.Def.Kind == kind);
 
@@ -109,10 +107,32 @@ public sealed partial class Ship
         _events.Add(new CrewRevived(member.Id));
     }
 
+    public void Refit(ShipLayout layout)
+    {
+        Assemble(layout);
+        Voyage.Fit(layout);
+        Voyage.Moor();
+        _meteors.Clear();
+        _breaches.Clear();
+        _fires.Clear();
+        _creatures.Clear();
+        _events.Clear();
+        ClearCrises();
+        Tripped = false;
+        ReactorHeat = 0f;
+        AirReserve = Tuning.LifeSupportReserve;
+        Dread.Restart();
+        foreach (var member in _crew)
+        {
+            member.Room = null;
+            member.Position = null;
+        }
+    }
+
     public void Restart(int seed)
     {
         var crew = _crew.Select(member => member.Id).ToArray();
-        Snapshot.Apply(this, Snapshot.Write(new Ship(seed)));
+        Snapshot.Apply(this, Snapshot.Write(new Ship(seed, Layout)));
         _meteors.Clear();
         _events.Clear();
         Array.Fill(_pressureWarned, false);
@@ -126,6 +146,18 @@ public sealed partial class Ship
         }
     }
 
+    [MemberNotNull(nameof(Layout), nameof(Rooms), nameof(Doors), nameof(Systems))]
+    private void Assemble(ShipLayout layout)
+    {
+        Layout = layout;
+        Rooms = layout.Rooms.Select(def => new Room(def)).ToArray();
+        Doors = layout.Doors.Select(def => new Door(def)).ToArray();
+        Systems = layout.Systems.Select(def => new ShipSystem(def)).ToArray();
+        _pressureWarned = new bool[Rooms.Length];
+        _systemWorking = Enumerable.Repeat(true, Systems.Length).ToArray();
+        _jammed = new float[Doors.Length];
+    }
+
     internal void ReplaceBreaches(IEnumerable<Breach> breaches)
     {
         _breaches.Clear();
@@ -134,9 +166,9 @@ public sealed partial class Ship
 
     public Meteor LaunchMeteor(RoomId? target = null)
     {
-        var room = target is { } id ? Room(id).Def : ShipLayout.Rooms[_random.Next(ShipLayout.ShipRoomCount)];
+        var room = target is { } id ? Room(id).Def : Layout.Rooms[_random.Next(Layout.ShipRoomCount)];
         var face = room.ExteriorFaces[_random.Next(room.ExteriorFaces.Length)];
-        var point = ShipLayout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
+        var point = Layout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
         var meteor = new Meteor(room.Id, face, point, Between(0.5f, 6f), Between(2000f, 6000f))
         {
             Remaining = Between(5f, 9f)
@@ -252,7 +284,7 @@ public sealed partial class Ship
     {
         var heating = Working(SystemKind.LifeSupport);
         var climatePower = _climateTarget == Tuning.StandardTemperature ? Tuning.HeaterPower : Tuning.FaultyClimatePower;
-        foreach (var room in Rooms.Take(ShipLayout.ShipRoomCount))
+        foreach (var room in Rooms.Take(Layout.ShipRoomCount))
         {
             var open = _breaches.Any(breach => breach.Room == room.Def.Id);
             var capacity = MathF.Max(room.Moles * Tuning.HeatCapacityVolume, 1f);
@@ -276,7 +308,7 @@ public sealed partial class Ship
         {
             return;
         }
-        var needs = Rooms.Take(ShipLayout.ShipRoomCount).Select(room =>
+        var needs = Rooms.Take(Layout.ShipRoomCount).Select(room =>
             MathF.Max(0f, (Tuning.StandardPressure - room.Pressure) * room.Def.Volume /
                           (Tuning.GasConstant * Tuning.StandardTemperature))).ToArray();
         var total = needs.Sum();

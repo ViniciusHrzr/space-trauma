@@ -97,24 +97,30 @@ public partial class Probe
         await Until("criatura atordoada perto do rombo é sugada", () => ship.Creatures.Count == 0 && _main.Nest.Nodes.Count == 0, 5f);
     }
 
-    private async Task VerifyEntries()
+    private async Task VerifyEntries(ShipLayout layout)
     {
         var ship = _main.Ship;
+        if (layout == ShipLayout.Manta)
+        {
+            _main.OpenSandbox();
+        }
         for (var seed = 0; seed < 4; seed++)
         {
-            for (var i = 0; i < ShipLayout.ShipRoomCount; i++)
+            for (var i = 0; i < ship.Layout.ShipRoomCount; i++)
             {
-                var entry = (RoomId)i;
+                var entry = layout.Rooms[i].Id;
                 ship.Restart(100 + seed * 10 + i);
                 foreach (var door in ship.Doors)
                 {
                     door.Open = door.Def.Id != ShipLayout.DockDoor;
                 }
-                var away = seed % 2 == 0 ? new Vector3(1.5f, ShipLayout.UpperFloor + 0.95f, 3f) : new Vector3(-1.5f, 0.95f, 10f);
+                var away = layout == ShipLayout.Manta
+                    ? seed % 2 == 0 ? new Vector3(-6f, 0.95f, 1f) : new Vector3(6f, 0.95f, 5f)
+                    : seed % 2 == 0 ? new Vector3(1.5f, ShipLayout.UpperFloor + 0.95f, 3f) : new Vector3(-1.5f, 0.95f, 10f);
                 _main.Player.Respawn(away);
                 await Ticks(3);
                 var creature = ship.SummonCreature(entry)!;
-                await Until($"entrada {seed} por {ShipLayout.Room(entry).Name} chega ao jogador", () =>
+                await Until($"entrada {seed} por {layout.Room(entry).Name} chega ao jogador", () =>
                 {
                     Heal();
                     return creature.Bites > 0;
@@ -137,7 +143,7 @@ public partial class Probe
         }
         _main.Player.Respawn(place);
         await Ticks(5);
-        Check($"palco pronto em {ShipLayout.Room(room).Name}", _main.Player.Room == room && _main.Nest.Nodes.Count == 0);
+        Check($"palco pronto em {_main.Ship.Layout.Room(room).Name}", _main.Player.Room == room && _main.Nest.Nodes.Count == 0);
         ship.SummonCreature(entry);
         await Ticks(2);
     }

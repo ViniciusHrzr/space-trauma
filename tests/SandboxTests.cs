@@ -169,7 +169,7 @@ public class SandboxTests
     public void MendEverythingLeavesTheShipQuiet()
     {
         var ship = Open();
-        foreach (var room in ship.Rooms.Take(ShipLayout.ShipRoomCount).Select(room => room.Def.Id))
+        foreach (var room in ship.Rooms.Take(ShipLayout.Freighter.ShipRoomCount).Select(room => room.Def.Id))
         {
             ship.TearHull(room);
             ship.IgniteIn(room);

@@ -223,12 +223,12 @@ public partial class CreatureNode : CharacterBody3D
         }
         else if (_stuck > 6f)
         {
-            GlobalPosition = ShipLayout.Room(Creature.Room).Center.ToGodot();
+            GlobalPosition = _ship.Layout.Room(Creature.Room).Center.ToGodot();
             _stuck = 0f;
         }
         else if (grounded && _stuck % 1.2f + step >= 1.2f)
         {
-            var center = ShipLayout.Room(Creature.Room).Center;
+            var center = _ship.Layout.Room(Creature.Room).Center;
             Launch(Ship.Arc(GlobalPosition.ToSim(), center, gravity.ToSim(), 5f).ToGodot());
         }
     }

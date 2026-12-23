@@ -71,7 +71,7 @@ public partial class DreadProbe : Node
 
         Stir(DreadKind.Blackout);
         await Seconds(3f);
-        var quarters = ShipLayout.Room(RoomId.Quarters);
+        var quarters = _main.Ship.Layout.Room(RoomId.Quarters);
         foreach (var door in _main.Ship.Doors)
         {
             door.Open = false;
@@ -126,7 +126,7 @@ public partial class DreadProbe : Node
     {
         foreach (var id in Enum.GetValues<RoomId>())
         {
-            var def = ShipLayout.Room(id);
+            var def = _main.Ship.Layout.Room(id);
             _main.Player.GlobalPosition = def.Center.ToGodot() with { Y = def.Min.Y + 0.95f };
             await Seconds(5f);
         }

@@ -54,7 +54,7 @@ public sealed partial class Ship
         {
             return null;
         }
-        var room = target ?? (RoomId)_random.Next(ShipLayout.ShipRoomCount);
+        var room = target ?? AnyRoom();
         var (face, point) = ChooseEntry(room);
         var creature = new Creature(_nextCreatureId++, room, face, point) { Timer = Tuning.CreatureApproachSeconds };
         _creatures.Clear();
@@ -108,13 +108,16 @@ public sealed partial class Ship
 
     private (Face, Vector3) ChooseEntry(RoomId id)
     {
-        var room = ShipLayout.Room(id);
-        var best = (Face.Left, ShipLayout.PointOnFace(room, Face.Left, 0.5f, 0.3f));
+        var room = Layout.Room(id);
+        var walls = room.ExteriorFaces.Where(face => face is not (Face.Up or Face.Down)).ToArray();
+        var sides = walls.Where(face => face is Face.Left or Face.Right).ToArray();
+        var faces = sides.Length > 0 ? sides : walls.Length > 0 ? walls : [Face.Up];
+        var best = (faces[0], ShipLayout.PointOnFace(room, faces[0], 0.5f, 0.3f));
         var clearance = -1f;
         for (var i = 0; i < 12; i++)
         {
-            var face = _random.Next(2) == 0 ? Face.Left : Face.Right;
-            var point = ShipLayout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.12f, 0.88f), Between(0.22f, 0.4f)));
+            var face = faces[_random.Next(faces.Length)];
+            var point = Layout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.12f, 0.88f), Between(0.22f, 0.4f)));
             var nearest = Systems.Where(system => system.Def.Room == id)
                 .Min(system => Vector3.Distance(system.Def.Position, point));
             if (nearest > clearance)
@@ -135,7 +138,7 @@ public sealed partial class Ship
             creature.Pain = MathF.Max(0f, creature.Pain - 0.05f * delta);
             if (creature.Inside)
             {
-                creature.Room = ShipLayout.RoomAt(creature.Position)?.Id ?? creature.Room;
+                creature.Room = Layout.RoomAt(creature.Position)?.Id ?? creature.Room;
                 if (Swallowed(creature))
                 {
                     _creatures.Remove(creature);
@@ -336,7 +339,7 @@ public sealed partial class Ship
 
     private void Gnaw(Creature creature)
     {
-        var room = ShipLayout.Room(creature.Room);
+        var room = Layout.Room(creature.Room);
         var system = NearestSystem(creature)?.Def.Position ?? room.Center with { Y = room.Min.Y };
         var toward = Aim((room.Center - system) with { Y = 0f }, Vector3.UnitX);
         creature.Goal = system + toward * 1.8f + Vector3.UnitY * 0.45f;
@@ -357,12 +360,12 @@ public sealed partial class Ship
         var steps = Distances(creature.Room, false);
         var threats = _crew.Where(member => !member.Down && member.Room is not null)
             .Select(member => Distances(member.Room!.Value, true)).ToArray();
-        var refuge = Rooms.Take(ShipLayout.ShipRoomCount).Select(room => room.Def.Id)
+        var refuge = Rooms.Take(Layout.ShipRoomCount).Select(room => room.Def.Id)
             .Where(id => steps[(int)id] >= 0)
             .OrderByDescending(id => threats.Length == 0 ? 0 : threats.Min(map => map[(int)id]))
             .ThenBy(id => steps[(int)id])
             .FirstOrDefault(creature.Room);
-        var place = ShipLayout.Room(refuge);
+        var place = Layout.Room(refuge);
         Travel(creature, refuge, place.Center with { Y = place.Min.Y + 0.45f });
     }
 
@@ -454,15 +457,16 @@ public sealed partial class Ship
         }
         var def = next.Def;
         var offset = creature.Position - def.Center;
-        var aligned = MathF.Abs(offset.X) < 0.4f && (def.IsHatch
+        var along = Vector3.Dot(offset, def.Axis);
+        var aligned = MathF.Abs(Vector3.Dot(offset, def.Across)) < 0.4f && (def.IsHatch
             ? MathF.Abs(offset.Z) < 0.4f
-            : MathF.Abs(offset.Z) < 1.1f && MathF.Abs(offset.Y) < def.Size.Y * 0.5f);
+            : MathF.Abs(along) < 1.1f && MathF.Abs(offset.Y) < def.Size.Y * 0.5f);
         if (!aligned)
         {
             creature.Goal = def.IsHatch ? def.Center with { Y = creature.Position.Y } : DoorFront(creature, def);
             return;
         }
-        creature.Passage = (def, -MathF.Sign(def.IsHatch ? offset.Y : offset.Z));
+        creature.Passage = (def, -MathF.Sign(along));
         ContinuePassage(creature);
     }
 
@@ -474,7 +478,7 @@ public sealed partial class Ship
         }
         var (door, direction) = passage;
         var offset = creature.Position - door.Center;
-        var axis = door.IsHatch ? Vector3.UnitY : Vector3.UnitZ;
+        var axis = door.Axis;
         var along = Vector3.Dot(offset, axis) * direction;
         var climbing = door.IsHatch && direction > 0f;
         var aside = Vector3.UnitX * (-MathF.Sign(door.Center.X) * 1.25f);
@@ -492,7 +496,7 @@ public sealed partial class Ship
 
     private int[] Distances(RoomId from, bool throughClosed)
     {
-        var steps = Enumerable.Repeat(-1, Rooms.Length).ToArray();
+        var steps = Enumerable.Repeat(-1, Enum.GetValues<RoomId>().Length).ToArray();
         var queue = new Queue<RoomId>([from]);
         steps[(int)from] = 0;
         while (queue.TryDequeue(out var room))
@@ -510,12 +514,12 @@ public sealed partial class Ship
         return steps;
     }
 
-    private static Vector3 DoorFront(Creature creature, DoorDef door)
+    private Vector3 DoorFront(Creature creature, DoorDef door)
     {
-        var side = MathF.Sign(ShipLayout.Room(creature.Room).Center.Z - door.Center.Z);
+        var side = MathF.Sign(Vector3.Dot(Layout.Room(creature.Room).Center - door.Center, door.Axis));
         var low = door.Center.Y - door.Size.Y * 0.5f + 0.45f;
         var high = door.Center.Y + door.Size.Y * 0.5f - 0.45f;
-        return door.Center with { Y = Math.Clamp(creature.Position.Y, low, high), Z = door.Center.Z + side * 0.85f };
+        return (door.Center + door.Axis * (side * 0.85f)) with { Y = Math.Clamp(creature.Position.Y, low, high) };
     }
 
     private static bool Touches(DoorDef door, RoomId room) => door.A == room || door.B == room;

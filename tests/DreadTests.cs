@@ -51,7 +51,7 @@ public class DreadTests
     public void DreadWaitsWhileTheShipIsHurt()
     {
         var ship = Quiet();
-        var room = ShipLayout.Room(RoomId.Cargo);
+        var room = ShipLayout.Freighter.Room(RoomId.Cargo);
         ship.Doors.ToList().ForEach(door => door.Open = false);
         ship.OpenBreach(RoomId.Cargo, Face.Right, ShipLayout.PointOnFace(room, Face.Right, 0.5f, 0.5f), 0.3f);
         Assert.Empty(Listen(ship, 200f));

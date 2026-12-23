@@ -3,7 +3,7 @@ using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
-public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceiling)
+public sealed partial class Dressing(Ship ship, RoomDef def, Node3D floor, Node3D ceiling)
 {
     private static readonly Dictionary<RoomId, (string Wall, string Trim, string Pipe)> Palette = new()
     {
@@ -13,10 +13,19 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
         [RoomId.LifeSupport] = ("687a72", "2a3632", "2f5a4c"),
         [RoomId.Reactor] = ("6c6a66", "34312f", "7a3f1e"),
         [RoomId.Engine] = ("625e5a", "322f2d", "6a4326"),
+        [RoomId.MedBay] = ("8a9494", "36403f", "3d6468"),
+        [RoomId.Corridor] = ("70797c", "2c3336", "44525a"),
         [RoomId.Dock] = ("666e74", "2c3136", "6a5a24")
     };
 
-    private readonly Random _random = new((int)room.Id * 31 + 7);
+    private readonly Random _random = new((int)def.Id * 31 + 7);
+    private readonly RoomDef _room = def with { Min = Shift(def, def.Min), Max = Shift(def, def.Max) };
+    private readonly WindowDef[] _windows = ship.Layout.Windows.Where(window => window.Room == def.Id)
+        .Select(window => window with { Center = Shift(def, window.Center) }).ToArray();
+    private readonly DoorDef[] _doors = ship.Layout.Doors.Where(door => door.A == def.Id || door.B == def.Id)
+        .Select(door => door with { Center = Shift(def, door.Center) }).ToArray();
+    private readonly SystemDef[] _systems = ship.Layout.Systems.Where(system => system.Room == def.Id)
+        .Select(system => system with { Position = Shift(def, system.Position) }).ToArray();
 
     public static ShaderMaterial Wall(RoomId id) => Shapes.Steel(Palette[id].Wall, 0.3f, 1.4f, 1.05f, metal: 0.25f);
 
@@ -24,13 +33,13 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 
     public static ShaderMaterial Ceiling(RoomId id) => Shapes.Steel(Palette[id].Trim, 0.35f, 1.2f, 1.2f);
 
-    private ShaderMaterial Trim => Shapes.Steel(Palette[room.Id].Trim, 0.35f, 6f, 6f, rivets: false);
+    private ShaderMaterial Trim => Shapes.Steel(Palette[_room.Id].Trim, 0.35f, 6f, 6f, rivets: false);
 
-    private ShaderMaterial Pipe => Shapes.Steel(Palette[room.Id].Pipe, 0.35f, 9f, 9f, rivets: false);
+    private ShaderMaterial Pipe => Shapes.Steel(Palette[_room.Id].Pipe, 0.35f, 9f, 9f, rivets: false);
 
-    private float Low => room.Min.Y;
+    private float Low => _room.Min.Y;
 
-    private float High => room.Max.Y;
+    private float High => _room.Max.Y;
 
     public void Build()
     {
@@ -46,36 +55,57 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
         Shapes.Merge(ceiling);
     }
 
-    private bool Glass(float side, float z, float pad) => ShipLayout.Windows.Any(window =>
-        window.Room == room.Id && window.Face == (side < 0f ? Face.Left : Face.Right) && Mathf.Abs(window.Center.Z - z) < window.Size.X * 0.5f + pad);
+    private static System.Numerics.Vector3 Shift(RoomDef def, System.Numerics.Vector3 point) => point with { X = point.X - def.Center.X };
 
-    private bool Skylight(float z, float pad) => ShipLayout.Windows.Any(window =>
-        window.Room == room.Id && window.Face == Face.Up && Mathf.Abs(window.Center.Z - z) < window.Size.Y * 0.5f + pad);
+    private IEnumerable<DoorDef> SideDoors(float side) =>
+        _doors.Where(door => door.Axis == System.Numerics.Vector3.UnitX && Mathf.Sign(door.Center.X) == Mathf.Sign(side));
+
+    private bool Open(float side, float z, float pad) =>
+        _windows.Any(window => window.Face == (side < 0f ? Face.Left : Face.Right) && Near(window.Center.Z, z, window.Size.X * 0.5f + pad)) ||
+        SideDoors(side).Any(door => Near(door.Center.Z, z, door.Size.X * 0.5f + pad + 0.2f));
+
+    private IEnumerable<(float Middle, float Length)> Stretches(float side)
+    {
+        var from = _room.Min.Z;
+        foreach (var door in SideDoors(side).OrderBy(door => door.Center.Z))
+        {
+            var to = door.Center.Z - door.Size.X * 0.5f - 0.3f;
+            yield return ((from + to) * 0.5f, to - from);
+            from = to + door.Size.X + 0.6f;
+        }
+        yield return ((from + _room.Max.Z) * 0.5f, _room.Max.Z - from);
+    }
+
+    private bool Skylight(float z, float pad) => _windows.Any(window =>
+        window.Face == Face.Up && Mathf.Abs(window.Center.Z - z) < window.Size.Y * 0.5f + pad);
 
     private void Frames()
     {
-        var shell = Shapes.Steel(Palette[room.Id].Wall, 0.28f, 1.4f, 1.4f, metal: 0.25f, rivets: false);
+        var shell = Shapes.Steel(Palette[_room.Id].Wall, 0.28f, 1.4f, 1.4f, metal: 0.25f, rivets: false);
         foreach (var side in new[] { -1f, 1f })
         {
-            var x = side * room.Max.X;
-            var brow = Shapes.Box(new Vector3(0.72f, 0.06f, room.Size.Z), new Vector3(x - side * 0.24f, High - 0.24f, room.Center.Z), shell);
+            var x = side * _room.Max.X;
+            var brow = Shapes.Box(new Vector3(0.72f, 0.06f, _room.Size.Z), new Vector3(x - side * 0.24f, High - 0.24f, _room.Center.Z), shell);
             brow.RotationDegrees = new Vector3(0f, 0f, side * -45f);
             ceiling.AddChild(brow);
-            var kick = Shapes.Box(new Vector3(0.3f, 0.05f, room.Size.Z), new Vector3(x - side * 0.1f, Low + 0.1f, room.Center.Z), Trim);
-            kick.RotationDegrees = new Vector3(0f, 0f, side * 45f);
-            floor.AddChild(kick);
-            floor.AddChild(Shapes.Box(new Vector3(0.05f, 0.09f, room.Size.Z), new Vector3(x - side * 0.03f, Low + 0.78f, room.Center.Z), Trim));
-            floor.AddChild(Shapes.Box(new Vector3(0.05f, 0.05f, room.Size.Z), new Vector3(x - side * 0.03f, High - 0.56f, room.Center.Z), Trim));
+            foreach (var (middle, length) in Stretches(side))
+            {
+                var kick = Shapes.Box(new Vector3(0.3f, 0.05f, length), new Vector3(x - side * 0.1f, Low + 0.1f, middle), Trim);
+                kick.RotationDegrees = new Vector3(0f, 0f, side * 45f);
+                floor.AddChild(kick);
+                floor.AddChild(Shapes.Box(new Vector3(0.05f, 0.09f, length), new Vector3(x - side * 0.03f, Low + 0.78f, middle), Trim));
+            }
+            floor.AddChild(Shapes.Box(new Vector3(0.05f, 0.05f, _room.Size.Z), new Vector3(x - side * 0.03f, High - 0.56f, _room.Center.Z), Trim));
         }
-        for (var z = room.Min.Z + 0.5f; z < room.Max.Z - 0.2f; z += 2.05f)
+        for (var z = _room.Min.Z + 0.5f; z < _room.Max.Z - 0.2f; z += 2.05f)
         {
             foreach (var side in new[] { -1f, 1f })
             {
-                var x = side * room.Max.X;
+                var x = side * _room.Max.X;
                 var brace = Shapes.Box(new Vector3(0.86f, 0.12f, 0.36f), new Vector3(x - side * 0.27f, High - 0.27f, z), Trim);
                 brace.RotationDegrees = new Vector3(0f, 0f, side * -45f);
                 ceiling.AddChild(brace);
-                if (Glass(side, z, 0.24f))
+                if (Open(side, z, 0.24f))
                 {
                     continue;
                 }
@@ -85,15 +115,15 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
             }
             if (!Skylight(z, 0.24f))
             {
-                ceiling.AddChild(Shapes.Box(new Vector3(room.Size.X - 1f, 0.12f, 0.36f), new Vector3(0f, High - 0.06f, z), Trim));
+                ceiling.AddChild(Shapes.Box(new Vector3(_room.Size.X - 1f, 0.12f, 0.36f), new Vector3(0f, High - 0.06f, z), Trim));
             }
         }
         Panes(shell);
     }
 
-    private string Accent => room.Id switch
+    private string Accent => _room.Id switch
     {
-        RoomId.Bridge or RoomId.Dock => "58c8d8",
+        RoomId.Bridge or RoomId.Dock or RoomId.MedBay or RoomId.Corridor => "58c8d8",
         RoomId.LifeSupport => "62d8a0",
         RoomId.Reactor or RoomId.Engine => "ff7a30",
         _ => "ffb060"
@@ -101,7 +131,7 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 
     private void Panes(Material shell)
     {
-        foreach (var window in ShipLayout.Windows.Where(window => window.Room == room.Id))
+        foreach (var window in _windows)
         {
             var normal = ShipLayout.InwardNormal(window.Face).ToGodot();
             var center = window.Center.ToGodot() + normal * 0.05f;
@@ -138,18 +168,18 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
         var gray = Shapes.Steel("4c5458", 0.3f, 9f, 9f, rivets: false);
         foreach (var side in new[] { -1f, 1f })
         {
-            var x = side * (room.Max.X - 0.78f);
-            if (!ShipLayout.Windows.Any(window => window.Room == room.Id && window.Face == Face.Up))
+            var x = side * (_room.Max.X - 0.78f);
+            if (!_windows.Any(window => window.Face == Face.Up))
             {
-                ceiling.AddChild(Shapes.Box(new Vector3(0.3f, 0.14f, room.Size.Z), new Vector3(x, High - 0.07f, room.Center.Z), gray));
-                Run(new Vector3(x - side * 0.26f, High - 0.07f, room.Min.Z), new Vector3(x - side * 0.26f, High - 0.07f, room.Max.Z), 0.045f, Pipe, ceiling);
+                ceiling.AddChild(Shapes.Box(new Vector3(0.3f, 0.14f, _room.Size.Z), new Vector3(x, High - 0.07f, _room.Center.Z), gray));
+                Run(new Vector3(x - side * 0.26f, High - 0.07f, _room.Min.Z), new Vector3(x - side * 0.26f, High - 0.07f, _room.Max.Z), 0.045f, Pipe, ceiling);
             }
-            var at = float.Lerp(room.Min.Z + 1.2f, room.Max.Z - 1.2f, _random.NextSingle());
-            if (Blocked(side, at, 0.5f) || Glass(side, at, 0.4f))
+            var at = float.Lerp(_room.Min.Z + 1.2f, _room.Max.Z - 1.2f, _random.NextSingle());
+            if (Blocked(side, at, 0.5f) || Open(side, at, 0.4f))
             {
                 continue;
             }
-            var wall = side * (room.Max.X - 0.08f);
+            var wall = side * (_room.Max.X - 0.08f);
             for (var i = 0; i < 3; i++)
             {
                 Run(new Vector3(wall, Low, at + i * 0.12f), new Vector3(wall, High - 0.45f, at + i * 0.12f), 0.035f, i == 1 ? Pipe : gray, floor);
@@ -175,9 +205,9 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
         for (var i = 0; i < 3; i++)
         {
             var x = float.Lerp(-2.4f, 2.4f, _random.NextSingle());
-            var start = new Vector3(x, High - 0.16f, float.Lerp(room.Min.Z + 0.4f, room.Max.Z - 2.6f, _random.NextSingle()));
+            var start = new Vector3(x, High - 0.16f, float.Lerp(_room.Min.Z + 0.4f, _room.Max.Z - 2.6f, _random.NextSingle()));
             var end = start + new Vector3(_random.NextSingle() * 1.6f - 0.8f, 0f, 1.8f + _random.NextSingle());
-            end.Z = Mathf.Min(end.Z, room.Max.Z - 0.1f);
+            end.Z = Mathf.Min(end.Z, _room.Max.Z - 0.1f);
             var sag = 0.16f + _random.NextSingle() * 0.34f;
             var before = start;
             for (var part = 1; part <= 8; part++)
@@ -192,14 +222,30 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 
     private void Walkway()
     {
+        var sides = _doors.Where(door => door.Axis == System.Numerics.Vector3.UnitX).ToArray();
+        if (sides.Length < _doors.Length)
+        {
+            Path(new Vector3(0f, Low, _room.Center.Z), 0f, _room.Size.Z);
+        }
+        foreach (var door in sides)
+        {
+            var length = _room.Size.X * 0.5f - 1.1f;
+            Path(new Vector3(Mathf.Sign(door.Center.X) * (_room.Max.X - length * 0.5f), Low, door.Center.Z), 90f, length);
+        }
+    }
+
+    private void Path(Vector3 middle, float turn, float length)
+    {
         var marker = Shapes.Glow(Accent, 0.9f);
         var rail = Shapes.Steel("454d50", 0.3f, 9f, 9f, rivets: false);
+        var path = new Node3D { Position = middle, RotationDegrees = new Vector3(0f, turn, 0f) };
+        floor.AddChild(path);
         foreach (var side in new[] { -0.95f, 0.95f })
         {
-            floor.AddChild(Shapes.Box(new Vector3(0.1f, 0.014f, room.Size.Z - 0.1f), new Vector3(side, Low + 0.007f, room.Center.Z), rail));
-            for (var z = room.Min.Z + 0.6f; z < room.Max.Z - 0.3f; z += 1.1f)
+            path.AddChild(Shapes.Box(new Vector3(0.1f, 0.014f, length - 0.1f), new Vector3(side, 0.007f, 0f), rail));
+            for (var z = length * -0.5f + 0.6f; z < length * 0.5f - 0.3f; z += 1.1f)
             {
-                floor.AddChild(Shapes.Box(new Vector3(0.035f, 0.012f, 0.26f), new Vector3(side, Low + 0.012f, z), marker));
+                path.AddChild(Shapes.Box(new Vector3(0.035f, 0.012f, 0.26f), new Vector3(side, 0.012f, z), marker));
             }
         }
     }
@@ -207,12 +253,12 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
     private void Ends()
     {
         var hazard = Shapes.Steel("ffffff", 0.5f, 9f, 9f, stripes: true, rivets: false, metal: 0.1f);
-        foreach (var door in ShipLayout.Doors.Where(door => door.A == room.Id || door.B == room.Id))
+        foreach (var door in _doors)
         {
             var center = door.Center.ToGodot();
             if (door.IsHatch)
             {
-                if (center.Y > room.Center.Y)
+                if (center.Y > _room.Center.Y)
                 {
                     continue;
                 }
@@ -223,33 +269,40 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
                 }
                 continue;
             }
-            var inward = Mathf.Sign(room.Center.Z - center.Z);
-            var z = (inward > 0 ? room.Min.Z : room.Max.Z) + inward * 0.08f;
+            var sideways = door.Axis == System.Numerics.Vector3.UnitX;
+            var inward = sideways ? new Vector3(-Mathf.Sign(center.X), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(_room.Center.Z - center.Z));
+            var frame = new Node3D
+            {
+                Position = (sideways ? new Vector3(-inward.X * _room.Max.X, Low, center.Z) : new Vector3(0f, Low, inward.Z > 0f ? _room.Min.Z : _room.Max.Z)) + inward * 0.08f,
+                Rotation = new Vector3(0f, Mathf.Atan2(inward.X, inward.Z), 0f)
+            };
+            floor.AddChild(frame);
             var pale = Shapes.Steel("868c88", 0.3f, 2f, 2f, rivets: false, metal: 0.25f);
             foreach (var side in new[] { -1f, 1f })
             {
                 var x = side * (door.Size.X * 0.5f + 0.16f);
-                floor.AddChild(Shapes.Box(new Vector3(0.32f, door.Size.Y + 0.3f, 0.2f), new Vector3(x, Low + door.Size.Y * 0.5f + 0.15f, z), pale));
-                floor.AddChild(Shapes.Box(new Vector3(0.05f, door.Size.Y * 0.5f, 0.21f), new Vector3(x + side * 0.02f, Low + 1.2f, z), Trim));
-                floor.AddChild(Shapes.Box(new Vector3(0.09f, 0.4f, 0.215f), new Vector3(x - side * 0.1f, Low + 0.22f, z), hazard));
-                var haunch = Shapes.Box(new Vector3(0.62f, 0.2f, 0.2f), new Vector3(side * (door.Size.X * 0.5f - 0.02f), Low + door.Size.Y + 0.03f, z), pale);
+                frame.AddChild(Shapes.Box(new Vector3(0.32f, door.Size.Y + 0.3f, 0.2f), new Vector3(x, door.Size.Y * 0.5f + 0.15f, 0f), pale));
+                frame.AddChild(Shapes.Box(new Vector3(0.05f, door.Size.Y * 0.5f, 0.21f), new Vector3(x + side * 0.02f, 1.2f, 0f), Trim));
+                frame.AddChild(Shapes.Box(new Vector3(0.09f, 0.4f, 0.215f), new Vector3(x - side * 0.1f, 0.22f, 0f), hazard));
+                var haunch = Shapes.Box(new Vector3(0.62f, 0.2f, 0.2f), new Vector3(side * (door.Size.X * 0.5f - 0.02f), door.Size.Y + 0.03f, 0f), pale);
                 haunch.RotationDegrees = new Vector3(0f, 0f, side * -45f);
-                floor.AddChild(haunch);
+                frame.AddChild(haunch);
             }
-            floor.AddChild(Shapes.Box(new Vector3(door.Size.X + 0.2f, 0.34f, 0.24f), new Vector3(0f, Low + door.Size.Y + 0.2f, z), pale));
-            floor.AddChild(Shapes.Box(new Vector3(0.7f, 0.05f, 0.04f), new Vector3(0f, Low + door.Size.Y + 0.2f, z + inward * 0.13f), Shapes.Glow(Accent, 1.4f)));
+            frame.AddChild(Shapes.Box(new Vector3(door.Size.X + 0.2f, 0.34f, 0.24f), new Vector3(0f, door.Size.Y + 0.2f, 0f), pale));
+            frame.AddChild(Shapes.Box(new Vector3(0.7f, 0.05f, 0.04f), new Vector3(0f, door.Size.Y + 0.2f, 0.13f), Shapes.Glow(Accent, 1.4f)));
         }
+        var reach = Mathf.Min(2.75f, _room.Max.X - 0.75f);
         foreach (var inward in new[] { -1f, 1f })
         {
-            if (room.Id == RoomId.Bridge && inward > 0f)
+            if (_windows.Any(window => window.Face == (inward > 0f ? Face.Front : Face.Back)))
             {
                 continue;
             }
-            var z = (inward > 0f ? room.Min.Z : room.Max.Z) + inward * 0.12f;
+            var z = (inward > 0f ? _room.Min.Z : _room.Max.Z) + inward * 0.12f;
             foreach (var side in new[] { -1f, 1f })
             {
-                Run(new Vector3(side * 1.85f, Low, z), new Vector3(side * 1.85f, High - 0.3f, z), 0.06f, Pipe, floor);
-                var plate = new Vector3(side * 2.75f, Low + 1.5f, z);
+                Run(new Vector3(side * (reach - 0.9f), Low, z), new Vector3(side * (reach - 0.9f), High - 0.3f, z), 0.06f, Pipe, floor);
+                var plate = new Vector3(side * reach, Low + 1.5f, z);
                 floor.AddChild(Shapes.Box(new Vector3(1.2f, 1.2f, 0.12f), plate, Shapes.Steel("3a4245", 0.3f, 3f, 3f, rivets: false)));
                 floor.AddChild(Shapes.Box(new Vector3(1f, 0.52f, 0.02f), plate + new Vector3(0f, 0.25f, inward * 0.065f), Shapes.Paint("0a0c0d", 0.2f, 0.3f)));
                 var screen = Shapes.Screen(new Vector2(0.92f, 0.44f), plate + new Vector3(0f, 0.25f, inward * 0.08f), Accent, _random.Next(2), _random.NextSingle() * 9f, 0.8f);
@@ -269,16 +322,16 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
 
     private void WallLights()
     {
-        var warm = room.Id is RoomId.Bridge or RoomId.LifeSupport or RoomId.Dock ? "b4e4ee" : "ffd0a0";
+        var warm = _room.Id is RoomId.Bridge or RoomId.LifeSupport or RoomId.Dock or RoomId.MedBay or RoomId.Corridor ? "b4e4ee" : "ffd0a0";
         foreach (var (side, share) in new[] { (-1f, 0.24f), (1f, 0.76f) })
         {
-            var z = float.Lerp(room.Min.Z, room.Max.Z, share);
-            for (var tries = 0; tries < 8 && Glass(side, z, 0.35f); tries++)
+            var z = float.Lerp(_room.Min.Z, _room.Max.Z, share);
+            for (var tries = 0; tries < 8 && Open(side, z, 0.35f); tries++)
             {
-                z = float.Lerp(room.Min.Z + 0.4f, room.Max.Z - 0.4f, (share + (tries + 1) * 0.13f) % 1f);
+                z = float.Lerp(_room.Min.Z + 0.4f, _room.Max.Z - 0.4f, (share + (tries + 1) * 0.13f) % 1f);
             }
-            var at = new Vector3(side * (room.Max.X - 0.04f), Low + 1.75f, z);
-            floor.AddChild(new WallLight(ship, room.Id, at, side, warm));
+            var at = new Vector3(side * (_room.Max.X - 0.04f), Low + 1.75f, z);
+            floor.AddChild(new WallLight(ship, _room.Id, at, side, warm));
         }
     }
 
@@ -287,12 +340,12 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
         var dark = Shapes.Paint("080908", 0.4f, 0.9f);
         foreach (var side in new[] { -1f, 1f })
         {
-            var z = float.Lerp(room.Min.Z + 1f, room.Max.Z - 1f, side < 0f ? 0.5f : 0.4f);
-            if (Blocked(side, z, 0.7f) || Glass(side, z, 0.6f))
+            var z = float.Lerp(_room.Min.Z + 1f, _room.Max.Z - 1f, side < 0f ? 0.5f : 0.4f);
+            if (Blocked(side, z, 0.7f) || Open(side, z, 0.6f))
             {
                 continue;
             }
-            var x = side * (room.Max.X - 0.03f);
+            var x = side * (_room.Max.X - 0.03f);
             floor.AddChild(Shapes.Box(new Vector3(0.06f, 0.5f, 0.8f), new Vector3(x, Low + 0.62f, z), dark));
             for (var i = 0; i < 6; i++)
             {
@@ -301,23 +354,28 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
                 floor.AddChild(slat);
             }
         }
-        if (room.Id is RoomId.Engine or RoomId.Reactor or RoomId.LifeSupport or RoomId.Cargo)
+        if (_room.Id is RoomId.Engine or RoomId.Reactor or RoomId.LifeSupport or RoomId.Cargo)
         {
-            floor.AddChild(new SteamJet(new Vector3(-room.Max.X + 0.35f, High - 0.5f, room.Min.Z + room.Size.Z * 0.45f)));
+            floor.AddChild(new SteamJet(new Vector3(-_room.Max.X + 0.35f, High - 0.5f, _room.Min.Z + _room.Size.Z * 0.45f)));
         }
-        floor.AddChild(new JunctionBox(ship, new Vector3(room.Max.X - 0.1f, Low + 1.5f, room.Max.Z - 0.75f)));
+        floor.AddChild(new JunctionBox(ship, new Vector3(_room.Max.X - 0.1f, Low + 1.5f, _room.Max.Z - 0.75f)));
     }
 
     private void Furnish()
     {
-        var number = (int)room.Id + 1;
+        var number = (int)_room.Id + 1;
         foreach (var side in new[] { -1f, 1f })
         {
-            var z = Enumerable.Range(1, 9).Select(step => float.Lerp(room.Min.Z, room.Max.Z, step * 0.1f)).Where(z => !Glass(side, z, 1.1f) && !Blocked(side, z, 0.4f)).DefaultIfEmpty(room.Center.Z).MinBy(z => Mathf.Abs(z - room.Center.Z));
-            var text = side < 0f ? room.Name.ToUpperInvariant() : $"SETOR 0{number}";
-            floor.AddChild(Shapes.Stencil(text, new Vector3(side * (room.Max.X - 0.012f), Low + 2.15f, z), new Vector3(0f, side * -90f, 0f), 58, "20272a"));
+            var z = Enumerable.Range(1, 9).Select(step => float.Lerp(_room.Min.Z, _room.Max.Z, step * 0.1f)).Where(z => !Open(side, z, 1.1f) && !Blocked(side, z, 0.4f)).DefaultIfEmpty(_room.Center.Z).MinBy(z => Mathf.Abs(z - _room.Center.Z));
+            var text = side < 0f ? _room.Name.ToUpperInvariant() : $"SETOR 0{number}";
+            floor.AddChild(Shapes.Stencil(text, new Vector3(side * (_room.Max.X - 0.012f), Low + 2.15f, z), new Vector3(0f, side * -90f, 0f), 58, "20272a"));
         }
-        switch (room.Id)
+        if (ship.Layout == ShipLayout.Manta)
+        {
+            FurnishManta();
+            return;
+        }
+        switch (_room.Id)
         {
             case RoomId.Bridge:
                 Bank(new Vector3(-3.62f, Low, -8.9f + 1.6f), 90f, 1.6f, "58c8d8");
@@ -332,7 +390,7 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
                 Locker(new Vector3(-3.74f, Low, -2.9f), 90f);
                 Locker(new Vector3(-3.74f, Low, -2.2f), 90f);
                 Locker(new Vector3(-3.74f, Low, -1.5f), 90f);
-                floor.AddChild(Shapes.Stencil("ELA OUVE", new Vector3(-0.012f + room.Max.X, Low + 1.05f, 5.1f), new Vector3(0f, -90f, 7f), 54, "6b1510"));
+                floor.AddChild(Shapes.Stencil("ELA OUVE", new Vector3(-0.012f + _room.Max.X, Low + 1.05f, 5.1f), new Vector3(0f, -90f, 7f), 54, "6b1510"));
                 break;
             case RoomId.Cargo:
                 Shelf(new Vector3(-3.65f, Low, -12.9f), 90f);
@@ -361,9 +419,9 @@ public sealed class Dressing(Ship ship, RoomDef room, Node3D floor, Node3D ceili
     private static bool Near(float a, float b, float distance) => Mathf.Abs(a - b) < distance;
 
     private bool Blocked(float side, float z, float distance) =>
-        ShipLayout.Systems.Any(system => system.Room == room.Id && Mathf.Sign(system.Position.X) == Mathf.Sign(side) &&
+        _systems.Any(system => Mathf.Sign(system.Position.X) == Mathf.Sign(side) &&
                                          Mathf.Abs(system.Position.X) > 1.5f && Near(system.Position.Z, z, distance + 1.1f)) ||
-        ShipLayout.Doors.Any(door => door.IsHatch && (door.A == room.Id || door.B == room.Id) &&
+        _doors.Any(door => door.IsHatch &&
                                      Mathf.Sign(door.Center.X) == Mathf.Sign(side) && Near(door.Center.Z, z, distance + 0.6f));
 
     private StaticBody3D Block(Vector3 position, float turn, Vector3 size, Vector3 center)

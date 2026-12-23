@@ -14,7 +14,7 @@ public sealed class Fire(int id, RoomId room, Vector3 position)
 public sealed partial class Ship
 {
     private readonly List<Fire> _fires = [];
-    private readonly float[] _jammed = new float[ShipLayout.Doors.Length];
+    private float[] _jammed = [];
     private float _gravityFlip;
     private int _nextFireId;
     private bool _reactorWarned;
@@ -102,13 +102,15 @@ public sealed partial class Ship
     private ShipSystem Generator(RoomId room) =>
         Systems.First(system => system.Def.Kind == SystemKind.Gravity && system.Def.Room == room);
 
+    private RoomId AnyRoom() => Layout.Rooms[_random.Next(Layout.ShipRoomCount)].Id;
+
     private void RegisterCrises()
     {
         Emergencies.Register(new EmergencyKind("Meteorito", 3f, () => LaunchMeteor()));
         Emergencies.Register(new EmergencyKind("Fogo", 2f, IgniteSomewhere));
         Emergencies.Register(new EmergencyKind("Reator", 1.5f, UpsetReactor));
         Emergencies.Register(new EmergencyKind("Energia", 1.5f, TripPower));
-        Emergencies.Register(new EmergencyKind("Gravidade", 1.5f, () => UpsetGravity((RoomId)_random.Next(ShipLayout.ShipRoomCount))));
+        Emergencies.Register(new EmergencyKind("Gravidade", 1.5f, () => UpsetGravity(AnyRoom())));
         Emergencies.Register(new EmergencyKind("Criatura", 1.5f, () => SummonCreature()));
         Emergencies.Register(new EmergencyKind("Antepara", 1f, () => JamDoor(_random.Next(ShipLayout.DockDoor))));
         Emergencies.Register(new EmergencyKind("Temperatura", 1f, () => UpsetClimate(_random.Next(2) == 0)));
@@ -130,7 +132,7 @@ public sealed partial class Ship
 
     private Vector3 FloorPoint(RoomId id, Vector3 near, float distance)
     {
-        var room = ShipLayout.Room(id);
+        var room = Layout.Room(id);
         var angle = Between(0f, MathF.Tau);
         return new Vector3(
             Math.Clamp(near.X + MathF.Cos(angle) * distance, room.Min.X + 0.5f, room.Max.X - 0.5f),
@@ -229,7 +231,9 @@ public sealed partial class Ship
         reactor.Integrity = 0f;
         _events.Add(new Meltdown());
         var def = room.Def;
-        OpenBreach(RoomId.Reactor, Face.Left, new Vector3(def.Min.X, def.Min.Y + 1.3f, reactor.Def.Position.Z), 0.45f);
+        var side = def.ExteriorFaces[0];
+        var along = (reactor.Def.Position.Z - def.Min.Z) / def.Size.Z;
+        OpenBreach(RoomId.Reactor, side, ShipLayout.PointOnFace(def, side, along, 1.3f / def.Size.Y), 0.45f);
         Ignite(RoomId.Reactor, FloorPoint(RoomId.Reactor, reactor.Def.Position, 1.6f));
     }
 
@@ -241,7 +245,7 @@ public sealed partial class Ship
         {
             _gravityFlip = Tuning.GravityFlipSeconds;
         }
-        foreach (var room in Rooms.Take(ShipLayout.ShipRoomCount))
+        foreach (var room in Rooms.Take(Layout.ShipRoomCount))
         {
             var generator = Generator(room.Def.Id);
             var faulty = generator.Integrity < Tuning.GravityStableIntegrity;

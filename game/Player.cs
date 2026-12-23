@@ -18,9 +18,6 @@ public partial class Player : CharacterBody3D
     private const float CrawlSpeed = 1.6f;
     public const float DeadZone = 0.07f;
 
-    private static readonly Vector3 NoseEye = new(0f, ShipLayout.UpperFloor + 1.6f, -14.4f);
-    private static readonly Vector3 ChaseOffset = new(0f, 10f, 42f);
-
     private readonly Node3D _head = new();
     private readonly Camera3D _camera = new();
     private readonly SpringArm3D _arm = new();
@@ -228,7 +225,7 @@ public partial class Player : CharacterBody3D
     public override void _PhysicsProcess(double delta)
     {
         var step = (float)delta;
-        Room = ShipLayout.RoomAt(GlobalPosition.ToSim())?.Id ?? Room;
+        Room = _ship.Layout.RoomAt(GlobalPosition.ToSim())?.Id ?? Room;
         Crew.Room = Room;
         var present = Controlled && !Crew.Down;
         Piloting = Piloting && !Crew.Down && NearHelm();
@@ -434,11 +431,11 @@ public partial class Player : CharacterBody3D
         _camera.Fov = 75f;
         if (!_outside)
         {
-            _camera.GlobalTransform = new Transform3D(look, NoseEye);
+            _camera.GlobalTransform = new Transform3D(look, _ship.Layout.PilotEye.ToGodot());
             return;
         }
         var frame = Basis.FromEuler(-_sway) * look;
-        _camera.GlobalTransform = new Transform3D(frame * new Basis(Vector3.Right, -0.1f), ShipLayout.Pivot.ToGodot() + frame * ChaseOffset);
+        _camera.GlobalTransform = new Transform3D(frame * new Basis(Vector3.Right, -0.1f), _ship.Layout.Pivot.ToGodot() + frame * _ship.Layout.ChaseOffset.ToGodot());
     }
 
     private void Pilot(float step)

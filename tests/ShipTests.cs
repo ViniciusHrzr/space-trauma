@@ -23,7 +23,7 @@ public class ShipTests
         return ship;
     }
 
-    private static Room[] Hull(Ship ship) => ship.Rooms.Take(ShipLayout.ShipRoomCount).ToArray();
+    private static Room[] Hull(Ship ship) => ship.Rooms.Take(ShipLayout.Freighter.ShipRoomCount).ToArray();
 
     private static List<SimEvent> Run(Ship ship, float seconds)
     {
@@ -37,7 +37,7 @@ public class ShipTests
 
     private static Breach Puncture(Ship ship, RoomId id, float radius = 0.4f)
     {
-        var room = ShipLayout.Room(id);
+        var room = ShipLayout.Freighter.Room(id);
         var face = room.ExteriorFaces[0];
         return ship.OpenBreach(id, face, ShipLayout.PointOnFace(room, face, 0.5f, 0.5f), radius);
     }
@@ -122,7 +122,7 @@ public class ShipTests
         Assert.True(Vector3.Dot(near, inward) < 0f);
         Assert.True(near.Length() > far.Length());
         Assert.True(near.Length() > 10f);
-        Assert.Equal(0f, ship.WindAt(RoomId.Engine, ShipLayout.Room(RoomId.Engine).Center).Length(), 3);
+        Assert.Equal(0f, ship.WindAt(RoomId.Engine, ShipLayout.Freighter.Room(RoomId.Engine).Center).Length(), 3);
     }
 
     [Fact]
@@ -243,7 +243,7 @@ public class ShipTests
         host.Doors[2].Open = false;
         host.Room(RoomId.Engine).GravityMode = GravityMode.Up;
         host.Damage(host.Find(SystemKind.Sensors), 0.9f);
-        host.Ignite(RoomId.Engine, ShipLayout.Room(RoomId.Engine).Center);
+        host.Ignite(RoomId.Engine, ShipLayout.Freighter.Room(RoomId.Engine).Center);
         host.TripPower();
         Run(host, 5f);
         host.Weld(breach, 3f);
@@ -285,33 +285,33 @@ public class ShipTests
     {
         var ship = Quiet();
         var breached = new HullBreached(Puncture(ship, RoomId.Cargo));
-        Assert.Equal("Abriram meu casco. Carga.", ShipVoice.Speak(breached, true));
-        Assert.DoesNotContain("Carga", ShipVoice.Speak(breached, false));
+        Assert.Equal("Abriram meu casco. Carga.", ShipVoice.Speak(breached, ShipLayout.Freighter, true));
+        Assert.DoesNotContain("Carga", ShipVoice.Speak(breached, ShipLayout.Freighter, false));
     }
 
     [Fact]
     public void EveryDoorAndMachineBelongsToItsRooms()
     {
-        Assert.All(ShipLayout.Doors, door =>
+        Assert.All(ShipLayout.Freighter.Doors, door =>
         {
-            Assert.True(ShipLayout.Room(door.A).Contains(door.Center, 0.2f));
-            Assert.True(ShipLayout.Room(door.B).Contains(door.Center, 0.2f));
+            Assert.True(ShipLayout.Freighter.Room(door.A).Contains(door.Center, 0.2f));
+            Assert.True(ShipLayout.Freighter.Room(door.B).Contains(door.Center, 0.2f));
         });
-        Assert.All(ShipLayout.Systems, system =>
-            Assert.True(ShipLayout.Room(system.Room).Contains(system.Position)));
+        Assert.All(ShipLayout.Freighter.Systems, system =>
+            Assert.True(ShipLayout.Freighter.Room(system.Room).Contains(system.Position)));
     }
 
     [Fact]
     public void ImpactsAvoidGlass()
     {
-        foreach (var window in ShipLayout.Windows)
+        foreach (var window in ShipLayout.Freighter.Windows)
         {
-            var room = ShipLayout.Room(window.Room);
+            var room = ShipLayout.Freighter.Room(window.Room);
             for (var u = 0.05f; u < 1f; u += 0.05f)
             {
                 for (var v = 0.1f; v < 1f; v += 0.1f)
                 {
-                    var point = ShipLayout.AwayFromGlass(room, window.Face, ShipLayout.PointOnFace(room, window.Face, u, v));
+                    var point = ShipLayout.Freighter.AwayFromGlass(room, window.Face, ShipLayout.PointOnFace(room, window.Face, u, v));
                     var offset = Vector3.Abs(point - window.Center);
                     var along = window.Face is Face.Left or Face.Right ? offset.Z : offset.X;
                     var across = window.Face is Face.Up ? offset.Z : offset.Y;

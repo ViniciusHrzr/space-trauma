@@ -28,7 +28,7 @@ public class CrisisTests
 
     private static Vector3 Floor(RoomId id)
     {
-        var room = ShipLayout.Room(id);
+        var room = ShipLayout.Freighter.Room(id);
         return room.Center with { Y = room.Min.Y };
     }
 
@@ -61,7 +61,7 @@ public class CrisisTests
         Seal(ship);
         ship.Damage(ship.Find(SystemKind.LifeSupport), 1f);
         ship.Ignite(RoomId.LifeSupport, Floor(RoomId.LifeSupport));
-        ship.OpenBreach(RoomId.LifeSupport, Face.Left, ShipLayout.PointOnFace(ShipLayout.Room(RoomId.LifeSupport), Face.Left, 0.5f, 0.5f), 0.6f);
+        ship.OpenBreach(RoomId.LifeSupport, Face.Left, ShipLayout.PointOnFace(ShipLayout.Freighter.Room(RoomId.LifeSupport), Face.Left, 0.5f, 0.5f), 0.6f);
         var events = Run(ship, 60f);
         Assert.Empty(ship.Fires);
         Assert.Contains(events, happened => happened is FireOut);

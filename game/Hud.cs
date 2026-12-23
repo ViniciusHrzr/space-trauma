@@ -123,7 +123,7 @@ public partial class Hud : CanvasLayer
     {
         _ when ship.Sandbox => "Modo de testes. F1 abre e fecha o painel.",
         Stage.Loading => aboard < left
-            ? $"Leve os volumes da doca para a carga: {aboard} de {left}"
+            ? $"Leve os volumes da doca para dentro: {aboard} de {left}"
             : "Tudo a bordo. Solte a nave no leme.",
         Stage.Travel when ship.Working(SystemKind.Sensors) => $"Destino a {ship.Voyage.Remaining / 1000f:0.0} km{(ship.Voyage.Guidance == Guidance.Automatic ? "  ·  a nave se guia sozinha" : "")}",
         Stage.Travel => "Destino sem sinal",

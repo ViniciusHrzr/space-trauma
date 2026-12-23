@@ -60,15 +60,15 @@ public partial class Markers : Control
         var unloading = stage == Stage.Unloading;
         if (carrying)
         {
-            var room = ShipLayout.Room(unloading ? RoomId.Dock : RoomId.Cargo);
+            var room = _ship.Layout.Room(unloading ? RoomId.Dock : RoomId.Cargo);
             if (_player.Room != room.Id)
             {
-                Mark(camera, room.Center.ToGodot(), $"LEVE PARA A {room.Name.ToUpperInvariant()}  {Distance(room.Center.ToGodot()):0} m", Goal, 10f, true);
+                Mark(camera, room.Center.ToGodot(), $"LEVE PARA: {room.Name.ToUpperInvariant()}  {Distance(room.Center.ToGodot()):0} m", Goal, 10f, true);
             }
         }
         else if (waiting.Length == 0 && unloading)
         {
-            Mark(camera, new Vector3(0f, 1.8f, -26.4f), "ENCERRE A ENTREGA AQUI", Goal, 10f, true);
+            Mark(camera, _ship.Layout.Console.ToGodot() + Vector3.Up * 1.8f, "ENCERRE A ENTREGA AQUI", Goal, 10f, true);
         }
         else if (waiting.Length == 0 && stage == Stage.Loading)
         {
@@ -77,7 +77,7 @@ public partial class Markers : Control
     }
 
     private bool InPlace(Crate crate) =>
-        ShipLayout.Room(_ship.Voyage.Stage is Stage.Unloading or Stage.Delivered ? RoomId.Dock : RoomId.Cargo)
+        _ship.Layout.Room(_ship.Voyage.Stage is Stage.Unloading or Stage.Delivered ? RoomId.Dock : RoomId.Cargo)
             .Contains(crate.GlobalPosition.ToSim(), 0.1f);
 
     private float Distance(Vector3 place) => _player.GlobalPosition.DistanceTo(place);

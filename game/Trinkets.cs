@@ -18,11 +18,14 @@ public partial class Trinkets : Node3D
     public void Build(Ship ship)
     {
         _ship = ship;
-        var random = new Random(11);
-        foreach (var (room, x, z) in Spots())
+        foreach (var piece in _pieces.ToArray())
         {
-            var floor = ShipLayout.Room(room).Min.Y;
-            Add(random.Next(6), new Vector3(x, floor + 0.25f, z), random.NextSingle() * Mathf.Tau, double.MaxValue);
+            Remove(piece);
+        }
+        var random = new Random(11);
+        foreach (var spot in ship.Layout.Litter)
+        {
+            Add(random.Next(6), spot.ToGodot() + Vector3.Up * 0.25f, random.NextSingle() * Mathf.Tau, double.MaxValue);
         }
     }
 
@@ -81,7 +84,7 @@ public partial class Trinkets : Node3D
                 continue;
             }
             var place = body.GlobalPosition.ToSim();
-            if (ShipLayout.RoomAt(place) is not { } def || (def.Id == RoomId.Dock && !_ship.Voyage.Docked) ||
+            if (_ship.Layout.RoomAt(place) is not { } def || (def.Id == RoomId.Dock && !_ship.Voyage.Docked) ||
                 _ship.Breaches.Any(breach => breach.Room == def.Id && breach.WeldProgress < 0.6f &&
                     System.Numerics.Vector3.Distance(breach.Position, place) < breach.Radius + 0.12f))
             {
@@ -99,17 +102,6 @@ public partial class Trinkets : Node3D
         }
         Restlessness = _pieces.Count == 0 ? 0f : motion / _pieces.Count;
     }
-
-    private static IEnumerable<(RoomId, float, float)> Spots() =>
-    [
-        (RoomId.Bridge, -1.6f, -11.6f), (RoomId.Bridge, 1.4f, -8.2f), (RoomId.Bridge, -0.6f, -5.4f), (RoomId.Bridge, 3.1f, -9.8f),
-        (RoomId.Quarters, -2.2f, 1.9f), (RoomId.Quarters, -1.7f, 3.9f), (RoomId.Quarters, 1.8f, 0.8f), (RoomId.Quarters, 1.7f, 2.9f),
-        (RoomId.Quarters, -3.1f, 1.6f), (RoomId.Quarters, 0.9f, 5.2f), (RoomId.Quarters, 1.5f, -3f),
-        (RoomId.Cargo, -1.5f, -12.6f), (RoomId.Cargo, -2.2f, -14.9f), (RoomId.Cargo, 1.7f, -8.4f), (RoomId.Cargo, 2.6f, -9.9f), (RoomId.Cargo, -1.3f, -7.1f),
-        (RoomId.LifeSupport, 1.4f, -4.6f), (RoomId.LifeSupport, -1.2f, -1.2f), (RoomId.LifeSupport, 1.9f, -0.9f),
-        (RoomId.Reactor, 1.6f, 2.2f), (RoomId.Reactor, 2.5f, 5.9f), (RoomId.Reactor, -0.4f, 6.8f), (RoomId.Reactor, 0.9f, 1f),
-        (RoomId.Engine, 2.6f, 11.2f), (RoomId.Engine, -2.5f, 11.6f), (RoomId.Engine, 1.2f, 9.6f), (RoomId.Engine, -1.1f, 9.1f), (RoomId.Engine, 2.9f, 15.2f)
-    ];
 
     private RigidBody3D Add(int kind, Vector3 position, float turn, double expires)
     {

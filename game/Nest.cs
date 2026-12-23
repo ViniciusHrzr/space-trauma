@@ -58,7 +58,7 @@ public partial class Nest : Node3D
         var plan = GetViewport().GetCamera3D() as SchematicCamera;
         foreach (var node in _nodes.Values)
         {
-            node.Veiled = plan is not null && ShipLayout.Room(node.Creature.Room).Deck > plan.Deck;
+            node.Veiled = plan is not null && _main.Ship.Layout.Room(node.Creature.Room).Deck > plan.Deck;
         }
     }
 
@@ -82,7 +82,7 @@ public partial class Nest : Node3D
         }
     }
 
-    private void Sync()
+    public void Sync()
     {
         var creatures = _main.Ship.Creatures;
         foreach (var creature in creatures)

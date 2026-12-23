@@ -10,8 +10,6 @@ public partial class Main : Node3D
 
     private const float WorkReach = 3.6f;
 
-    public static readonly Vector3 SpawnPoint = new(0f, ShipLayout.UpperFloor + 0.95f, -1.5f);
-
     private readonly List<Crate> _crates = [];
     private readonly SchematicCamera _schematic = new();
     private readonly Hud _hud = new();
@@ -20,12 +18,14 @@ public partial class Main : Node3D
     private readonly MiniMap _map = new();
     private readonly Markers _markers = new();
     private readonly SpaceView _space = new();
-    private readonly HullView _hull = new();
+    private HullView _hull = new();
+    private ShipLayout? _fitted;
     private readonly Menu _menu = new();
     private readonly Godot.Environment _environment = new();
 
     public Ship Ship { get; private set; } = null!;
-    public ShipView View { get; } = new();
+    public ShipView View { get; private set; } = new();
+    public Vector3 SpawnPoint => Ship.Layout.Spawn.ToGodot();
     public Nest Nest { get; } = new();
     public Trinkets Trinkets { get; } = new();
     public Player Player { get; } = new();
@@ -34,11 +34,11 @@ public partial class Main : Node3D
     public Link Link { get; } = new() { Name = "Link" };
     public IReadOnlyList<Crate> Crates => _crates;
     public int SoundSkips => _sound.Skips;
-    public float SpaceError => _space.Locate(Ship.Voyage.Goal.ToGodot()).DistanceTo(Ship.Voyage.Local(Ship.Voyage.Goal).ToGodot() + ShipLayout.Pivot.ToGodot());
+    public float SpaceError => _space.Locate(Ship.Voyage.Goal.ToGodot()).DistanceTo(Ship.Voyage.Local(Ship.Voyage.Goal).ToGodot() + Ship.Layout.Pivot.ToGodot());
     public bool GateMarked => _hud.GateMarked;
     public int MarkersShown => _markers.Shown;
     public int LostCrates => _crates.Count(crate => crate.Lost);
-    public int CratesOnDock => _crates.Count(crate => !crate.Lost && ShipLayout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f));
+    public int CratesOnDock => _crates.Count(crate => !crate.Lost && Ship.Layout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f));
     public SandboxPanel? Sandbox { get; private set; }
     public bool Plan => _schematic.Active;
     public bool Running { get; private set; }
@@ -65,10 +65,6 @@ public partial class Main : Node3D
         BuildSpace();
         _space.Build(Ship);
         AddChild(_space);
-        _hull.Build(Ship);
-        AddChild(_hull);
-        AddChild(View);
-        View.Build(Ship);
         Dread.Build(this);
         AddChild(Dread);
         Ambience.Build(this);
@@ -76,16 +72,6 @@ public partial class Main : Node3D
         Nest.Build(this);
         AddChild(Nest);
         AddChild(Trinkets);
-        Trinkets.Build(Ship);
-        View.Torn += node =>
-        {
-            Trinkets.Scatter(node.GlobalPosition, node.GlobalBasis.Y, Vector3.Zero);
-            _sound.Impact(0.8f);
-        };
-        foreach (var door in View.Doors)
-        {
-            door.Moved += place => _sound.Door(Nearness(place));
-        }
         Link.Build(this);
         AddChild(Link);
         Link.Closed += Leave;
@@ -93,6 +79,7 @@ public partial class Main : Node3D
         Player.Controlled = false;
         AddChild(Player);
         BuildCargo();
+        Fit();
         AddChild(_schematic);
         _schematic.CullMask = ~(SpaceView.SpaceLayer | HullView.HullLayer);
         AddChild(_lens);
@@ -140,9 +127,63 @@ public partial class Main : Node3D
     public void OpenSandbox()
     {
         Ship.StartSandbox();
+        Swap(ShipLayout.Manta);
+    }
+
+    public void Swap(ShipLayout layout)
+    {
+        Ship.Refit(layout);
+        Fit();
+        Restart(true);
+        Sandbox?.QueueFree();
         Sandbox = new SandboxPanel();
         Sandbox.Build(this);
         AddChild(Sandbox);
+    }
+
+    public void Fit()
+    {
+        if (_fitted == Ship.Layout)
+        {
+            return;
+        }
+        var first = _fitted is null;
+        _fitted = Ship.Layout;
+        if (!first)
+        {
+            Nest.Sync();
+            Player.Respawn(SpawnPoint);
+            Dread.Clear();
+            Ambience.Fit();
+            _space.Fit();
+            foreach (var old in new Node3D[] { View, _hull })
+            {
+                RemoveChild(old);
+                old.QueueFree();
+            }
+            View = new ShipView();
+            _hull = new HullView();
+        }
+        _hull.Build(Ship);
+        AddChild(_hull);
+        AddChild(View);
+        View.Build(Ship);
+        View.Dimmer = Dread.LightFactor;
+        View.Torn += node =>
+        {
+            Trinkets.Scatter(node.GlobalPosition, node.GlobalBasis.Y, Vector3.Zero);
+            _sound.Impact(0.8f);
+        };
+        foreach (var door in View.Doors)
+        {
+            door.Moved += place => _sound.Door(Nearness(place));
+        }
+        Trinkets.Build(Ship);
+        _schematic.Decks = Ship.Layout.Decks;
+        foreach (var crate in _crates)
+        {
+            crate.Settle(Ship.Layout.DockSpots[crate.Id].ToGodot());
+        }
     }
 
     public void Joined()
@@ -185,10 +226,10 @@ public partial class Main : Node3D
             case RequestKind.Door when id >= 0 && id < Ship.Doors.Length:
                 Ship.Doors[id].Open = !Ship.Doors[id].Open;
                 break;
-            case RequestKind.Gravity when id >= 0 && id < ShipLayout.ShipRoomCount:
+            case RequestKind.Gravity when (RoomId)id != RoomId.Dock && Ship.Layout.Has((RoomId)id):
                 Ship.TurnGravity((RoomId)id);
                 break;
-            case RequestKind.RoomGravity when id >= 0 && id < Ship.Rooms.Length:
+            case RequestKind.RoomGravity when Ship.Layout.Has((RoomId)id):
                 Ship.TurnGravity((RoomId)id);
                 break;
             case RequestKind.ShipGravity when Enum.IsDefined((GravityMode)id):
@@ -349,7 +390,7 @@ public partial class Main : Node3D
         {
             var member = Ship.AddCrew(avatar.Peer);
             member.Position = avatar.GlobalPosition.ToSim();
-            member.Room = ShipLayout.RoomAt(member.Position.Value)?.Id;
+            member.Room = Ship.Layout.RoomAt(member.Position.Value)?.Id;
             Assist(avatar.Peer, avatar.State, delta);
         }
         ChoosePilot();
@@ -448,7 +489,7 @@ public partial class Main : Node3D
         Nest.React(happened);
         if (happened is Departed)
         {
-            foreach (var crate in _crates.Where(crate => !crate.Lost && ShipLayout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f)))
+            foreach (var crate in _crates.Where(crate => !crate.Lost && Ship.Layout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f)))
             {
                 crate.SetLost(true);
             }
@@ -462,7 +503,7 @@ public partial class Main : Node3D
             }
             Link.Shake(impact.Room, jolt);
         }
-        if (ShipVoice.Speak(happened, Ship.Working(SystemKind.Sensors)) is { } line)
+        if (ShipVoice.Speak(happened, Ship.Layout, Ship.Working(SystemKind.Sensors)) is { } line)
         {
             Link.Announce(line);
         }
@@ -528,7 +569,7 @@ public partial class Main : Node3D
                 continue;
             }
             var position = crate.GlobalPosition.ToSim();
-            if (ShipLayout.RoomAt(position) is not { } def)
+            if (Ship.Layout.RoomAt(position) is not { } def)
             {
                 crate.SetLost(true);
                 continue;
@@ -604,8 +645,7 @@ public partial class Main : Node3D
         for (var i = 0; i < 10; i++)
         {
             var crate = new Crate();
-            var column = i % 5;
-            crate.Build(i, new Vector3(-3.2f + i / 5 * 0.8f, 0.31f, -22f + column * 0.85f));
+            crate.Build(i, Ship.Layout.DockSpots[i].ToGodot());
             AddChild(crate);
             _crates.Add(crate);
         }

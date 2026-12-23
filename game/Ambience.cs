@@ -10,21 +10,12 @@ public partial class Ambience : Node3D
 
     private static readonly Task<(byte[][] Loops, byte[][][] Shots)> Data = Task.Run(Render);
 
-    private static readonly (AmbientLoop Loop, RoomId Room, Vector3 Place, float Level)[] Machines =
-    [
-        (AmbientLoop.Reactor, RoomId.Reactor, new Vector3(-2.2f, 1.2f, 4f), 3f),
-        (AmbientLoop.Engine, RoomId.Engine, new Vector3(0f, 1.2f, 13.5f), 3f),
-        (AmbientLoop.Bellows, RoomId.LifeSupport, new Vector3(-2.8f, 1.2f, -3f), 2f),
-        (AmbientLoop.Electronics, RoomId.Bridge, new Vector3(0f, 4.5f, -13f), 0f),
-        (AmbientLoop.Pipes, RoomId.Quarters, new Vector3(3.4f, 6f, 1f), -3f),
-        (AmbientLoop.Pipes, RoomId.Cargo, new Vector3(-3.4f, 2.6f, -11f), -4f)
-    ];
-
     private readonly List<AudioStreamPlayer3D> _machines = [];
     private readonly AudioStreamPlayer _hull = new();
     private readonly AudioStreamPlayer _vents = new();
     private readonly AudioStreamPlayer _hum = new();
     private Main _main = null!;
+    private (AmbientLoop Loop, RoomId Room, Vector3 Place, float Level)[] _sources = [];
     private AudioStreamWav[][] _shots = [];
     private float _wait = 2f;
 
@@ -34,7 +25,38 @@ public partial class Ambience : Node3D
 
     public static Task Prepare() => Data;
 
-    public void Build(Main main) => _main = main;
+    public void Build(Main main)
+    {
+        _main = main;
+        Fit();
+    }
+
+    public void Fit()
+    {
+        var layout = _main.Ship.Layout;
+        var quiet = layout.Has(RoomId.Quarters) ? RoomId.Quarters : RoomId.MedBay;
+        _sources =
+        [
+            Source(AmbientLoop.Reactor, SystemKind.Reactor, 3f),
+            Source(AmbientLoop.Engine, SystemKind.Engine, 3f),
+            Source(AmbientLoop.Bellows, SystemKind.LifeSupport, 2f),
+            Source(AmbientLoop.Electronics, SystemKind.Helm, 0f),
+            (AmbientLoop.Pipes, quiet, Corner(layout.Room(quiet)), -3f),
+            (AmbientLoop.Pipes, RoomId.Cargo, Corner(layout.Room(RoomId.Cargo)), -4f)
+        ];
+        for (var i = 0; i < _machines.Count; i++)
+        {
+            _machines[i].Position = _sources[i].Place;
+        }
+    }
+
+    private (AmbientLoop, RoomId, Vector3, float) Source(AmbientLoop loop, SystemKind kind, float level)
+    {
+        var def = _main.Ship.Find(kind).Def;
+        return (loop, def.Room, def.Position.ToGodot() + Vector3.Up * 1.2f, level);
+    }
+
+    private static Vector3 Corner(RoomDef room) => new(room.Max.X - 0.6f, room.Max.Y - 0.3f, room.Center.Z);
 
     public override void _Process(double delta)
     {
@@ -56,7 +78,7 @@ public partial class Ambience : Node3D
         Fade(_hum, powered ? -20f : Quiet, step);
         for (var i = 0; i < _machines.Count; i++)
         {
-            var (loop, room, _, level) = Machines[i];
+            var (loop, room, _, level) = _sources[i];
             var target = Alive(loop) ? level - 4f - (room == here ? 0f : WallLoss) : Quiet;
             if (loop == AmbientLoop.Engine && target > Quiet)
             {
@@ -94,7 +116,7 @@ public partial class Ambience : Node3D
             AddChild(bed);
             bed.Play();
         }
-        foreach (var (loop, _, place, _) in Machines)
+        foreach (var (loop, _, place, _) in _sources)
         {
             var machine = new AudioStreamPlayer3D
             {
@@ -119,7 +141,7 @@ public partial class Ambience : Node3D
         }
         var kind = (AmbientShot)(GD.Randi() % (uint)_shots.Length);
         var options = _shots[(int)kind];
-        var def = ShipLayout.Room(room);
+        var def = _main.Ship.Layout.Room(room);
         var side = GD.Randf() < 0.5f ? def.Min.X : def.Max.X;
         var player = new AudioStreamPlayer3D
         {

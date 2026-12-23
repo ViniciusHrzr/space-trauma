@@ -82,7 +82,7 @@ public partial class SandboxPanel : CanvasLayer
         {
             return;
         }
-        _target.Text = $"MODO DE TESTES   Sala: {ShipLayout.Room(Target).Name}";
+        _target.Text = $"MODO DE TESTES   Sala: {Ship.Layout.Room(Target).Name}";
         _noticeTime -= delta;
         if (_noticeTime <= 0d)
         {
@@ -117,10 +117,12 @@ public partial class SandboxPanel : CanvasLayer
         var group = new ButtonGroup();
         var here = Pick("Sala", "Onde estou", group, () => _chosen = null);
         here.ButtonPressed = true;
-        Row("Sala", here, Pick("Sala", "Ponte", group, () => _chosen = RoomId.Bridge),
-            Pick("Sala", "Alojam.", group, () => _chosen = RoomId.Quarters));
-        Row("", Pick("Sala", "Carga", group, () => _chosen = RoomId.Cargo), Pick("Sala", "Suporte", group, () => _chosen = RoomId.LifeSupport),
-            Pick("Sala", "Reator", group, () => _chosen = RoomId.Reactor), Pick("Sala", "Motor", group, () => _chosen = RoomId.Engine));
+        var rooms = Ship.Layout.Rooms.Where(room => room.Id != RoomId.Dock)
+            .Select(room => (Control)Pick("Sala", room.Name, group, () => _chosen = room.Id)).Prepend(here);
+        foreach (var (index, line) in rooms.Chunk(3).Index())
+        {
+            Row(index == 0 ? "Sala" : "", line);
+        }
     }
 
     private void BuildHazards()
@@ -190,6 +192,7 @@ public partial class SandboxPanel : CanvasLayer
 
     private void BuildShip()
     {
+        Row("Nave", ShipLayout.All.Select(layout => (Control)Press("Nave", layout.Name, () => _main.Swap(layout), () => Ship.Layout != layout)).ToArray());
         Row("Viagem", Press("Viagem", "Soltar da doca", Depart, () => Ship.Voyage.Stage == Stage.Loading),
             Press("Viagem", "Voltar à doca", Ship.ReturnToDock, () => Ship.Voyage.Stage != Stage.Loading));
         Row("Sorteio", Switch("Sorteio", "Emergências", on => Ship.Emergencies.Enabled = on, () => Ship.Emergencies.Enabled),
@@ -245,10 +248,10 @@ public partial class SandboxPanel : CanvasLayer
         }
     }
 
-    private static void Stow(Crate crate)
+    private void Stow(Crate crate)
     {
         crate.ReturnHome();
-        crate.GlobalPosition = new Vector3(2.2f - crate.Id / 5 * 0.8f, 0.31f, -14.8f + crate.Id % 5 * 0.85f);
+        crate.GlobalPosition = Ship.Layout.CargoSpots[crate.Id].ToGodot();
     }
 
     private Crate? Nearest() => _main.Crates.Where(crate => crate.Holder == 0)
@@ -264,7 +267,7 @@ public partial class SandboxPanel : CanvasLayer
         }
         var player = _main.Player;
         var place = player.GlobalPosition - player.GlobalBasis.Z * 1.2f + player.GlobalBasis.Y * 0.3f;
-        if (ShipLayout.RoomAt(player.GlobalPosition.ToSim()) is { } room)
+        if (Ship.Layout.RoomAt(player.GlobalPosition.ToSim()) is { } room)
         {
             var margin = Vector3.One * 0.4f;
             place = place.Clamp(room.Min.ToGodot() + margin, room.Max.ToGodot() - margin);

@@ -15,8 +15,9 @@ public partial class Probe
         await Ticks(30);
         var panel = _main.Sandbox!;
         Check("menu abre o painel", ship.Sandbox && panel is { Opened: true } && _main.Running);
-        Check("onde estou é a sala do jogador", panel.Target == RoomId.Quarters);
-        Tap(panel, "Sala Motor");
+        Check("teste começa na Arraia", ship.Layout == ShipLayout.Manta && player.IsOnFloor() && _main.CratesOnDock == 10);
+        Check("onde estou é a sala do jogador", panel.Target == RoomId.Corridor);
+        Tap(panel, "Sala Motores");
         Check("painel troca a sala alvo", panel.Target == RoomId.Engine);
         Tap(panel, "Casco Abrir rombo");
         await Ticks(5);
@@ -50,7 +51,7 @@ public partial class Probe
         Tap(panel, "Tripulação Imortal", true);
         Tap(panel, "Ar Vácuo");
         await Ticks(1);
-        Check("ar some da sala", ship.Room(RoomId.Quarters).Pressure < Tuning.StandardPressure * 0.5f);
+        Check("ar some da sala", ship.Room(RoomId.Corridor).Pressure < Tuning.StandardPressure * 0.5f);
         Tap(panel, "Temperatura Gelar");
         Tap(panel, "Reator Quebrar");
         await Ticks(60);
@@ -85,9 +86,48 @@ public partial class Probe
         Tap(panel, "Tudo Recomeçar");
         await Ticks(5);
         Check("recomeçar mantém o modo de testes", ship.Sandbox && _main.CratesOnDock == 10 && !ship.Emergencies.Enabled);
+        await VerifyWalk(player);
+        Tap(panel, "Nave Cargueiro");
+        await Ticks(40);
+        panel = _main.Sandbox!;
+        Check("painel troca para o cargueiro", ship.Layout == ShipLayout.Freighter && ship.Sandbox && player.Room == RoomId.Quarters && player.IsOnFloor() && _main.CratesOnDock == 10);
+        Tap(panel, "Sala Alojamento");
+        Tap(panel, "Casco Abrir rombo");
+        await Ticks(5);
+        Tap(panel, "Nave Arraia");
+        await Ticks(40);
+        panel = _main.Sandbox!;
+        Check("painel volta para a Arraia sem restos", ship.Layout == ShipLayout.Manta && _main.View.Breaches.Count == 0 && player.Room == RoomId.Corridor && player.IsOnFloor() && _main.CratesOnDock == 10);
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.F1, Pressed = true });
         await Ticks(5);
         Check("F1 fecha o painel", !panel.Opened);
+    }
+
+    private async Task VerifyWalk(Player player)
+    {
+        foreach (var door in _main.Ship.Doors)
+        {
+            door.Open = true;
+        }
+        var hub = new Vector3(0f, 0.95f, 0f);
+        var stern = new Vector3(0f, 0.95f, 7.2f);
+        foreach (var (room, from, way) in new[]
+                 {
+                     (RoomId.MedBay, hub, Vector3.Left), (RoomId.Cargo, hub, Vector3.Right), (RoomId.Bridge, hub, Vector3.Forward),
+                     (RoomId.Engine, hub, Vector3.Back), (RoomId.LifeSupport, stern, Vector3.Left), (RoomId.Reactor, stern, Vector3.Right)
+                 })
+        {
+            player.Respawn(from);
+            player.LookAlong(way);
+            await Ticks(10);
+            await Hold(Controls.Forward, 110);
+            Check($"passa a pé para {_main.Ship.Layout.Room(room).Name}", player.Room == room);
+        }
+        player.Respawn(new Vector3(8f, 0.95f, 0f));
+        player.LookAlong(Vector3.Right);
+        await Ticks(10);
+        await Hold(Controls.Forward, 110);
+        Check("passa a pé pela escotilha", player.Room == RoomId.Dock);
     }
 
     private async Task VerifySandboxHost()
@@ -99,7 +139,7 @@ public partial class Probe
         var panel = _main.Sandbox!;
         await Until("convidado entra no teste", () => _main.Link.Avatars.Count == 1, 40f);
         await Ticks(120);
-        Tap(panel, "Sala Motor");
+        Tap(panel, "Sala Motores");
         Tap(panel, "Casco Abrir rombo");
         Tap(panel, "Gravidade Teto");
         await Ticks(180);
@@ -118,6 +158,7 @@ public partial class Probe
         await Until("convidado entra", () => _main.Running, 10f);
         Check("convidado não recebe o painel", _main.Sandbox is null);
         await Until("convidado é avisado do teste", () => _main.LastLine.Contains("teste"), 5f);
+        await Until("convidado recebe a Arraia", () => ship.Layout == ShipLayout.Manta && _main.Player.Room == RoomId.Corridor, 5f);
         await Until("rombo do painel chega", () => _main.View.Breaches.Count == 1 && ship.Breaches[0].Room == RoomId.Engine, 15f);
         await Until("gravidade do painel chega", () => ship.Room(RoomId.Engine).GravityMode == GravityMode.Up, 5f);
         await Until("conserto geral chega", () => _main.View.Breaches.Count == 0 && ship.Room(RoomId.Engine).GravityMode == GravityMode.Down, 15f);

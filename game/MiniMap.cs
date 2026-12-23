@@ -13,6 +13,9 @@ public partial class MiniMap : Control
     private Link _link = null!;
     private Func<IEnumerable<Vector3>> _crates = () => [];
     private double _time;
+    private ShipLayout? _layout;
+    private Vector2 _center;
+    private float _scale;
 
     public void Build(Ship ship, Player player, Link link, Func<IEnumerable<Vector3>> crates)
     {
@@ -34,6 +37,10 @@ public partial class MiniMap : Control
 
     public override void _Draw()
     {
+        if (_layout != _ship.Layout)
+        {
+            Fit();
+        }
         var font = ThemeDB.FallbackFont;
         var sensors = _ship.Working(SystemKind.Sensors);
         DrawRect(new Rect2(Vector2.Zero, Frame), new Color(0.02f, 0.035f, 0.03f, 0.82f));
@@ -53,9 +60,9 @@ public partial class MiniMap : Control
         }
         foreach (var door in _ship.Doors.Where(door => door.Def.Id != ShipLayout.DockDoor || _ship.Voyage.Docked))
         {
-            var deck = ShipLayout.Room(door.Def.A).Deck;
+            var deck = _ship.Layout.Room(door.Def.A).Deck;
             var color = door.Open ? new Color("4fd694") : new Color("d0952c");
-            DrawCircle(Flat(door.Def.Center.ToGodot() with { Y = ShipLayout.Room(door.Def.A).Min.Y }, deck), 2.2f, sensors ? color : new Color("46504a"));
+            DrawCircle(Flat(door.Def.Center.ToGodot() with { Y = _ship.Layout.Room(door.Def.A).Min.Y }, deck), 2.2f, sensors ? color : new Color("46504a"));
         }
         foreach (var crate in _crates())
         {
@@ -138,13 +145,25 @@ public partial class MiniMap : Control
         DrawString(ThemeDB.FallbackFont, place + new Vector2(-2.5f, 4.5f), text, HorizontalAlignment.Left, -1f, 12, Colors.Black);
     }
 
-    private static Vector2 Flat(Vector3 place) => Flat(place, place.Y > ShipLayout.UpperFloor - 0.2f ? 1 : 0);
-
-    private static Vector2 Flat(Vector3 place, int deck)
+    private void Fit()
     {
-        const float scale = 5.1f;
+        _layout = _ship.Layout;
+        (_scale, _center) = (1f, Vector2.Zero);
+        var corners = _layout.Rooms.SelectMany(room => new[] { room.Min, room.Max, room.Min with { X = room.Max.X }, room.Max with { X = room.Min.X } }
+            .Select(corner => Flat(corner.ToGodot() with { Y = room.Min.Y }, 0))).ToArray();
+        var low = corners.Aggregate((a, b) => a.Min(b));
+        var high = corners.Aggregate((a, b) => a.Max(b));
+        var rise = (_layout.Decks - 1) * DeckGap * 24f;
+        _scale = Mathf.Min(5.1f, Mathf.Min((Frame.X - 36f) / (high.X - low.X), (Frame.Y - 60f - rise) / (high.Y - low.Y)));
+        _center = new Vector2(Frame.X * 0.5f, (Frame.Y + rise) * 0.5f + 12f) - (low + high) * 0.5f * _scale;
+    }
+
+    private Vector2 Flat(Vector3 place) => Flat(place, place.Y > ShipLayout.UpperFloor - 0.2f ? _layout!.Decks - 1 : 0);
+
+    private Vector2 Flat(Vector3 place, int deck)
+    {
         var side = (place.X - place.Z * 0.92f) * 0.866f;
         var depth = (place.X * 0.9f + place.Z * 0.92f) * 0.5f;
-        return new Vector2(145f + side * scale, 148f + depth * scale - deck * DeckGap * 24f);
+        return _center + new Vector2(side, depth) * _scale + Vector2.Up * (deck * DeckGap * 24f);
     }
 }

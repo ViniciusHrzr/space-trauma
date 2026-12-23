@@ -70,8 +70,6 @@ public static class Tuning
     public const float DockDistance = 45f;
     public const float DockSpeed = 12f;
 
-    public const float HullReach = 13f;
-    public const float HullRadius = 5.5f;
     public const float CollisionPause = 1.5f;
     public const float CollisionSpin = 0.05f;
 

@@ -30,6 +30,23 @@ public partial class HullView : Node3D
     public void Build(Ship ship)
     {
         _ship = ship;
+        if (ship.Layout == ShipLayout.Manta)
+        {
+            BuildManta();
+        }
+        else
+        {
+            BuildFreighter();
+        }
+        BuildPilotView();
+        foreach (var part in FindChildren("*", "GeometryInstance3D", true, false).Cast<GeometryInstance3D>())
+        {
+            part.Layers = HullLayer;
+        }
+    }
+
+    private void BuildFreighter()
+    {
         var plate = Shapes.Steel("4b545c", 0.4f, 3f, 2f);
         var dark = Shapes.Steel("262c32", 0.5f, 4f, 3f, rivets: false);
         var accent = Shapes.Steel("5a646c", 0.4f, 4f, 3f, rivets: false);
@@ -73,21 +90,25 @@ public partial class HullView : Node3D
         AddChild(Shapes.Rod(new Vector3(2.9f, 6.6f, 3.4f), new Vector3(2.9f, 10f, 3.8f), 0.05f, dark));
         AddChild(Shapes.Ball(0.12f, new Vector3(2.9f, 10f, 3.8f), _red, 6));
         AddChild(Shapes.Box(new Vector3(2.4f, 0.8f, 3f), new Vector3(1.6f, 6.9f, -2.4f), dark));
+    }
+
+    private void BuildPilotView()
+    {
+        var plate = Shapes.Steel("4b545c", 0.4f, 3f, 2f);
+        var dark = Shapes.Steel("262c32", 0.5f, 4f, 3f, rivets: false);
+        var eye = _ship.Layout.PilotEye.ToGodot();
+        var nose = _ship.Layout == ShipLayout.Manta ? new Vector3(2.4f, 0.2f, -17f) : new Vector3(3.4f, 3.1f, -16.6f);
         AddChild(_canopy);
         foreach (var side in new[] { -1f, 1f })
         {
-            _canopy.AddChild(Shapes.Box(new Vector3(0.12f, 3.4f, 0.1f), new Vector3(side * 0.66f, ShipLayout.UpperFloor + 1.6f, -15.6f), dark));
-            _canopy.AddChild(Shapes.Box(new Vector3(0.03f, 3.4f, 0.12f), new Vector3(side * 0.6f, ShipLayout.UpperFloor + 1.6f, -15.6f), plate));
-        }
-        foreach (var part in FindChildren("*", "GeometryInstance3D", true, false).Cast<GeometryInstance3D>())
-        {
-            part.Layers = HullLayer;
-        }
-        foreach (var side in new[] { -1f, 1f })
-        {
+            if (_ship.Layout == ShipLayout.Freighter)
+            {
+                _canopy.AddChild(Shapes.Box(new Vector3(0.12f, 3.4f, 0.1f), eye + new Vector3(side * 0.66f, 0f, -1.2f), dark));
+                _canopy.AddChild(Shapes.Box(new Vector3(0.03f, 3.4f, 0.12f), eye + new Vector3(side * 0.6f, 0f, -1.2f), plate));
+            }
             AddChild(new SpotLight3D
             {
-                Position = new Vector3(side * 3.4f, 3.1f, -16.6f),
+                Position = nose with { X = side * nose.X },
                 SpotRange = 320f,
                 SpotAngle = 24f,
                 SpotAttenuation = 0.4f,
@@ -103,6 +124,7 @@ public partial class HullView : Node3D
     {
         _time += delta;
         var voyage = _ship.Voyage;
+        _flank.Visible = !voyage.Docked;
         var burning = voyage.Stage == Stage.Travel && _ship.Working(SystemKind.Engine);
         _burn = Mathf.Lerp(_burn, burning ? 0.12f + Mathf.Abs(voyage.Throttle) : 0f, Mathf.Min(1f, (float)delta * 5f));
         foreach (var plume in _plumes)

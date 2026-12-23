@@ -16,10 +16,10 @@ public sealed partial class Ship
 
     public Breach TearHull(RoomId id)
     {
-        var room = ShipLayout.Room(id);
+        var room = Layout.Room(id);
         var face = room.ExteriorFaces[_random.Next(room.ExteriorFaces.Length)];
         var point = ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f));
-        return OpenBreach(id, face, ShipLayout.AwayFromGlass(room, face, point), Between(0.3f, 0.5f));
+        return OpenBreach(id, face, Layout.AwayFromGlass(room, face, point), Between(0.3f, 0.5f));
     }
 
     public void SealHull(RoomId id)
@@ -33,7 +33,7 @@ public sealed partial class Ship
 
     public Fire IgniteIn(RoomId id)
     {
-        var center = ShipLayout.Room(id).Center;
+        var center = Layout.Room(id).Center;
         return Ignite(id, FloorPoint(id, center, Between(0.8f, 2.4f)));
     }
 

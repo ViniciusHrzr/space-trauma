@@ -35,7 +35,6 @@ public partial class DreadNode : Node3D
         _main = main;
         AudioSpace.Setup();
         DreadSounds.Prepare();
-        main.View.Dimmer = LightFactor;
     }
 
     public void Announce(DreadCue cue)
@@ -113,7 +112,7 @@ public partial class DreadNode : Node3D
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Stir(int kind, int crew, int room, Vector3 position, float seconds, int seed)
     {
-        if (_main.Link.Settled && Enum.IsDefined((DreadKind)kind) && Enum.IsDefined((RoomId)room))
+        if (_main.Link.Settled && Enum.IsDefined((DreadKind)kind) && _main.Ship.Layout.Has((RoomId)room))
         {
             Begin(new DreadCue((DreadKind)kind, crew, (RoomId)room, position.ToSim(), seconds, seed));
         }
@@ -192,7 +191,7 @@ public partial class DreadNode : Node3D
     private void Crawl(Vector3 place, RoomId room, int seed)
     {
         var player = Play(DreadSound.Scrape, seed, place, 3f, 9f);
-        var def = ShipLayout.Room(room);
+        var def = _main.Ship.Layout.Room(room);
         var end = place + Vector3.Back * (seed % 2 == 0 ? 3f : -3f);
         end.Z = Mathf.Clamp(end.Z, def.Min.Z, def.Max.Z);
         player.CreateTween().TweenProperty(player, "position", end, 3.4d);
@@ -332,16 +331,16 @@ public partial class DreadNode : Node3D
     private bool Seen(Transform3D ears) =>
         (-ears.Basis.Z).Dot((_stalker - ears.Origin).Normalized()) > LookLimit;
 
-    private static Vector3 Inside(RoomId room, Vector3 place)
+    private Vector3 Inside(RoomId room, Vector3 place)
     {
-        var def = ShipLayout.Room(room);
+        var def = _main.Ship.Layout.Room(room);
         var margin = Vector3.One * 0.4f;
         return place.Clamp(def.Min.ToGodot() + margin, def.Max.ToGodot() - margin);
     }
 
-    private static Vector3 LampOf(RoomId room)
+    private Vector3 LampOf(RoomId room)
     {
-        var def = ShipLayout.Room(room);
+        var def = _main.Ship.Layout.Room(room);
         return new Vector3(def.Center.X, def.Max.Y - 0.45f, def.Center.Z);
     }
 }

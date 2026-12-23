@@ -8,6 +8,7 @@ public static class Snapshot
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
+        writer.Write(ship.Layout.Id);
         writer.Write(ship.AirReserve);
         writer.Write(ship.ReactorHeat);
         writer.Write(ship.Tripped);
@@ -94,6 +95,11 @@ public static class Snapshot
     public static void Apply(Ship ship, byte[] data)
     {
         using var reader = new BinaryReader(new MemoryStream(data));
+        var layout = ShipLayout.Of(reader.ReadByte());
+        if (ship.Layout != layout)
+        {
+            ship.Refit(layout);
+        }
         ship.AirReserve = reader.ReadSingle();
         ship.ReactorHeat = reader.ReadSingle();
         ship.Tripped = reader.ReadBoolean();

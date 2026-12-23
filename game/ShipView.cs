@@ -48,7 +48,7 @@ public partial class ShipView : Node3D
         AddChild(_dock);
         _dock.AddChild(_dockCeiling);
         var console = new ConsoleNode();
-        console.Build(new Vector3(0f, 0f, -26.4f));
+        console.Build(ship.Layout.Console.ToGodot());
         _dock.AddChild(console);
         foreach (var room in ship.Rooms)
         {
@@ -58,7 +58,7 @@ public partial class ShipView : Node3D
         {
             var node = new DoorNode();
             node.Build(door);
-            _decks[ShipLayout.Room(door.Def.A).Deck].AddChild(node);
+            _decks[_ship.Layout.Room(door.Def.A).Deck].AddChild(node);
             _doors.Add(node);
             if (door.Def.IsHatch)
             {
@@ -69,7 +69,7 @@ public partial class ShipView : Node3D
         {
             var node = new MachineNode();
             node.Build(ship, system, _machines.Count);
-            _decks[ShipLayout.Room(system.Def.Room).Deck].AddChild(node);
+            _decks[_ship.Layout.Room(system.Def.Room).Deck].AddChild(node);
             _machines.Add(node);
         }
     }
@@ -86,7 +86,7 @@ public partial class ShipView : Node3D
                 lamp.Kick(change * (id == room ? 1.4f : 0.7f));
             }
         }
-        foreach (var other in ShipLayout.Rooms.Where(other => other.Id != RoomId.Dock || _ship.Voyage.Docked))
+        foreach (var other in _ship.Layout.Rooms.Where(other => other.Id != RoomId.Dock || _ship.Voyage.Docked))
         {
             Drizzle(other, other.Id == room ? 90 : 36);
         }
@@ -97,7 +97,7 @@ public partial class ShipView : Node3D
         var dust = Shapes.Burst(amount, 2.4f, 0.5f, 0.02f, Shapes.Paint("6a5c48", 0f, 1f), _ship.GravityIn(room.Id).ToGodot() * 0.35f);
         dust.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box;
         dust.EmissionBoxExtents = new Vector3(room.Size.X * 0.45f, 0.1f, room.Size.Z * 0.45f);
-        dust.Position = new Vector3(0f, room.Max.Y - 0.25f, room.Center.Z);
+        dust.Position = new Vector3(room.Center.X, room.Max.Y - 0.25f, room.Center.Z);
         dust.Explosiveness = 0.6f;
         AddChild(dust);
         dust.Finished += dust.QueueFree;
@@ -168,15 +168,15 @@ public partial class ShipView : Node3D
         }
         foreach (var (room, label) in _labels)
         {
-            label.Visible = schematic && ShipLayout.Room(room).Deck == deck;
+            label.Visible = schematic && _ship.Layout.Room(room).Deck == deck;
         }
         foreach (var node in _breaches.Values)
         {
-            node.Visible = !schematic || ShipLayout.Room(node.Breach.Room).Deck <= deck;
+            node.Visible = !schematic || _ship.Layout.Room(node.Breach.Room).Deck <= deck;
         }
         foreach (var node in _fires.Values)
         {
-            node.Visible = !schematic || ShipLayout.Room(node.Fire.Room).Deck <= deck;
+            node.Visible = !schematic || _ship.Layout.Room(node.Fire.Room).Deck <= deck;
         }
     }
 
@@ -252,6 +252,8 @@ public partial class ShipView : Node3D
         RoomId.Cargo => new Color("e6dcc0"),
         RoomId.LifeSupport => new Color("c0ecd8"),
         RoomId.Reactor => new Color("ffbe90"),
+        RoomId.MedBay => new Color("dcf0f4"),
+        RoomId.Corridor => new Color("d8e2e4"),
         _ => new Color("ffc490")
     };
 
@@ -261,8 +263,9 @@ public partial class ShipView : Node3D
         {
             BuildFace(room, face);
         }
-        var floor = new Node3D();
-        var ceiling = new Node3D();
+        var middle = Vector3.Right * room.Center.X;
+        var floor = new Node3D { Position = middle };
+        var ceiling = new Node3D { Position = middle };
         FloorOf(room).AddChild(floor);
         CeilingOf(room).AddChild(ceiling);
         new Dressing(_ship, room, floor, ceiling).Build();
@@ -272,16 +275,16 @@ public partial class ShipView : Node3D
         _lamps[room.Id] = new[] { -spread, spread }.Select(offset =>
         {
             var lamp = new Lamp();
-            lamp.Build(_ship, room.Id, new Vector3(offset > 0f ? 0.35f : -0.35f, top - 0.04f, center.Z + (room.Id == RoomId.Bridge && offset < 0f ? -0.9f : offset)));
+            lamp.Build(_ship, room.Id, middle + new Vector3(offset > 0f ? 0.35f : -0.35f, top - 0.04f, center.Z + (room.Id == RoomId.Bridge && offset < 0f ? -0.9f : offset)));
             FloorOf(room).AddChild(lamp);
             return lamp;
         }).ToArray();
-        var beacon = new Beacon { Position = new Vector3(-1.4f, top - 0.32f, room.Max.Z - 0.4f) };
+        var beacon = new Beacon { Position = middle + new Vector3(-1.4f, top - 0.32f, room.Max.Z - 0.4f) };
         _beacons[room.Id] = beacon;
         FloorOf(room).AddChild(beacon);
         var label = new Label3D
         {
-            Position = new Vector3(0f, room.Min.Y + 2.2f, center.Z),
+            Position = new Vector3(center.X, room.Min.Y + 2.2f, center.Z),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
             FixedSize = false,
@@ -328,9 +331,9 @@ public partial class ShipView : Node3D
         }
     }
 
-    private static Opening? FindOpening(RoomDef room, Face face)
+    private Opening? FindOpening(RoomDef room, Face face)
     {
-        if (ShipLayout.Windows.FirstOrDefault(window => window.Room == room.Id && window.Face == face) is { } glass)
+        if (_ship.Layout.Windows.FirstOrDefault(window => window.Room == room.Id && window.Face == face) is { } glass)
         {
             var span = face switch
             {
@@ -340,7 +343,7 @@ public partial class ShipView : Node3D
             };
             return new Opening(glass.Center.ToGodot(), span, true);
         }
-        foreach (var door in ShipLayout.Doors)
+        foreach (var door in _ship.Layout.Doors)
         {
             if (door.A != room.Id && door.B != room.Id)
             {
@@ -348,13 +351,15 @@ public partial class ShipView : Node3D
             }
             var center = door.Center.ToGodot();
             var toward = center - room.Center.ToGodot();
-            var side = door.IsHatch
-                ? toward.Y < 0f ? Face.Down : Face.Up
+            var sideways = door.Axis == System.Numerics.Vector3.UnitX;
+            var side = door.IsHatch ? toward.Y < 0f ? Face.Down : Face.Up
+                : sideways ? toward.X < 0f ? Face.Left : Face.Right
                 : toward.Z < 0f ? Face.Front : Face.Back;
             if (side == face)
             {
                 return new Opening(center, door.IsHatch
                     ? new Vector3(door.Size.X, 1f, door.Size.Y)
+                    : sideways ? new Vector3(1f, door.Size.Y, door.Size.X)
                     : new Vector3(door.Size.X, door.Size.Y, 1f), false);
             }
         }

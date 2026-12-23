@@ -70,11 +70,11 @@ public sealed class DreadDirector(int seed)
     public DreadCue Make(Ship ship, DreadKind kind, int crewId = DreadCue.Everyone, RoomId? target = null)
     {
         var def = target is { } chosen
-            ? ShipLayout.Room(chosen)
-            : ShipLayout.Room(ship.FindCrew(crewId)?.Room ?? OccupiedRoom(ship));
+            ? ship.Layout.Room(chosen)
+            : ship.Layout.Room(ship.FindCrew(crewId)?.Room ?? OccupiedRoom(ship));
         if (def.ExteriorFaces.Length == 0)
         {
-            def = ShipLayout.Room(RoomId.Cargo);
+            def = ship.Layout.Room(RoomId.Cargo);
         }
         var position = def.Center;
         if (kind is DreadKind.Knock or DreadKind.Scrape or DreadKind.Groan)

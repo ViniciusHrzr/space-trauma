@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace SpaceTrauma.Sim;
 
-public enum RoomId { Bridge, Quarters, Cargo, LifeSupport, Reactor, Engine, Dock }
+public enum RoomId { Bridge, Quarters, Cargo, LifeSupport, Reactor, Engine, Dock, MedBay, Corridor }
 
 public enum Face { Left, Right, Down, Up, Front, Back }
 
@@ -22,8 +22,10 @@ public sealed record RoomDef(RoomId Id, string Name, int Deck, Vector3 Min, Vect
         point.Z >= Min.Z - margin && point.Z <= Max.Z + margin;
 }
 
-public sealed record DoorDef(int Id, RoomId A, RoomId B, Vector3 Center, Vector2 Size, bool IsHatch)
+public sealed record DoorDef(int Id, RoomId A, RoomId B, Vector3 Center, Vector2 Size, Vector3 Axis)
 {
+    public bool IsHatch => Axis == Vector3.UnitY;
+    public Vector3 Across => Axis == Vector3.UnitX ? Vector3.UnitZ : Vector3.UnitX;
     public float Area => Size.X * Size.Y;
 }
 
@@ -31,79 +33,47 @@ public sealed record WindowDef(RoomId Room, Face Face, Vector3 Center, Vector2 S
 
 public sealed record SystemDef(SystemKind Kind, RoomId Room, Vector3 Position);
 
-public static class ShipLayout
+public sealed record Spine(Vector3 Center, Vector3 Reach);
+
+public sealed partial class ShipLayout
 {
-    public const int ShipRoomCount = 6;
     public const int DockDoor = 6;
-    public const float HalfWidth = 4f;
     public const float WallThickness = 0.3f;
     public const float LowerFloor = 0f;
     public const float LowerCeiling = 3f;
     public const float UpperFloor = 3.3f;
     public const float UpperCeiling = 6.3f;
 
-    public static readonly Vector3 Pivot = new(0f, 3.2f, 0f);
+    public static IReadOnlyList<ShipLayout> All => [Freighter, Manta];
 
-    public static readonly RoomDef[] Rooms =
-    [
-        new(RoomId.Bridge, "Ponte", 1, new(-HalfWidth, UpperFloor, -14f), new(HalfWidth, UpperCeiling, -4.15f),
-            [Face.Left, Face.Right, Face.Up, Face.Front]),
-        new(RoomId.Quarters, "Alojamento", 1, new(-HalfWidth, UpperFloor, -3.85f), new(HalfWidth, UpperCeiling, 6f),
-            [Face.Left, Face.Right, Face.Up, Face.Back]),
-        new(RoomId.Cargo, "Carga", 0, new(-HalfWidth, LowerFloor, -16f), new(HalfWidth, LowerCeiling, -6.15f),
-            [Face.Left, Face.Right, Face.Down]),
-        new(RoomId.LifeSupport, "Suporte de vida", 0, new(-HalfWidth, LowerFloor, -5.85f), new(HalfWidth, LowerCeiling, -0.15f),
-            [Face.Left, Face.Right, Face.Down]),
-        new(RoomId.Reactor, "Reator", 0, new(-HalfWidth, LowerFloor, 0.15f), new(HalfWidth, LowerCeiling, 7.85f),
-            [Face.Left, Face.Right, Face.Down]),
-        new(RoomId.Engine, "Motor", 0, new(-HalfWidth, LowerFloor, 8.15f), new(HalfWidth, LowerCeiling, 16f),
-            [Face.Left, Face.Right, Face.Down, Face.Back]),
-        new(RoomId.Dock, "Doca", 0, new(-HalfWidth, LowerFloor, -27f), new(HalfWidth, LowerCeiling, -16.3f), [])
-    ];
+    public required byte Id { get; init; }
+    public required string Name { get; init; }
+    public required RoomDef[] Rooms { get; init; }
+    public required DoorDef[] Doors { get; init; }
+    public required SystemDef[] Systems { get; init; }
+    public required WindowDef[] Windows { get; init; }
+    public required Vector3 Pivot { get; init; }
+    public required Vector3 Spawn { get; init; }
+    public required Vector3 Console { get; init; }
+    public required Vector3 PilotEye { get; init; }
+    public required Vector3 ChaseOffset { get; init; }
+    public required Spine[] Spines { get; init; }
+    public required float HullRadius { get; init; }
+    public required float HullSpan { get; init; }
+    public required Vector3[] DockSpots { get; init; }
+    public required Vector3[] CargoSpots { get; init; }
+    public required Vector3[] Litter { get; init; }
 
-    public static readonly DoorDef[] Doors =
-    [
-        new(0, RoomId.Bridge, RoomId.Quarters, new(0f, UpperFloor + 1.1f, -4f), new(1.4f, 2.2f), false),
-        new(1, RoomId.Cargo, RoomId.LifeSupport, new(0f, 1.1f, -6f), new(1.4f, 2.2f), false),
-        new(2, RoomId.LifeSupport, RoomId.Reactor, new(0f, 1.1f, 0f), new(1.4f, 2.2f), false),
-        new(3, RoomId.Reactor, RoomId.Engine, new(0f, 1.1f, 8f), new(1.4f, 2.2f), false),
-        new(4, RoomId.Bridge, RoomId.Cargo, new(-2.9f, 3.15f, -9f), new(1.4f, 1.4f), true),
-        new(5, RoomId.Quarters, RoomId.LifeSupport, new(2.9f, 3.15f, -2f), new(1.4f, 1.4f), true),
-        new(DockDoor, RoomId.Cargo, RoomId.Dock, new(0f, 1.1f, -16.15f), new(1.8f, 2.2f), false)
-    ];
+    public int ShipRoomCount => Rooms.Length - 1;
+    public int Decks => Rooms.Max(room => room.Deck) + 1;
 
-    public static readonly SystemDef[] Systems =
-    [
-        new(SystemKind.Reactor, RoomId.Reactor, new(-2.2f, 0f, 4f)),
-        new(SystemKind.Engine, RoomId.Engine, new(0f, 0f, 13.5f)),
-        new(SystemKind.LifeSupport, RoomId.LifeSupport, new(-2.8f, 0f, -3f)),
-        new(SystemKind.Sensors, RoomId.Bridge, new(2.6f, UpperFloor, -12.6f)),
-        new(SystemKind.Helm, RoomId.Bridge, new(0f, UpperFloor, -12.4f)),
-        new(SystemKind.Gravity, RoomId.Bridge, new(3.5f, UpperFloor, -6f)),
-        new(SystemKind.Gravity, RoomId.Quarters, new(-3.5f, UpperFloor, 5f)),
-        new(SystemKind.Gravity, RoomId.Cargo, new(3.5f, 0f, -7f)),
-        new(SystemKind.Gravity, RoomId.LifeSupport, new(3.5f, 0f, -4.9f)),
-        new(SystemKind.Gravity, RoomId.Reactor, new(3.5f, 0f, 1.2f)),
-        new(SystemKind.Gravity, RoomId.Engine, new(3.5f, 0f, 9.2f))
-    ];
+    public static ShipLayout Of(byte id) =>
+        All.FirstOrDefault(layout => layout.Id == id) ?? throw new InvalidDataException($"Nave desconhecida: {id}");
 
-    public static readonly WindowDef[] Windows =
-    [
-        new(RoomId.Bridge, Face.Front, new(0f, UpperFloor + 1.65f, -14f), new(6f, 2.1f)),
-        new(RoomId.Bridge, Face.Up, new(0f, UpperCeiling, -12.3f), new(4.4f, 2.2f)),
-        new(RoomId.Bridge, Face.Left, new(-HalfWidth, UpperFloor + 1.65f, -11.9f), new(2.6f, 1.3f)),
-        new(RoomId.Bridge, Face.Right, new(HalfWidth, UpperFloor + 1.65f, -11.9f), new(2.6f, 1.3f)),
-        new(RoomId.Quarters, Face.Left, new(-HalfWidth, UpperFloor + 1.6f, 3.2f), new(2.4f, 1.2f)),
-        new(RoomId.Quarters, Face.Right, new(HalfWidth, UpperFloor + 1.6f, -2.2f), new(2f, 1.2f)),
-        new(RoomId.Cargo, Face.Left, new(-HalfWidth, 1.6f, -7.6f), new(1.8f, 1.2f)),
-        new(RoomId.Cargo, Face.Right, new(HalfWidth, 1.6f, -14.1f), new(2.4f, 1.2f)),
-        new(RoomId.LifeSupport, Face.Right, new(HalfWidth, 1.6f, -3.1f), new(1.6f, 1.1f)),
-        new(RoomId.Reactor, Face.Left, new(-HalfWidth, 1.6f, 6.7f), new(1.4f, 1.1f)),
-        new(RoomId.Engine, Face.Right, new(HalfWidth, 1.6f, 13.8f), new(2.2f, 1.2f)),
-        new(RoomId.Engine, Face.Left, new(-HalfWidth, 1.6f, 13.8f), new(2.2f, 1.2f))
-    ];
+    private static Vector3[] Stack(Vector3 first, Vector3 row, Vector3 step) =>
+        Enumerable.Range(0, 10).Select(i => first + row * (i / 5) + step * (i % 5)).ToArray();
 
-    public static Vector3 AwayFromGlass(RoomDef room, Face face, Vector3 point)
+    public Vector3 AwayFromGlass(RoomDef room, Face face, Vector3 point)
     {
         const float margin = 0.6f;
         var lengthwise = face is Face.Left or Face.Right;
@@ -127,9 +97,13 @@ public static class ShipLayout
         return point;
     }
 
-    public static RoomDef Room(RoomId id) => Rooms[(int)id];
+    public RoomDef Room(RoomId id) => Rooms[IndexOf(id)];
 
-    public static RoomDef? RoomAt(Vector3 point) =>
+    public bool Has(RoomId id) => Array.Exists(Rooms, room => room.Id == id);
+
+    public int IndexOf(RoomId id) => Array.FindIndex(Rooms, room => room.Id == id);
+
+    public RoomDef? RoomAt(Vector3 point) =>
         Rooms.FirstOrDefault(room => room.Contains(point, WallThickness * 0.5f + 0.01f));
 
     public static Vector3 Direction(GravityMode mode) => mode switch

@@ -11,9 +11,14 @@ public sealed class Voyage
     private Course _course;
     private float _climb;
     private float _cooldown;
+    private Spine[] _spines = [];
+    private float _radius;
+    private float _span;
+    private float _reach;
 
-    public Voyage(int seed)
+    public Voyage(int seed, ShipLayout layout)
     {
+        Fit(layout);
         _course = new Course(seed);
         Position = Vector3.Zero;
     }
@@ -58,6 +63,14 @@ public sealed class Voyage
     public float Turbulence => Stage == Stage.Travel ? _course.TurbulenceAt(Position) : 0f;
 
     public Vector3 Local(Vector3 point) => Vector3.Transform(point - Position, Quaternion.Conjugate(Attitude));
+
+    internal void Fit(ShipLayout layout)
+    {
+        _spines = layout.Spines;
+        _radius = layout.HullRadius;
+        _span = layout.HullSpan;
+        _reach = _spines.Max(spine => spine.Center.Length() + spine.Reach.Length());
+    }
 
     internal void Moor()
     {
@@ -152,7 +165,7 @@ public sealed class Voyage
 
     internal Vector3? Collide()
     {
-        foreach (var rock in _course.Near(Position, Tuning.HullReach + Tuning.HullRadius))
+        foreach (var rock in _course.Near(Position, _reach + _radius))
         {
             if (Touch(rock) is { } contact)
             {
@@ -164,14 +177,14 @@ public sealed class Voyage
 
     private Vector3? Touch(Rock rock)
     {
-        var reach = rock.Radius + Tuning.HullRadius;
-        if (Vector3.DistanceSquared(rock.Position, Position) > (reach + Tuning.HullReach) * (reach + Tuning.HullReach))
+        var reach = rock.Radius + _radius;
+        if (Vector3.DistanceSquared(rock.Position, Position) > (reach + _reach) * (reach + _reach))
         {
             return null;
         }
-        var axis = Vector3.Transform(Vector3.UnitZ, Attitude);
-        var along = Math.Clamp(Vector3.Dot(rock.Position - Position, axis), -Tuning.HullReach, Tuning.HullReach);
-        var offset = Position + axis * along - rock.Position;
+        var place = Local(rock.Position);
+        var arm = _spines.Select(spine => Nearest(spine, place)).MinBy(point => Vector3.DistanceSquared(point, place));
+        var offset = Vector3.Transform(arm - place, Attitude);
         var distance = offset.Length();
         if (distance >= reach)
         {
@@ -190,15 +203,17 @@ public sealed class Voyage
         }
         _cooldown = Tuning.CollisionPause;
         var local = Vector3.Transform(-normal, Quaternion.Conjugate(Attitude));
-        var arm = Vector3.UnitZ * along;
         Spin -= Vector3.Cross(arm, local) * Tuning.CollisionSpin;
-        return arm + local * Tuning.HullRadius;
+        return arm + local * _radius;
     }
+
+    private static Vector3 Nearest(Spine spine, Vector3 place) =>
+        spine.Center + spine.Reach * Math.Clamp(Vector3.Dot(place - spine.Center, spine.Reach) / spine.Reach.LengthSquared(), -1f, 1f);
 
     internal bool RockAhead(float seconds)
     {
         var speed = Speed;
-        return speed > 3f && Threat(Velocity / speed, speed * seconds, Tuning.HullRadius) is not null;
+        return speed > 3f && Threat(Velocity / speed, speed * seconds, _span) is not null;
     }
 
     private Rock? Threat(Vector3 direction, float distance, float margin)
@@ -230,7 +245,7 @@ public sealed class Voyage
         var direction = distance > 0.1f ? path / distance : Forward;
         for (var attempt = 0; attempt < 6; attempt++)
         {
-            if (Threat(direction, MathF.Min(distance, Tuning.LookAhead), Tuning.HullRadius + 5f) is not { } rock)
+            if (Threat(direction, MathF.Min(distance, Tuning.LookAhead), _span + 5f) is not { } rock)
             {
                 break;
             }
@@ -238,7 +253,7 @@ public sealed class Voyage
             var along = Vector3.Dot(offset, direction);
             var aside = direction * along - offset;
             aside = aside.LengthSquared() > 0.01f ? Vector3.Normalize(aside) : Vector3.UnitY;
-            direction = Vector3.Normalize(offset + aside * (rock.Radius + Tuning.HullRadius + 9f));
+            direction = Vector3.Normalize(offset + aside * (rock.Radius + _span + 9f));
         }
         var local = Vector3.Transform(direction, Quaternion.Conjugate(Attitude));
         var up = Vector3.Transform(Vector3.UnitY, Quaternion.Conjugate(Attitude));
@@ -284,7 +299,7 @@ public sealed partial class Ship
         {
             return Drift;
         }
-        var arm = point - ShipLayout.Pivot;
+        var arm = point - Layout.Pivot;
         var spin = Voyage.Spin;
         var thrown = Vector3.Cross(Voyage.Twist, arm) + Vector3.Cross(spin, Vector3.Cross(spin, arm));
         var beat = Voyage.Elapsed * 5f;
@@ -394,16 +409,16 @@ public sealed partial class Ship
         Voyage.Shaken = shaken;
         if (Voyage.Collide() is { } contact)
         {
-            Crash(contact + ShipLayout.Pivot);
+            Crash(contact + Layout.Pivot);
         }
     }
 
     private void Crash(Vector3 contact)
     {
-        var (room, face) = ShipLayout.Rooms.Take(ShipLayout.ShipRoomCount)
+        var (room, face) = Layout.Rooms.Take(Layout.ShipRoomCount)
             .SelectMany(room => room.ExteriorFaces.Select(face => (room, face)))
             .MinBy(pair => Vector3.DistanceSquared(ShipLayout.PointOnFace(pair.room, pair.face, 0.5f, 0.5f), contact));
-        var point = ShipLayout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
+        var point = Layout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
         Strike(new Meteor(room.Id, face, point, 9f, 4000f + Voyage.Speed * 20f));
     }
 

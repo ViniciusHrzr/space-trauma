@@ -22,6 +22,7 @@ public partial class DoorNode : StaticBody3D
             ? new Vector3(def.Size.X, 0.16f, def.Size.Y)
             : new Vector3(def.Size.X, def.Size.Y, 0.16f);
         Position = def.Center.ToGodot();
+        RotationDegrees = new Vector3(0f, def.Axis == System.Numerics.Vector3.UnitX ? 90f : 0f, 0f);
         CollisionLayer = Shapes.WorldLayer | Shapes.TargetLayer;
         CollisionMask = 0;
         _slide = Vector3.Right * (def.Size.X * 0.93f * (def.IsHatch ? -Mathf.Sign(def.Center.X) : 1f));
@@ -78,6 +79,7 @@ public partial class MachineNode : StaticBody3D
     private readonly StandardMaterial3D _status = Shapes.Glow("49e08a", 0.9f);
     private readonly List<Node3D> _spinning = [];
     private readonly List<Node3D> _coils = [];
+    private readonly List<Node3D> _arcs = [];
     private readonly StandardMaterial3D _plasma = Shapes.Glow("58b8ff", 1f);
     private OmniLight3D? _halo;
     private double _time;
@@ -133,6 +135,10 @@ public partial class MachineNode : StaticBody3D
                 }
                 _halo = new OmniLight3D { Position = new Vector3(1.3f, 1.5f, 0f), OmniRange = 5f, LightEnergy = 1.4f, LightVolumetricFogEnergy = 2f };
                 AddChild(_halo);
+                if (ship.Layout == ShipLayout.Manta)
+                {
+                    Arcs();
+                }
                 AddChild(Shapes.BoxCollider(new Vector3(1.5f, 2.2f, 1.5f), new Vector3(0f, 1.3f, 0f)));
                 break;
             case SystemKind.Engine:
@@ -263,7 +269,11 @@ public partial class MachineNode : StaticBody3D
     public override void _Process(double delta)
     {
         var working = _ship.Working(System);
-        var color = !System.Intact ? new Color("ff2a1a") : !working ? new Color("30261c") : System.Integrity < 0.95f ? new Color("ffb028") : new Color("49e08a");
+        var color = !System.Intact ? new Color("ff2a1a") : !working ? new Color("30261c") : System.Integrity < 0.95f ? new Color("ffb028") : Calm;
+        foreach (var arc in _arcs)
+        {
+            arc.Visible = working && GD.Randf() > 0.6f;
+        }
         if (working && System.Def.Kind == SystemKind.Reactor)
         {
             color = color.Lerp(new Color("ff2a1a"), _ship.ReactorHeat);
@@ -289,6 +299,25 @@ public partial class MachineNode : StaticBody3D
             {
                 _coils[i].Position = _coils[i].Position with { Z = -1.1f + i * 0.55f + 0.09f * Mathf.Sin((float)_time * 3f + i * Mathf.Pi * 0.4f) };
             }
+        }
+    }
+
+    private Color Calm => System.Def.Kind == SystemKind.Reactor && _ship.Layout == ShipLayout.Manta ? new Color("a24dff") : new Color("49e08a");
+
+    private void Arcs()
+    {
+        for (var i = 0; i < 6; i++)
+        {
+            var arc = new Node3D { Position = new Vector3(0f, 0.8f, 0f), RotationDegrees = new Vector3(0f, i * 60f + 15f, 0f) };
+            var from = new Vector3(0.46f, 0f, 0f);
+            for (var step = 1; step <= 6; step++)
+            {
+                var to = new Vector3(0.5f + 0.14f * GD.Randf(), step * 0.2f, GD.Randf() * 0.3f - 0.15f);
+                arc.AddChild(Shapes.Rod(from, to, 0.012f, _status, 4));
+                from = to;
+            }
+            AddChild(arc);
+            _arcs.Add(arc);
         }
     }
 
@@ -541,6 +570,13 @@ public partial class Crate : RigidBody3D
             LinearVelocity = Vector3.Zero;
             AngularVelocity = Vector3.Zero;
         }
+    }
+
+    public void Settle(Vector3 home)
+    {
+        _home = home;
+        ReturnHome();
+        _goal = home;
     }
 
     public void ReturnHome()

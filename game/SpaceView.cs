@@ -16,7 +16,9 @@ public partial class SpaceView : Node3D
     private readonly Node3D _seeded = new();
     private readonly List<MeshInstance3D> _gates = [];
     private readonly List<MeshInstance3D> _shells = [];
+    private readonly List<(Node3D Node, Vector3 Place)> _stations = [];
     private readonly List<Node3D> _meteors = [];
+    private Aabb _clear;
     private readonly Vector3[] _motes = new Vector3[DustCount];
     private readonly float[] _dust = new float[DustCount * 12];
     private readonly MultiMesh _dustMesh = new();
@@ -43,6 +45,7 @@ public partial class SpaceView : Node3D
         BuildStation(Vector3.Zero);
         BuildStation(Course.Destination.ToGodot());
         BuildDust();
+        Fit();
         for (var i = 0; i < 5; i++)
         {
             var meteor = new Node3D { Visible = false };
@@ -54,8 +57,21 @@ public partial class SpaceView : Node3D
         }
     }
 
+    public void Fit()
+    {
+        var layout = _ship.Layout;
+        var berth = layout.Room(RoomId.Dock).Center - ShipLayout.Freighter.Room(RoomId.Dock).Center - layout.Pivot;
+        foreach (var (node, place) in _stations)
+        {
+            node.Position = place + berth.ToGodot();
+        }
+        var low = layout.Rooms.Select(room => room.Min.ToGodot()).Aggregate((a, b) => a.Min(b)) - new Vector3(2.5f, 2.3f, 1f);
+        var high = layout.Rooms.Select(room => room.Max.ToGodot()).Aggregate((a, b) => a.Max(b)) + new Vector3(2.5f, 2.4f, 3f);
+        _clear = new Aabb(low, high - low);
+    }
+
     public Vector3 Locate(Vector3 point) =>
-        ShipLayout.Pivot.ToGodot() + new Basis(_attitude).Inverse() * (point - _position);
+        _ship.Layout.Pivot.ToGodot() + new Basis(_attitude).Inverse() * (point - _position);
 
     public override void _Process(double delta)
     {
@@ -68,7 +84,7 @@ public partial class SpaceView : Node3D
         Follow(voyage, (float)delta);
         var turn = new Basis(_attitude).Inverse();
         _sky.Basis = turn;
-        _world.Transform = new Transform3D(turn, ShipLayout.Pivot.ToGodot() - turn * _position);
+        _world.Transform = new Transform3D(turn, _ship.Layout.Pivot.ToGodot() - turn * _position);
         foreach (var shell in _shells)
         {
             shell.Visible = voyage.Stage == Stage.Travel;
@@ -143,8 +159,8 @@ public partial class SpaceView : Node3D
         {
             var offset = _motes[i] - _position;
             offset = new Vector3(Wrap(offset.X), Wrap(offset.Y), Wrap(offset.Z));
-            var place = ShipLayout.Pivot.ToGodot() + turn * offset;
-            var clear = Mathf.Abs(place.X) > 6.5f || Mathf.Abs(place.Y - 3.2f) > 5.5f || place.Z < -28f || place.Z > 19f;
+            var place = _ship.Layout.Pivot.ToGodot() + turn * offset;
+            var clear = !_clear.HasPoint(place);
             var size = clear ? 0.035f + 0.05f * (i % 7) / 7f : 0f;
             var x = lengthwise.X * size;
             var y = lengthwise.Y * (size * stretch);
@@ -327,8 +343,9 @@ public partial class SpaceView : Node3D
 
     private void BuildStation(Vector3 place)
     {
-        var station = new Node3D { Position = place - ShipLayout.Pivot.ToGodot() };
+        var station = new Node3D();
         _world.AddChild(station);
+        _stations.Add((station, place));
         var hull = Matter("4a535c", 0.7f);
         var dark = Matter("2a2f35", 0.8f);
         var window = Beam("ffd08a", 1.6f);
