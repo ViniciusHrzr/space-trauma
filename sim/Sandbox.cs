@@ -145,15 +145,7 @@ public sealed partial class Ship
 
     public void ReturnToDock()
     {
-        Voyage.Stage = Stage.Loading;
-        Voyage.Position = default;
-        Voyage.Velocity = default;
-        Voyage.Heading = 0f;
-        Voyage.Throttle = 0f;
-        Voyage.Course = 0f;
-        Voyage.Thrust = 0f;
-        Voyage.LastRock = -1;
-        Voyage.Warned = false;
+        Voyage.Moor();
         _meteors.Clear();
     }
 

@@ -37,11 +37,11 @@ public partial class MiniMap : Control
         var font = ThemeDB.FallbackFont;
         var sensors = _ship.Working(SystemKind.Sensors);
         DrawRect(new Rect2(Vector2.Zero, Frame), new Color(0.02f, 0.035f, 0.03f, 0.82f));
-        DrawRect(new Rect2(Vector2.Zero, Frame), new Color("5a4a2c"), false, 3f);
+        DrawRect(new Rect2(Vector2.Zero, Frame), new Color("3f525e"), false, 3f);
         DrawRect(new Rect2(Vector2.One * 5f, Frame - Vector2.One * 10f), new Color("22302a"), false, 1f);
         foreach (var corner in new[] { new Vector2(9f, 9f), new Vector2(Frame.X - 9f, 9f), new Vector2(9f, Frame.Y - 9f), Frame - Vector2.One * 9f })
         {
-            DrawCircle(corner, 2.6f, new Color("8a7446"));
+            DrawCircle(corner, 2.6f, new Color("7d95a3"));
         }
         for (var y = 8f; y < Frame.Y - 6f; y += 4f)
         {

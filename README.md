@@ -28,7 +28,9 @@ Baixe o zip na página de [versões](https://github.com/ViniciusHrzr/space-traum
 | Tab | planta isométrica da nave |
 | F | lanterna |
 | H | mostrar ou esconder a ajuda |
-| No leme: W/S, A/D, Q, Espaço | potência, rumo, zerar a potência, soltar ou atracar |
+| No leme: mouse, W/S, A/D | apontar a nave, potência, rolar |
+| No leme: Q, Espaço, E | parar e centrar, soltar ou atracar, devolver o comando à nave |
+| No leme: V, clique direito | ver a nave de dentro ou de fora, olhar em volta |
 | G | mudar a gravidade da sala onde você está, de qualquer ponto dela, para teste |
 | T | mudar a gravidade da nave inteira, para teste |
 | F9 | chamar um meteorito, para teste |
@@ -44,7 +46,7 @@ Ligue **Modo de testes** na tela inicial para abrir a nave sem emergências sort
 
 ## Jogar em grupo
 
-Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhem **Entrar**. As versões precisam ser compatíveis; o jogo avisa quando não são. O limite de 6 pessoas vale para quem hospeda na 0.1.1 ou mais nova.
+Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhem **Entrar**. Cabem até 6 pessoas. As versões precisam ser compatíveis; o jogo avisa quando não são. A 0.2.0 não conversa com as 0.1.x.
 
 - Na mesma rede: use o IP local do anfitrião.
 - Pela internet: o anfitrião libera a porta UDP 24565 no roteador, ou o grupo usa uma rede privada virtual.
@@ -53,6 +55,7 @@ Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhe
 
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Simulação e números](docs/SIMULACAO.md)
+- [Navegação](docs/NAVEGACAO.md)
 - [Criatura](docs/CRIATURA.md)
 - [Modo de testes](docs/SANDBOX.md)
 - [Rede](docs/REDE.md)

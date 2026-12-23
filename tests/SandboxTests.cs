@@ -35,7 +35,7 @@ public class SandboxTests
             Assert.True(ship.Depart());
         }
         var events = Run(ship, 400f);
-        Assert.DoesNotContain(events, happened => happened is not Departed);
+        Assert.DoesNotContain(events, happened => happened is not (Departed or TurbulenceMet));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class SandboxTests
     {
         var ship = Open();
         ship.Depart();
-        ship.Teleport(Tuning.RouteLength - 100f);
+        ship.Teleport(Tuning.RouteLength - 20f);
         Assert.True(ship.Dock());
         Assert.False(ship.Finish(5));
         Assert.Equal(Stage.Unloading, ship.Voyage.Stage);

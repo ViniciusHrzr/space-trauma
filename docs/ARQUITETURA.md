@@ -71,7 +71,8 @@ O código atual ainda não foi conferido por inteiro contra essas regras. `Insta
 - `Hands`: braços vistos em primeira pessoa.
 - `Markers`: losangos na tela. Laranja é volume fora do lugar, verde é volume no lugar e azul é o próximo destino.
 - `MiniMap`: mapa isométrico no canto superior direito.
-- `Radar`, `SpaceView`: tela do leme e espaço visto pela janela.
+- `Radar`: painel de quem pilota.
+- `SpaceView`: tudo o que há fora da nave. `HullView`: casco visto de fora. Veja [Navegação](NAVEGACAO.md).
 - `Lens`: vinheta, granulação, gelo e falta de ar sobre a imagem.
 - `SchematicCamera`: vista isométrica.
 - `Soundscape`: som que reage ao jogo, gerado por código; não há arquivos de áudio.
@@ -79,7 +80,7 @@ O código atual ainda não foi conferido por inteiro contra essas regras. `Insta
 - `AudioSpace`, `DreadNode`, `DreadSounds`, `Synth`: canais de áudio e sustos. Veja [Terror](TERROR.md).
 - `Nest`, `CreatureNode`, `CreatureBody`, `CreatureSounds`, `Feeler`: criatura. Veja [Criatura](CRIATURA.md).
 - `SandboxPanel`: painel do modo de testes. Veja [Modo de testes](SANDBOX.md).
-- `Probe`, `ProbeCreature`, `ProbeSandbox`: verificação automática dentro do Godot.
+- `Probe`, `ProbeCreature`, `ProbeSandbox`, `ProbeFlight`: verificação automática dentro do Godot.
 
 ## Camadas de colisão
 
@@ -93,6 +94,16 @@ O código atual ainda não foi conferido por inteiro contra essas regras. `Insta
 | `FurnitureLayer` | móveis; param corpos, mas a mira passa por eles para que um rombo atrás de um armário continue consertável |
 
 `Shapes.Hard` soma casco e móveis. Use em quem anda ou cai.
+
+## Camadas de imagem
+
+| Camada | Uso |
+|---|---|
+| 1 | interior da nave |
+| 2 | espaço, com luz própria |
+| 4 | casco externo |
+
+A planta isométrica só mostra a camada 1.
 
 ## Aparência
 
