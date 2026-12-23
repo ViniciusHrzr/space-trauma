@@ -1,0 +1,60 @@
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  simulacao:
+    name: Simulação e regras do código
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests
+
+  jogo:
+    name: Jogo no Godot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - name: Instalar o Godot
+        run: tools/instalar-godot.sh "$RUNNER_TEMP/godot"
+      - name: Compilar
+        run: dotnet build SpaceTrauma.csproj
+      - name: Importar
+        run: '"$RUNNER_TEMP/godot/godot" --headless --path . --import'
+      - name: Roteiros
+        run: tests/roteiros.sh "$RUNNER_TEMP/godot/godot"
+      - name: Coop do modo de testes
+        run: tests/sandbox-coop.sh "$RUNNER_TEMP/godot/godot"
+      - name: Coop com seis jogadores
+        run: tests/coop.sh "$RUNNER_TEMP/godot/godot"
+
+  aprovado:
+    name: Testes aprovados
+    if: always()
+    needs: [simulacao, jogo]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          SIMULACAO: ${{ needs.simulacao.result }}
+          JOGO: ${{ needs.jogo.result }}
+        run: test "$SIMULACAO" = success && test "$JOGO" = success

@@ -12,11 +12,13 @@ Copie `atualizacao.zip` para `Jogos Salvos\SpaceTrauma\pacote`. O jogo se atuali
 
 ## Publicar para outras pessoas
 
+O caminho normal é marcar a versão e deixar o GitHub fazer o resto: veja [Publicar uma versão](VERSOES.md). Para gerar o mesmo zip no seu computador:
+
 ```
 tools/publicar.sh /caminho/do/godot /pasta/de/saida
 ```
 
-O zip gerado abre em qualquer Windows de 64 bits, sem instalar nada, e leva o `LEIA-ME.txt` de `tools/distribuir` e as licenças do Godot e do .NET. Ele vai como anexo de uma Release no GitHub.
+O zip gerado abre em qualquer Windows de 64 bits, sem instalar nada, e leva o `LEIA-ME.txt` de `tools/distribuir` e as licenças do Godot e do .NET. Ele é o anexo da Release no GitHub.
 
 A versão fica só em `config/version`, no `project.godot`. O script, a tela inicial e a atualização automática leem dali. Aumente esse número antes de publicar e use a mesma versão na tag, como `v0.2.0`.
 
