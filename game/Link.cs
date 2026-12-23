@@ -9,7 +9,7 @@ public partial class Link : Node
 {
     public const int DefaultPort = 24565;
     public const int MaximumPlayers = 6;
-    public const int Protocol = 7;
+    public const int Protocol = 8;
     private const int TicksPerUpdate = 3;
     private const float JoinSeconds = 8f;
 
@@ -107,15 +107,15 @@ public partial class Link : Node
         }
     }
 
-    public void Steer(float throttle, float course)
+    public void Steer(float throttle, Vector3 stick)
     {
         if (Hosting)
         {
-            _main.Ship.Steer(throttle, course);
+            _main.Ship.Steer(_main.Player.Peer, throttle, stick.ToSim());
         }
         else if (Settled)
         {
-            RpcId(1, MethodName.Command, throttle, course);
+            RpcId(1, MethodName.Command, throttle, stick);
         }
     }
 
@@ -293,12 +293,12 @@ public partial class Link : Node
         }
     }
 
-    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void Command(float throttle, float course)
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 2)]
+    private void Command(float throttle, Vector3 stick)
     {
-        if (Hosting && _avatars.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar) && _main.AtHelm(avatar.State.Position))
+        if (Hosting)
         {
-            _main.Ship.Steer(throttle, course);
+            _main.Ship.Steer(Multiplayer.GetRemoteSenderId(), throttle, stick.ToSim());
         }
     }
 

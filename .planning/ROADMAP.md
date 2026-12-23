@@ -11,6 +11,7 @@ Da nave habitável até a entrega completa em grupo. A rede vem antes dos sistem
 - [x] **Phase 3: Coop** - Duas a quatro pessoas na mesma nave
 - [x] **Phase 4: Sistemas e crises** - Os sistemas quebram e derrubam uns aos outros
 - [x] **Phase 5: Navegação e missão** - Uma entrega completa, do início ao resultado
+- [x] **Phase 5.1: Navegação em três dimensões (INSERTED)** - A nave se guia sozinha e o piloto voa em qualquer direção
 - [x] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
 - [x] **Phase 7: Terror** - O som e a luz deixam a tripulação insegura
 - [ ] **Phase 8: Construção** - A visão isométrica serve para montar a nave
@@ -82,6 +83,19 @@ Plans:
 Plans:
 - [x] 05-01: Uma entrega completa, do início ao resultado
 
+### Phase 5.1: Navegação em três dimensões (INSERTED)
+**Goal**: A nave se guia sozinha e o piloto voa em qualquer direção
+**Depends on**: Phase 5
+**Requirements**: FIS-06, MIS-01
+**Success Criteria** (what must be TRUE):
+  1. Sem ninguém no leme, a nave chega ao destino
+  2. No leme, a nave gira em qualquer direção sem mudar a gravidade interna
+  3. Todos veem o mesmo espaço pelas janelas
+**Plans**: 1 plan
+
+Plans:
+- [x] 05.1-01: A nave se guia sozinha e o piloto voa em qualquer direção
+
 ### Phase 6: Criatura
 **Goal**: Uma criatura entra e caça a tripulação
 **Depends on**: Phase 5
@@ -123,6 +137,7 @@ Plans:
 | 3. Coop | 1/1 | Complete | 2026-12-23 |
 | 4. Sistemas e crises | 1/1 | Complete | 2026-12-23 |
 | 5. Navegação e missão | 1/1 | Complete | 2026-12-23 |
+| 5.1. Navegação em três dimensões | 1/1 | Complete | 2026-12-23 |
 | 6. Criatura | 1/1 | Complete | 2026-12-23 |
 | 7. Terror | 1/1 | Complete | 2026-12-23 |
 | 8. Construção | 0/TBD | Not started | - |

@@ -16,6 +16,10 @@ public partial class Player : CharacterBody3D
     private const float WindGain = 2f;
     private const float Mass = 80f;
     private const float CrawlSpeed = 1.6f;
+    public const float DeadZone = 0.07f;
+
+    private static readonly Vector3 NoseEye = new(0f, ShipLayout.UpperFloor + 1.6f, -14.4f);
+    private static readonly Vector3 ChaseOffset = new(0f, 10f, 42f);
 
     private readonly Node3D _head = new();
     private readonly Camera3D _camera = new();
@@ -31,8 +35,12 @@ public partial class Player : CharacterBody3D
     private bool _gripped;
     private float _carryTime;
     private float _throttle;
-    private float _course;
-    private int _steerTick;
+    private Vector2 _aim;
+    private Vector2 _look;
+    private Vector3 _sway;
+    private bool _outside;
+    private int _displaced;
+    private double _time;
     private float _pitch;
     private float _shake;
     private float _landing;
@@ -52,6 +60,8 @@ public partial class Player : CharacterBody3D
     public bool Controlled { get; set; } = true;
     public bool Distracted { get; set; }
     public bool Piloting { get; private set; }
+    public bool Outside => Piloting && _outside;
+    public Vector2 Cursor => _aim;
     public bool MagneticBoots { get; private set; }
     public bool Grabbing { get; private set; }
     public bool Floating { get; private set; }
@@ -102,6 +112,7 @@ public partial class Player : CharacterBody3D
         _head.AddChild(_arm);
         _camera.Fov = 78f;
         _camera.Near = 0.05f;
+        _camera.Far = 40000f;
         _arm.AddChild(_camera);
         _camera.AddChild(_hands);
         _lantern.SpotRange = 16f;
@@ -154,9 +165,18 @@ public partial class Player : CharacterBody3D
         }
         if (input is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
+            if (Piloting)
+            {
+                Point(motion.Relative);
+                return;
+            }
             RotateObjectLocal(Vector3.Up, -motion.Relative.X * 0.0025f);
             _pitch = Mathf.Clamp(_pitch - motion.Relative.Y * 0.0025f, -1.45f, 1.45f);
             _head.Rotation = new Vector3(_pitch, 0f, 0f);
+        }
+        else if (input.IsActionPressed(Controls.View) && Piloting)
+        {
+            _outside = !_outside;
         }
         else if (input.IsActionPressed(Controls.View))
         {
@@ -178,8 +198,8 @@ public partial class Player : CharacterBody3D
 
     public override void _Process(double delta)
     {
-        _figure.Visible = !_camera.Current || (_thirdPerson && _arm.GetHitLength() > 1f);
-        _hands.Visible = Controlled && _camera.Current && !_thirdPerson && !Crew.Down;
+        _figure.Visible = !_camera.Current || Piloting || (_thirdPerson && _arm.GetHitLength() > 1f);
+        _hands.Visible = Controlled && _camera.Current && !_thirdPerson && !Crew.Down && !Piloting;
         var local = GlobalBasis.Inverse() * Velocity;
         var motion = new Motion(local, Stance, Work != WorkKind.None, Holding, Crew.Down, _pitch);
         _figure.Animate(motion, (float)delta);
@@ -193,8 +213,16 @@ public partial class Player : CharacterBody3D
         _camera.Fov = Mathf.Lerp(_camera.Fov, 78f + 6f * Mathf.Clamp(_figure.Stride - 1f, 0f, 0.6f), Mathf.Min(1f, (float)delta * 5f));
         _shake = Mathf.Max(0f, _shake - (float)delta * 1.4f);
         var strength = _shake * _shake * 0.12f;
-        _camera.HOffset = (GD.Randf() - 0.5f) * strength;
-        _camera.VOffset = (GD.Randf() - 0.5f) * strength;
+        _time += delta;
+        var rough = _ship.Voyage.Turbulence * 0.03f;
+        var beat = (float)_time;
+        _camera.HOffset = (GD.Randf() - 0.5f) * strength + (Mathf.Sin(beat * 23f) + Mathf.Sin(beat * 37f + 1f)) * 0.5f * rough;
+        _camera.VOffset = (GD.Randf() - 0.5f) * strength + (Mathf.Sin(beat * 29f + 2f) + Mathf.Sin(beat * 41f)) * 0.5f * rough;
+        _camera.TopLevel = Piloting;
+        if (Piloting)
+        {
+            PlaceFlightCamera((float)delta, rough + strength * 0.5f);
+        }
     }
 
     public override void _PhysicsProcess(double delta)
@@ -207,6 +235,10 @@ public partial class Player : CharacterBody3D
         if (Piloting && present)
         {
             Pilot(step);
+        }
+        else if (Piloting && Engine.GetPhysicsFrames() % 4 == 0)
+        {
+            _link.Steer(_throttle, Vector3.Zero);
         }
         var active = present && !Piloting;
         var gravity = Room is { } room ? _ship.GravityIn(room).ToGodot() : Vector3.Zero;
@@ -371,30 +403,74 @@ public partial class Player : CharacterBody3D
         {
             Velocity = next;
         }
-        Velocity += (wind + _ship.Drift.ToGodot()) * step;
+        var drift = Room is { } here ? _ship.DriftAt(here, GlobalPosition.ToSim()).ToGodot() * 0.4f : Vector3.Zero;
+        Velocity += (wind + drift) * step;
     }
 
     private bool NearHelm() =>
         GlobalPosition.DistanceTo(_ship.Find(SystemKind.Helm).Def.Position.ToGodot()) < 3.2f;
 
+    private void Point(Vector2 relative)
+    {
+        if (Input.IsActionPressed(Controls.Grab))
+        {
+            _look -= relative * 0.0025f;
+            _look.Y = Mathf.Clamp(_look.Y, -1.3f, 1.3f);
+            return;
+        }
+        _aim = (_aim + relative * 0.0035f).LimitLength();
+    }
+
+    private void PlaceFlightCamera(float step, float tremble)
+    {
+        if (!Input.IsActionPressed(Controls.Grab))
+        {
+            _look = _look.Lerp(Vector2.Zero, Mathf.Min(1f, step * 6f));
+        }
+        var spin = _ship.Voyage.Stage == Stage.Travel ? _ship.Voyage.Spin.ToGodot() : Vector3.Zero;
+        _sway = _sway.Lerp(spin * 0.2f, 1f - Mathf.Exp(-step * 5f));
+        var shudder = new Vector3(Mathf.Sin((float)_time * 31f), Mathf.Sin((float)_time * 26f + 1f), Mathf.Sin((float)_time * 19f + 2f)) * (tremble * 0.25f);
+        var look = Basis.FromEuler(new Vector3(_look.Y, _look.X, 0f) + shudder);
+        _camera.Fov = 75f;
+        if (!_outside)
+        {
+            _camera.GlobalTransform = new Transform3D(look, NoseEye);
+            return;
+        }
+        var frame = Basis.FromEuler(-_sway) * look;
+        _camera.GlobalTransform = new Transform3D(frame * new Basis(Vector3.Right, -0.1f), ShipLayout.Pivot.ToGodot() + frame * ChaseOffset);
+    }
+
     private void Pilot(float step)
     {
-        var before = (_throttle, _course);
-        _throttle = Mathf.Clamp(_throttle + Input.GetAxis(Controls.Back, Controls.Forward) * 0.6f * step, -0.5f, 1f);
-        _course = Mathf.Clamp(_course + Input.GetAxis(Controls.Left, Controls.Right) * 0.4f * step, -Mathf.Pi, Mathf.Pi);
+        _throttle = Mathf.Clamp(_throttle + Input.GetAxis(Controls.Back, Controls.Forward) * 0.8f * step, -0.4f, 1f);
         if (Input.IsActionJustPressed(Controls.Halt))
         {
             _throttle = 0f;
+            _aim = Vector2.Zero;
         }
         if (Input.IsActionJustPressed(Controls.Rise))
         {
             _link.Request(_ship.Voyage.Stage == Stage.Loading ? RequestKind.Depart : RequestKind.Dock, 0);
         }
-        _steerTick = before == (_throttle, _course) ? _steerTick + 1 : 0;
-        if (_steerTick < 12 && Engine.GetPhysicsFrames() % 5 == 0)
+        if (Engine.GetPhysicsFrames() % 4 == 0)
         {
-            _link.Steer(_throttle, _course);
+            _link.Steer(_throttle, Stick());
         }
+        var pilot = _ship.Voyage.Pilot;
+        _displaced = pilot != 0 && pilot != Peer ? _displaced + 1 : 0;
+        if (_displaced > 30)
+        {
+            Piloting = false;
+        }
+    }
+
+    private Vector3 Stick()
+    {
+        var strength = Mathf.Max(0f, _aim.Length() - DeadZone) / (1f - DeadZone);
+        var aim = _aim.Normalized() * Mathf.Pow(strength, 1.4f);
+        var roll = Input.GetAxis(Controls.Right, Controls.Left) + Input.GetAxis(Controls.RollRight, Controls.RollLeft);
+        return new Vector3(-aim.Y, -aim.X, Mathf.Clamp(roll, -1f, 1f));
     }
 
     private void Climb(Vector2 move)
@@ -551,9 +627,15 @@ public partial class Player : CharacterBody3D
                 Take(crate);
                 break;
             case MachineNode { System: { Def.Kind: SystemKind.Helm, Integrity: > 0.25f } }:
+                if (_ship.Voyage.Pilot != 0 && _ship.Voyage.Pilot != Peer)
+                {
+                    break;
+                }
                 Piloting = true;
-                (_throttle, _course) = (_ship.Voyage.Throttle, _ship.Voyage.Course);
-                _steerTick = 12;
+                _outside = false;
+                _displaced = 0;
+                _throttle = _ship.Voyage.Throttle;
+                (_aim, _look, _sway) = (Vector2.Zero, Vector2.Zero, Vector3.Zero);
                 break;
             case ConsoleNode:
                 _link.Request(RequestKind.Finish, 0);

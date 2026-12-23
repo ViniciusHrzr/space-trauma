@@ -93,7 +93,7 @@ public partial class Trinkets : Node3D
             var wind = _ship.WindAt(def.Id, place).ToGodot();
             var relative = wind - body.LinearVelocity;
             var drag = wind.Length() < 0.4f ? Vector3.Zero : relative * (relative.Length() * 0.5f * _ship.Room(def.Id).Density * piece.Area);
-            var drift = def.Id == RoomId.Dock ? Vector3.Zero : _ship.Drift.ToGodot();
+            var drift = _ship.DriftAt(def.Id, place).ToGodot();
             body.ApplyCentralForce((_ship.GravityIn(def.Id).ToGodot() + drift) * body.Mass + drag.LimitLength(60f * body.Mass));
             motion += body.LinearVelocity.Length();
         }

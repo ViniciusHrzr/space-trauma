@@ -25,7 +25,9 @@ public partial class Hud : CanvasLayer
     private double _voiceTime;
     private double _helpTime = 25d;
 
-    public void Build(Ship ship) => _radar.Build(ship);
+    public bool GateMarked => _radar.Visible && _radar.GateMarked;
+
+    public void Build(Ship ship, Player player, SpaceView space) => _radar.Build(ship, player, space);
 
     public override void _Ready()
     {
@@ -35,7 +37,7 @@ public partial class Hud : CanvasLayer
         AddChild(_veil);
         AddChild(_gauges);
         Place(_room, Control.LayoutPreset.TopLeft, new Vector2(34f, 28f), 16, "bcd8cf");
-        Place(_body, Control.LayoutPreset.BottomLeft, new Vector2(34f, -76f), 15, "d8cfbc");
+        Place(_body, Control.LayoutPreset.BottomLeft, new Vector2(34f, -76f), 15, "c4d2da");
         Place(_voice, Control.LayoutPreset.CenterBottom, new Vector2(-400f, -170f), 25, "ff8a6b");
         Place(_prompt, Control.LayoutPreset.Center, new Vector2(-400f, 40f), 18, "ffffff");
         Place(_help, Control.LayoutPreset.CenterBottom, new Vector2(-310f, -74f), 13, "93a09c");
@@ -67,6 +69,8 @@ public partial class Hud : CanvasLayer
               (ship.Working(SystemKind.Sensors) ? $"\nCalor do reator {ship.ReactorHeat * 100f:0}%" : "");
         var stance = player.Grabbing ? "Agarrado" : player.Climbing ? "Na escada" : player.Floating ? "Flutuando" : "De pé";
         _body.Text = $"{stance}   Botas {(player.MagneticBoots ? "ligadas" : "desligadas")}\nVolumes a bordo {aboard}   perdidos {lost}";
+        _room.Visible = !player.Piloting || schematic;
+        _gauges.Compact = !_room.Visible;
         _gauges.Health = player.Crew.Health;
         _gauges.Breath = player.Crew.Oxygenation;
         _prompt.Text = player.Crew.Down ? Fallen(ship, hosting) : schematic || player.Piloting ? "" : Prompt(ship, player);
@@ -76,7 +80,9 @@ public partial class Hud : CanvasLayer
             ? $"Entrega encerrada\n{ship.Voyage.Delivered} de {total} volumes\n{(hosting ? "R para uma nova entrega" : "O anfitrião pode começar outra")}"
             : "";
         _reticle.Visible = !schematic && !player.Piloting;
-        _help.Text = schematic
+        _help.Text = player.Piloting && !schematic
+            ? "Mouse aponta a nave  W/S potência  A/D rolar  Q parar e centrar  Clique dir. olhar em volta\nV ver a nave de fora  E sair"
+            : schematic
             ? "WASD mover  Roda do mouse aproximar  Z/X girar  Espaço trocar de andar  Tab voltar"
             : _helpTime > 0d ? Help : "H ajuda";
         _veil.Color = new Color(0f, 0f, 0f, player.Crew.Down ? 0.85f : (1f - player.Crew.Oxygenation) * 0.75f);
@@ -119,7 +125,7 @@ public partial class Hud : CanvasLayer
         Stage.Loading => aboard < left
             ? $"Leve os volumes da doca para a carga: {aboard} de {left}"
             : "Tudo a bordo. Solte a nave no leme.",
-        Stage.Travel when ship.Working(SystemKind.Sensors) => $"Destino a {ship.Voyage.Remaining / 1000f:0.0} km",
+        Stage.Travel when ship.Working(SystemKind.Sensors) => $"Destino a {ship.Voyage.Remaining / 1000f:0.0} km{(ship.Voyage.Guidance == Guidance.Automatic ? "  ·  a nave se guia sozinha" : "")}",
         Stage.Travel => "Destino sem sinal",
         Stage.Unloading => landed < left
             ? $"Leve os volumes para a doca: {landed} de {left}"
@@ -151,6 +157,7 @@ public partial class Hud : CanvasLayer
         MachineNode machine when machine.System.Integrity < 0.95f =>
             $"{machine.Title}: segure o clique esquerdo para consertar  {machine.System.Integrity * 100f:0}%",
         MachineNode { System.Def.Kind: SystemKind.Gravity } => "E mudar a direção da gravidade",
+        MachineNode { System.Def.Kind: SystemKind.Helm } when ship.Voyage.Pilot != 0 && ship.Voyage.Pilot != player.Peer => "Leme ocupado",
         MachineNode { System.Def.Kind: SystemKind.Helm } => "E assumir o leme",
         ConsoleNode => ship.Voyage.Stage == Stage.Unloading ? "E encerrar a entrega" : "Terminal da doca",
         MachineNode machine => machine.Title,
@@ -171,8 +178,9 @@ public partial class Hud : CanvasLayer
 
 public partial class Gauges : Control
 {
-    private static readonly Color Edge = new("5a4a2c");
+    private static readonly Color Edge = new("3f525e");
 
+    public bool Compact { get; set; }
     public float Health { get; set; } = 1f;
     public float Breath { get; set; } = 1f;
 
@@ -186,7 +194,10 @@ public partial class Gauges : Control
 
     public override void _Draw()
     {
-        Plate(new Rect2(16f, 16f, 226f, 222f));
+        if (!Compact)
+        {
+            Plate(new Rect2(16f, 16f, 226f, 222f));
+        }
         var low = Size.Y - 16f;
         Plate(new Rect2(16f, low - 126f, 312f, 126f));
         Bar(new Vector2(34f, low - 112f), "SAÚDE", Health, new Color("b83a24"));
@@ -200,13 +211,13 @@ public partial class Gauges : Control
         DrawRect(area.Grow(-5f), new Color("22302a"), false, 1f);
         foreach (var corner in new[] { new Vector2(9f, 9f), new Vector2(area.Size.X - 9f, 9f), new Vector2(9f, area.Size.Y - 9f), area.Size - Vector2.One * 9f })
         {
-            DrawCircle(area.Position + corner, 2.6f, new Color("8a7446"));
+            DrawCircle(area.Position + corner, 2.6f, new Color("7d95a3"));
         }
     }
 
     private void Bar(Vector2 place, string title, float amount, Color color)
     {
-        DrawString(ThemeDB.FallbackFont, place + new Vector2(0f, 13f), title, HorizontalAlignment.Left, -1f, 13, new Color("d8cfbc"));
+        DrawString(ThemeDB.FallbackFont, place + new Vector2(0f, 13f), title, HorizontalAlignment.Left, -1f, 13, new Color("c4d2da"));
         var frame = new Rect2(place + new Vector2(66f, 0f), new Vector2(208f, 16f));
         DrawRect(frame, new Color("0a0c0b"));
         const int cells = 20;

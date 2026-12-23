@@ -154,7 +154,7 @@ public partial class CreatureNode : CharacterBody3D
         var drag = wind.Length() < 0.5f
             ? Vector3.Zero
             : relative * (relative.Length() * 0.5f * _ship.Room(Creature.Room).Density * 1.2f / 45f);
-        Velocity += (gravity + drag + _ship.Drift.ToGodot()) * step;
+        Velocity += (gravity + drag + _ship.DriftAt(Creature.Room, place).ToGodot()) * step;
         if (grounded && !gravity.IsZeroApprox())
         {
             var vertical = up * Velocity.Dot(up);

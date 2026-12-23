@@ -14,17 +14,19 @@ public static class Snapshot
         var voyage = ship.Voyage;
         writer.Write(voyage.Seed);
         writer.Write((byte)voyage.Stage);
-        writer.Write(voyage.Position.X);
-        writer.Write(voyage.Position.Y);
-        writer.Write(voyage.Velocity.X);
-        writer.Write(voyage.Velocity.Y);
-        writer.Write(voyage.Heading);
+        writer.Write((byte)voyage.Guidance);
+        writer.Write(voyage.Pilot);
+        Write(writer, voyage.Position);
+        Write(writer, voyage.Velocity);
+        Write(writer, voyage.Acceleration);
+        Write(writer, voyage.Attitude);
+        Write(writer, voyage.Spin);
+        Write(writer, voyage.Twist);
+        Write(writer, voyage.Stick);
         writer.Write(voyage.Throttle);
-        writer.Write(voyage.Course);
-        writer.Write(voyage.Thrust);
+        writer.Write((short)voyage.Gate);
         writer.Write(voyage.Elapsed);
         writer.Write((byte)voyage.Delivered);
-        writer.Write(voyage.LastRock);
         foreach (var room in ship.Rooms)
         {
             writer.Write(room.Oxygen);
@@ -75,6 +77,16 @@ public static class Snapshot
             writer.Write(fire.Intensity);
         }
         WriteCreatures(ship, writer);
+        writer.Write((byte)ship.Meteors.Count);
+        foreach (var meteor in ship.Meteors)
+        {
+            writer.Write((byte)meteor.Room);
+            writer.Write((byte)meteor.Face);
+            Write(writer, meteor.Target);
+            writer.Write(meteor.Mass);
+            writer.Write(meteor.Speed);
+            writer.Write(meteor.Remaining);
+        }
         writer.Flush();
         return stream.ToArray();
     }
@@ -88,15 +100,19 @@ public static class Snapshot
         var voyage = ship.Voyage;
         voyage.Seed = reader.ReadInt32();
         voyage.Stage = (Stage)reader.ReadByte();
-        voyage.Position = new Vector2(reader.ReadSingle(), reader.ReadSingle());
-        voyage.Velocity = new Vector2(reader.ReadSingle(), reader.ReadSingle());
-        voyage.Heading = reader.ReadSingle();
+        voyage.Guidance = (Guidance)reader.ReadByte();
+        voyage.Pilot = reader.ReadInt32();
+        voyage.Position = ReadVector(reader);
+        voyage.Velocity = ReadVector(reader);
+        voyage.Acceleration = ReadVector(reader);
+        voyage.Attitude = ReadTurn(reader);
+        voyage.Spin = ReadVector(reader);
+        voyage.Twist = ReadVector(reader);
+        voyage.Stick = ReadVector(reader);
         voyage.Throttle = reader.ReadSingle();
-        voyage.Course = reader.ReadSingle();
-        voyage.Thrust = reader.ReadSingle();
+        voyage.Gate = reader.ReadInt16();
         voyage.Elapsed = reader.ReadSingle();
         voyage.Delivered = reader.ReadByte();
-        voyage.LastRock = reader.ReadInt32();
         foreach (var room in ship.Rooms)
         {
             room.Oxygen = reader.ReadSingle();
@@ -119,6 +135,20 @@ public static class Snapshot
         ReadBreaches(ship, reader);
         ReadFires(ship, reader);
         ReadCreatures(ship, reader);
+        ReadMeteors(ship, reader);
+    }
+
+    private static void ReadMeteors(Ship ship, BinaryReader reader)
+    {
+        var current = new Meteor[reader.ReadByte()];
+        for (var i = 0; i < current.Length; i++)
+        {
+            current[i] = new Meteor((RoomId)reader.ReadByte(), (Face)reader.ReadByte(), ReadVector(reader), reader.ReadSingle(), reader.ReadSingle())
+            {
+                Remaining = reader.ReadSingle()
+            };
+        }
+        ship.ReplaceMeteors(current);
     }
 
     private static void WriteCreatures(Ship ship, BinaryWriter writer)
@@ -138,10 +168,7 @@ public static class Snapshot
             Write(writer, creature.Position);
             Write(writer, creature.Velocity);
             Write(writer, creature.Goal);
-            writer.Write(creature.Turn.X);
-            writer.Write(creature.Turn.Y);
-            writer.Write(creature.Turn.Z);
-            writer.Write(creature.Turn.W);
+            Write(writer, creature.Turn);
         }
     }
 
@@ -167,7 +194,7 @@ public static class Snapshot
             creature.Position = ReadVector(reader);
             creature.Velocity = ReadVector(reader);
             creature.Goal = ReadVector(reader);
-            creature.Turn = new Quaternion(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+            creature.Turn = ReadTurn(reader);
             current.Add(creature);
         }
         ship.ReplaceCreatures(current);
@@ -179,6 +206,17 @@ public static class Snapshot
         writer.Write(value.Y);
         writer.Write(value.Z);
     }
+
+    private static void Write(BinaryWriter writer, Quaternion value)
+    {
+        writer.Write(value.X);
+        writer.Write(value.Y);
+        writer.Write(value.Z);
+        writer.Write(value.W);
+    }
+
+    private static Quaternion ReadTurn(BinaryReader reader) =>
+        new(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 
     private static Vector3 ReadVector(BinaryReader reader) =>
         new(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());

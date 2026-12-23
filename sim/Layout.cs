@@ -42,6 +42,8 @@ public static class ShipLayout
     public const float UpperFloor = 3.3f;
     public const float UpperCeiling = 6.3f;
 
+    public static readonly Vector3 Pivot = new(0f, 3.2f, 0f);
+
     public static readonly RoomDef[] Rooms =
     [
         new(RoomId.Bridge, "Ponte", 1, new(-HalfWidth, UpperFloor, -14f), new(HalfWidth, UpperCeiling, -4.15f),
