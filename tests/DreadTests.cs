@@ -74,6 +74,44 @@ public class DreadTests
     }
 
     [Fact]
+    public void SilenceIsRare()
+    {
+        var times = Listen(Quiet(3), 1800f).Where(heard => heard.Cue.Kind == DreadKind.Silence).Select(heard => heard.At).ToArray();
+        Assert.All(times, time => Assert.True(time > 230f));
+        Assert.All(times.Zip(times.Skip(1)), pair => Assert.True(pair.Second - pair.First > 230f));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    public void AmbientLoopsAreSmoothAndHeardOnSmallSpeakers(int index)
+    {
+        var loop = AmbientSynth.Loop((AmbientLoop)index);
+        if (Environment.GetEnvironmentVariable("SOUNDS_DIR") is { Length: > 0 } folder)
+        {
+            File.WriteAllBytes(Path.Combine(folder, $"ambiente-{(AmbientLoop)index}.raw"), Synth.Encode(loop));
+        }
+        var largest = loop.Zip(loop.Skip(1)).Max(pair => MathF.Abs(pair.First - pair.Second));
+        Assert.True(MathF.Abs(loop[0] - loop[^1]) <= largest * 1.5f);
+        var filtered = 0f;
+        var low = 0f;
+        var heard = 0d;
+        foreach (var sample in loop)
+        {
+            filtered += (sample - filtered) * 0.02f;
+            low = sample - filtered;
+            heard += low * low;
+        }
+        Assert.True(Math.Sqrt(heard / loop.Length) > 0.02d);
+    }
+
+    [Fact]
     public void TheDockIsSafe()
     {
         var ship = Quiet();

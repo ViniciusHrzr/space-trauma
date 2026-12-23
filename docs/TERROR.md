@@ -11,7 +11,7 @@ O sorteio fica em `sim/Dread.cs` e roda só no anfitrião. `game/DreadNode.cs` t
 | Batida | todos | de duas a quatro pancadas no casco da sala |
 | Arrasto | todos | algo raspa o casco pelo lado de fora |
 | Gemido | todos | o metal range |
-| Silêncio | todos | o som da nave some por 4 a 7 segundos e sobra o coração. Em 60% das vezes, uma batida ou um arrasto quebra o silêncio |
+| Silêncio | todos | raro: nunca antes de 4 minutos de jogo, nem com menos de 4 minutos entre um e outro. O som da nave some por 3 a 4,5 segundos e sobra o coração. Em 60% das vezes, uma batida ou um arrasto quebra o silêncio |
 | Lâmpada falhando | todos | a luz de uma sala treme |
 | Apagão | todos | as salas apagam uma a uma, da mais distante até a sala sorteada, e voltam juntas |
 
@@ -39,9 +39,21 @@ Todo som novo do ambiente deve usar `Bus = AudioSpace.ShipBus`. O sussurro fica 
 
 O coração também bate quando o jogador perde fôlego ou saúde.
 
+## Som ambiente
+
+`game/Ambience.cs` toca sem parar, para o silêncio ser exceção:
+
+- em toda a nave: casco, ventilação e zumbido elétrico;
+- por sala: eletrônica na ponte, canos no alojamento e na carga, fole no suporte de vida, pulso no reator e batida no motor;
+- a cada 2,5 a 8 segundos: estalo de cano, pingo, jato de vapor ou pancada metálica distante.
+
+Sem energia, param zumbido, reator e eletrônica. A ventilação e o fole dependem do suporte de vida. O casco e os sons soltos continuam, e o casco fica mais alto.
+
+Os sons contínuos são gerados por `game/AmbientSynth.cs` ao abrir o jogo e repetem a cada 8 segundos. Eles ocupam a faixa acima de 150 Hz, porque caixas de notebook quase não reproduzem os graves. `Soundscape` continua com o que reage ao jogo: vento, passos, porta, solda, fogo e alarme.
+
 ## Sons
 
-Todos são gerados por `game/Synth.cs` ao abrir o jogo. Não há arquivo de áudio nem material de terceiros. Os sussurros montam frases em português a partir de ruído filtrado, em `Synth.Phrases`, com uma escrita fonética própria.
+Todos são gerados por `game/Synth.cs` e `game/AmbientSynth.cs` ao abrir o jogo. Não há arquivo de áudio nem material de terceiros. Os sussurros montam frases em português a partir de ruído filtrado, em `Synth.Phrases`, com uma escrita fonética própria.
 
 ## Luz
 
@@ -53,6 +65,12 @@ Verificação dentro do Godot, com o roteiro em `game/DreadProbe.cs`:
 
 ```
 godot --headless --path . --fixed-fps 60 -- --check-dread
+```
+
+Passeio de 5 segundos por sala, para ouvir o ambiente:
+
+```
+godot --path . -- --dread-demo --ambience
 ```
 
 Demonstração com um susto atrás do outro:

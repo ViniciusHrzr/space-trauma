@@ -55,10 +55,12 @@ public partial class Soundscape : AudioStreamPlayer
 
     public void Impact(float strength) => _impact = Mathf.Max(_impact, strength);
 
+    public int Skips => _playback?.GetSkips() ?? 0;
+
     public override void _Ready()
     {
         Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = 0.12f };
-        VolumeDb = -6f;
+        VolumeDb = -3f;
         Bus = AudioSpace.ShipBus;
         Play();
         _playback = GetStreamPlayback() as AudioStreamGeneratorPlayback;
@@ -95,8 +97,8 @@ public partial class Soundscape : AudioStreamPlayer
         _low += (noise - _low) * 0.02f;
         _rumble += (noise - _rumble) * 0.006f;
         _windFilter += (noise - _windFilter) * (0.05f + 0.2f * _windLevel);
-        var hum = (float)(Math.Sin(Math.Tau * 48d * _phase) * 0.12 + Math.Sin(Math.Tau * 72.7d * _phase) * 0.05) * _humLevel;
-        var drone = (float)(Math.Sin(Math.Tau * 31d * _phase) * (0.05 + 0.05 * Math.Sin(_groan * 0.21)));
+        var hum = (float)(Math.Sin(Math.Tau * 48d * _phase) * 0.07 + Math.Sin(Math.Tau * 72.7d * _phase) * 0.05) * _humLevel;
+        var drone = (float)(Math.Sin(Math.Tau * 31d * _phase) * (0.03 + 0.03 * Math.Sin(_groan * 0.21)));
         var weld = Welding && _random.NextSingle() > 0.97f ? noise * 0.5f : 0f;
         var mix = hum + drone + _low * 0.12f + _windFilter * _windLevel * 0.9f + _rumble * _impact * 9f + weld;
         var crackle = _random.NextSingle() > 0.992f ? noise : 0f;

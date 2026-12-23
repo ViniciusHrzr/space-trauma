@@ -27,8 +27,10 @@ public partial class Main : Node3D
     public Trinkets Trinkets { get; } = new();
     public Player Player { get; } = new();
     public DreadNode Dread { get; } = new() { Name = "Dread" };
+    public Ambience Ambience { get; } = new();
     public Link Link { get; } = new() { Name = "Link" };
     public IReadOnlyList<Crate> Crates => _crates;
+    public int SoundSkips => _sound.Skips;
     public int LostCrates => _crates.Count(crate => crate.Lost);
     public int CratesOnDock => _crates.Count(crate => !crate.Lost && ShipLayout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f));
     public bool Running { get; private set; }
@@ -50,6 +52,8 @@ public partial class Main : Node3D
         View.Build(Ship);
         Dread.Build(this);
         AddChild(Dread);
+        Ambience.Build(this);
+        AddChild(Ambience);
         AddChild(Trinkets);
         Trinkets.Build(Ship);
         View.Torn += node =>

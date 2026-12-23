@@ -15,6 +15,7 @@ public partial class DreadProbe : Node
         try
         {
             await DreadSounds.Prepare();
+            await Ambience.Prepare();
             _main.Begin();
             if (OS.GetCmdlineUserArgs().Contains("--dread-demo"))
             {
@@ -40,6 +41,8 @@ public partial class DreadProbe : Node
         var dread = _main.Dread;
         await Seconds(1f);
         player.LookAlong(Vector3.Forward);
+        Check("som ambiente toca sem parar", _main.Ambience.Loops == 9 && AudioSpace.ShipVolume > -3f);
+        GD.Print($"falhas de áudio contínuo: {_main.SoundSkips}");
 
         Stir(DreadKind.Footsteps);
         await Seconds(1.6f);
@@ -93,6 +96,11 @@ public partial class DreadProbe : Node
         var player = _main.Player;
         player.GlobalPosition = new Vector3(0f, ShipLayout.UpperFloor + 0.95f, 0.5f);
         player.LookAlong(Vector3.Forward);
+        if (OS.GetCmdlineUserArgs().Contains("--ambience"))
+        {
+            await Tour();
+            return;
+        }
         await Seconds(2.5f);
         Stir(DreadKind.Flicker);
         await Seconds(4f);
@@ -112,6 +120,16 @@ public partial class DreadProbe : Node
         await Seconds(3.5f);
         Stir(DreadKind.Knock);
         await Seconds(5f);
+    }
+
+    private async Task Tour()
+    {
+        foreach (var id in Enum.GetValues<RoomId>())
+        {
+            var def = ShipLayout.Room(id);
+            _main.Player.GlobalPosition = def.Center.ToGodot() with { Y = def.Min.Y + 0.95f };
+            await Seconds(5f);
+        }
     }
 
     private async Task Turn(float angle, float seconds)

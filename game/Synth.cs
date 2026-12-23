@@ -40,7 +40,7 @@ public static class Synth
         "vose n~u ta sozinu"
     ];
 
-    private sealed class Band
+    internal sealed class Band
     {
         private float _x1, _x2, _y1, _y2;
 
@@ -246,7 +246,7 @@ public static class Synth
         return data;
     }
 
-    private static void Strike(float[] output, int offset, Random random, float pitch, float level,
+    internal static void Strike(float[] output, int offset, Random random, float pitch, float level,
         (float Frequency, float Decay, float Level)[] modes, float click)
     {
         foreach (var mode in modes)
@@ -272,7 +272,7 @@ public static class Synth
         }
     }
 
-    private static float[] Finish(float[] samples, float peak)
+    internal static float[] Finish(float[] samples, float peak, bool fadeOut = true)
     {
         var highest = 0f;
         foreach (var sample in samples)
@@ -282,11 +282,11 @@ public static class Synth
         var fade = Math.Min(samples.Length / 4, Rate / 50);
         for (var i = 0; i < samples.Length; i++)
         {
-            var tail = MathF.Min(1f, (samples.Length - 1 - i) / (float)fade);
+            var tail = fadeOut ? MathF.Min(1f, (samples.Length - 1 - i) / (float)fade) : 1f;
             samples[i] *= peak / MathF.Max(highest, 0.0001f) * tail;
         }
         return samples;
     }
 
-    private static float Noise(Random random) => random.NextSingle() * 2f - 1f;
+    internal static float Noise(Random random) => random.NextSingle() * 2f - 1f;
 }

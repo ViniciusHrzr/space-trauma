@@ -21,6 +21,7 @@ public sealed class DreadDirector(int seed)
     private const float PersonalMinimum = 45f;
     private const float PersonalMaximum = 100f;
     private const float CalmSeconds = 6f;
+    private const float SilenceGap = 240f;
 
     private static readonly DreadKind[] QuietKinds =
         [DreadKind.Knock, DreadKind.Scrape, DreadKind.Groan, DreadKind.Silence, DreadKind.Flicker, DreadKind.Blackout];
@@ -36,6 +37,7 @@ public sealed class DreadDirector(int seed)
     private float _afterSilenceIn;
     private float _shared = -1f;
     private float _calm;
+    private float _sinceSilence;
 
     public bool Enabled { get; set; } = true;
 
@@ -47,6 +49,7 @@ public sealed class DreadDirector(int seed)
         _afterSilence = null;
         _shared = -1f;
         _calm = 0f;
+        _sinceSilence = 0f;
     }
 
     public static float Tension(Ship ship, Crew member)
@@ -83,7 +86,7 @@ public sealed class DreadDirector(int seed)
         {
             DreadKind.Whisper => 4f,
             DreadKind.Footsteps => Between(8f, 13f),
-            DreadKind.Silence => Between(4f, 7f),
+            DreadKind.Silence => Between(3f, 4.5f),
             DreadKind.Flicker => Between(2f, 4f),
             DreadKind.Blackout => Between(5f, 8f),
             _ => 4f
@@ -98,6 +101,7 @@ public sealed class DreadDirector(int seed)
         {
             return cues;
         }
+        _sinceSilence += delta;
         var trouble = ship.Breaches.Count > 0 || ship.Fires.Count > 0 || ship.ReactorHeat > 0.35f || ship.Meteors.Count > 0;
         _calm = trouble ? 0f : _calm + delta;
         if (trouble)
@@ -142,6 +146,10 @@ public sealed class DreadDirector(int seed)
         _lastShared = kind;
         var cue = Make(ship, kind);
         cues.Add(cue);
+        if (kind == DreadKind.Silence)
+        {
+            _sinceSilence = 0f;
+        }
         if (kind == DreadKind.Silence && _random.NextSingle() < 0.6f)
         {
             _afterSilence = _random.NextSingle() < 0.6f ? DreadKind.Knock : DreadKind.Scrape;
@@ -193,7 +201,7 @@ public sealed class DreadDirector(int seed)
 
     private DreadKind Pick(DreadKind[] kinds, DreadKind? last)
     {
-        var options = kinds.Where(kind => kind != last).ToArray();
+        var options = kinds.Where(kind => kind != last && (kind != DreadKind.Silence || _sinceSilence > SilenceGap)).ToArray();
         return options[_random.Next(options.Length)];
     }
 

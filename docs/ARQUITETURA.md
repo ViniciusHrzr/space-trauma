@@ -33,7 +33,8 @@
 - `Radar`, `SpaceView`: tela do leme e espaço visto pela janela.
 - `Lens`: vinheta, granulação, gelo e falta de ar sobre a imagem.
 - `SchematicCamera`: vista isométrica.
-- `Soundscape`: som contínuo da nave, gerado por código; não há arquivos de áudio.
+- `Soundscape`: som que reage ao jogo, gerado por código; não há arquivos de áudio.
+- `Ambience`, `AmbientSynth`: som ambiente contínuo por sala.
 - `AudioSpace`, `DreadNode`, `DreadSounds`, `Synth`: canais de áudio e sustos. Veja [Terror](TERROR.md).
 - `Probe`: verificação automática dentro do Godot.
 
