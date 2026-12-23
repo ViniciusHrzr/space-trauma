@@ -9,6 +9,7 @@ public partial class Menu : CanvasLayer
     private readonly Label _message = new() { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly CheckButton _sandbox = new() { Text = "Modo de testes (sandbox)", Alignment = HorizontalAlignment.Center };
     private readonly List<Button> _buttons = [];
+    private bool _waiting;
 
     public bool Sandbox => _sandbox.ButtonPressed;
 
@@ -32,7 +33,7 @@ public partial class Menu : CanvasLayer
         title.AddThemeFontSizeOverride("font_size", 44);
         title.AddThemeColorOverride("font_color", new Color("ff8a6b"));
         column.AddChild(title);
-        column.AddChild(new Updates());
+        column.AddChild(new Updates { Idle = () => Visible && !_waiting });
         column.AddChild(_name);
         column.AddChild(_sandbox);
         column.AddChild(Action("Jogar sem companhia", () => Alone?.Invoke()));
@@ -65,6 +66,7 @@ public partial class Menu : CanvasLayer
     public void Show(string message, bool waiting = false)
     {
         Visible = true;
+        _waiting = waiting;
         _message.Text = message;
         foreach (var button in _buttons)
         {

@@ -46,6 +46,14 @@ public partial class Main : Node3D
     {
         Controls.Register();
         var arguments = OS.GetCmdlineUserArgs();
+        if (arguments.FirstOrDefault() == Installer.Command)
+        {
+            var installer = new Installer();
+            installer.Build(arguments);
+            AddChild(installer);
+            ProcessMode = ProcessModeEnum.Disabled;
+            return;
+        }
         var testing = arguments.Any(argument => argument.StartsWith("--check") || argument is "--shots" or "--dread-demo");
         Ship = new Ship(testing ? 7 : (int)(GD.Randi() & 0x7fffffff));
         Ship.Emergencies.Enabled = !testing;
