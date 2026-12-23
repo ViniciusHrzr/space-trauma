@@ -69,6 +69,10 @@ public sealed class DreadDirector(int seed)
         var def = target is { } chosen
             ? ShipLayout.Room(chosen)
             : ShipLayout.Room(ship.FindCrew(crewId)?.Room ?? OccupiedRoom(ship));
+        if (def.ExteriorFaces.Length == 0)
+        {
+            def = ShipLayout.Room(RoomId.Cargo);
+        }
         var position = def.Center;
         if (kind is DreadKind.Knock or DreadKind.Scrape or DreadKind.Groan)
         {
@@ -90,7 +94,7 @@ public sealed class DreadDirector(int seed)
     internal IEnumerable<DreadCue> Step(Ship ship, float delta)
     {
         var cues = new List<DreadCue>();
-        if (!Enabled || ship.Crew.Count == 0)
+        if (!Enabled || !ship.Crew.Any(Aboard))
         {
             return cues;
         }
@@ -154,7 +158,7 @@ public sealed class DreadDirector(int seed)
         }
         foreach (var member in ship.Crew)
         {
-            if (member.Down || member.Room is not { } id)
+            if (!Aboard(member) || member.Room is not { } id)
             {
                 continue;
             }
@@ -178,11 +182,13 @@ public sealed class DreadDirector(int seed)
         }
     }
 
+    private static bool Aboard(Crew member) => !member.Down && member.Room is { } room && room != RoomId.Dock;
+
     private RoomId OccupiedRoom(Ship ship)
     {
-        var rooms = ship.Crew.Where(member => !member.Down && member.Room is not null)
+        var rooms = ship.Crew.Where(Aboard)
             .Select(member => member.Room!.Value).ToArray();
-        return rooms.Length > 0 ? rooms[_random.Next(rooms.Length)] : ShipLayout.Rooms[_random.Next(ShipLayout.Rooms.Length)].Id;
+        return rooms.Length > 0 ? rooms[_random.Next(rooms.Length)] : RoomId.Cargo;
     }
 
     private DreadKind Pick(DreadKind[] kinds, DreadKind? last)

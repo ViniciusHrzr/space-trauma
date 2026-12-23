@@ -43,6 +43,12 @@ O meteorito tem o maior peso, seguido do fogo.
 
 O intervalo entre emergências vai de 45 a 110 segundos. Há 20% de chance de emendar outra em 4 a 10 segundos. A mesma semente gera a mesma sequência.
 
+## Viagem
+
+A nave se move num plano. O motor muda a velocidade e nada a freia: para parar, inverta a potência. O rumo gira a proa aos poucos. Acelerar empurra pessoas, volumes e lâmpadas para trás.
+
+As rochas saem da semente. Bater em uma causa um impacto. Para atracar, chegue a menos de 500 m e abaixo de 15 m/s. O resultado conta os volumes que estão na doca quando a entrega é encerrada. As regras estão em `sim/Voyage.cs`, e os números, em `sim/Tuning.cs`.
+
 ## Tripulação
 
 Abaixo de 16 kPa de oxigênio, o fôlego cai. Sem fôlego, a saúde cai. Vácuo, frio e calor extremos também ferem. Os tempos foram escolhidos para dar chance de soldar, não para reproduzir fisiologia.

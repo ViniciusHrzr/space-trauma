@@ -62,9 +62,9 @@ public partial class DreadProbe : Node
 
         Stir(DreadKind.Blackout);
         await Seconds(3f);
-        Check("apagão escurece todas as salas", _main.Ship.Rooms.All(room => dread.LightFactor(room.Def.Id) < 0.1f));
+        Check("apagão escurece todas as salas", _main.Ship.Rooms.Where(room => room.Def.Id != RoomId.Dock).All(room => dread.LightFactor(room.Def.Id) < 0.1f));
         await Seconds(8f);
-        Check("luz volta sozinha", _main.Ship.Rooms.All(room => dread.LightFactor(room.Def.Id) > 0.9f));
+        Check("luz volta sozinha", _main.Ship.Rooms.Where(room => room.Def.Id != RoomId.Dock).All(room => dread.LightFactor(room.Def.Id) > 0.9f));
 
         Stir(DreadKind.Blackout);
         await Seconds(3f);

@@ -11,6 +11,20 @@ public static class Snapshot
         writer.Write(ship.AirReserve);
         writer.Write(ship.ReactorHeat);
         writer.Write(ship.Tripped);
+        var voyage = ship.Voyage;
+        writer.Write(voyage.Seed);
+        writer.Write((byte)voyage.Stage);
+        writer.Write(voyage.Position.X);
+        writer.Write(voyage.Position.Y);
+        writer.Write(voyage.Velocity.X);
+        writer.Write(voyage.Velocity.Y);
+        writer.Write(voyage.Heading);
+        writer.Write(voyage.Throttle);
+        writer.Write(voyage.Course);
+        writer.Write(voyage.Thrust);
+        writer.Write(voyage.Elapsed);
+        writer.Write((byte)voyage.Delivered);
+        writer.Write(voyage.LastRock);
         foreach (var room in ship.Rooms)
         {
             writer.Write(room.Oxygen);
@@ -70,6 +84,18 @@ public static class Snapshot
         ship.AirReserve = reader.ReadSingle();
         ship.ReactorHeat = reader.ReadSingle();
         ship.Tripped = reader.ReadBoolean();
+        var voyage = ship.Voyage;
+        voyage.Seed = reader.ReadInt32();
+        voyage.Stage = (Stage)reader.ReadByte();
+        voyage.Position = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+        voyage.Velocity = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+        voyage.Heading = reader.ReadSingle();
+        voyage.Throttle = reader.ReadSingle();
+        voyage.Course = reader.ReadSingle();
+        voyage.Thrust = reader.ReadSingle();
+        voyage.Elapsed = reader.ReadSingle();
+        voyage.Delivered = reader.ReadByte();
+        voyage.LastRock = reader.ReadInt32();
         foreach (var room in ship.Rooms)
         {
             room.Oxygen = reader.ReadSingle();

@@ -21,3 +21,7 @@ public sealed record PowerRestored : SimEvent;
 public sealed record GravityUpset(RoomId Room) : SimEvent;
 public sealed record DoorJammed(int DoorId) : SimEvent;
 public sealed record ClimateUpset(bool Cold) : SimEvent;
+public sealed record Departed : SimEvent;
+public sealed record Docked : SimEvent;
+public sealed record RockAhead : SimEvent;
+public sealed record CargoDelivered(int Count) : SimEvent;

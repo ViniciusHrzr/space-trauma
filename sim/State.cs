@@ -23,6 +23,14 @@ public sealed class Room(RoomDef def)
     public static float StandardMoles(float volume) =>
         Tuning.StandardPressure * volume / (Tuning.GasConstant * Tuning.StandardTemperature);
 
+    internal void Refill()
+    {
+        Oxygen = Tuning.OxygenFraction * StandardMoles(Def.Volume);
+        Inert = (1f - Tuning.OxygenFraction) * StandardMoles(Def.Volume);
+        Temperature = Tuning.StandardTemperature;
+        WallTemperature = Tuning.StandardTemperature;
+    }
+
     internal void Add(float oxygen, float inert, float temperature, float heatCapacity)
     {
         var before = Moles;

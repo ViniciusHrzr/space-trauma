@@ -108,8 +108,8 @@ public sealed partial class Ship
         Emergencies.Register(new EmergencyKind("Fogo", 2f, IgniteSomewhere));
         Emergencies.Register(new EmergencyKind("Reator", 1.5f, UpsetReactor));
         Emergencies.Register(new EmergencyKind("Energia", 1.5f, TripPower));
-        Emergencies.Register(new EmergencyKind("Gravidade", 1.5f, () => UpsetGravity((RoomId)_random.Next(Rooms.Length))));
-        Emergencies.Register(new EmergencyKind("Antepara", 1f, () => JamDoor(_random.Next(Doors.Length))));
+        Emergencies.Register(new EmergencyKind("Gravidade", 1.5f, () => UpsetGravity((RoomId)_random.Next(ShipLayout.ShipRoomCount))));
+        Emergencies.Register(new EmergencyKind("Antepara", 1f, () => JamDoor(_random.Next(ShipLayout.DockDoor))));
         Emergencies.Register(new EmergencyKind("Temperatura", 1f, () => UpsetClimate(_random.Next(2) == 0)));
     }
 
@@ -240,7 +240,7 @@ public sealed partial class Ship
         {
             _gravityFlip = Tuning.GravityFlipSeconds;
         }
-        foreach (var room in Rooms)
+        foreach (var room in Rooms.Take(ShipLayout.ShipRoomCount))
         {
             var generator = Generator(room.Def.Id);
             var faulty = generator.Integrity < Tuning.GravityStableIntegrity;

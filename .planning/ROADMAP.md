@@ -10,7 +10,7 @@ Da nave habitável até a entrega completa em grupo. A rede vem antes dos sistem
 - [x] **Phase 2: Meteorito** - Um meteorito abre o casco e a tripulação conserta
 - [x] **Phase 3: Coop** - Duas a quatro pessoas na mesma nave
 - [x] **Phase 4: Sistemas e crises** - Os sistemas quebram e derrubam uns aos outros
-- [ ] **Phase 5: Navegação e missão** - Uma entrega completa, do início ao resultado
+- [x] **Phase 5: Navegação e missão** - Uma entrega completa, do início ao resultado
 - [ ] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
 - [x] **Phase 7: Terror** - O som e a luz deixam a tripulação insegura
 - [ ] **Phase 8: Construção** - A visão isométrica serve para montar a nave
@@ -77,7 +77,10 @@ Plans:
   1. O piloto controla potência e rumo, e a nave mantém a inércia
   2. A viagem dura cerca de 10 minutos
   3. O resultado conta os volumes que chegaram
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [x] 05-01: Uma entrega completa, do início ao resultado
 
 ### Phase 6: Criatura
 **Goal**: Uma criatura entra e caça a tripulação
@@ -116,7 +119,7 @@ Plans:
 | 2. Meteorito | 1/1 | Complete | 2026-12-23 |
 | 3. Coop | 1/1 | Complete | 2026-12-23 |
 | 4. Sistemas e crises | 1/1 | Complete | 2026-12-23 |
-| 5. Navegação e missão | 0/TBD | Not started | - |
+| 5. Navegação e missão | 1/1 | Complete | 2026-12-23 |
 | 6. Criatura | 0/TBD | Not started | - |
 | 7. Terror | 1/1 | Complete | 2026-12-23 |
 | 8. Construção | 0/TBD | Not started | - |

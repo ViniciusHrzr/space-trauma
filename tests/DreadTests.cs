@@ -74,6 +74,15 @@ public class DreadTests
     }
 
     [Fact]
+    public void TheDockIsSafe()
+    {
+        var ship = Quiet();
+        ship.Crew[0].Room = RoomId.Dock;
+        Assert.Empty(Listen(ship, 300f));
+        Assert.All(Enum.GetValues<DreadKind>(), kind => Assert.NotEqual(RoomId.Dock, ship.Dread.Make(ship, kind, 1).Room));
+    }
+
+    [Fact]
     public void BeingAloneIsWorse()
     {
         var ship = Quiet(crew: 2);

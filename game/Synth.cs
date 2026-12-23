@@ -123,9 +123,9 @@ public static class Synth
         var random = new Random(seed);
         var output = new float[(int)(0.55f * Rate)];
         var pitch = 0.92f + random.NextSingle() * 0.16f;
-        Strike(output, 0, random, pitch, 1f, [(82f, 0.05f, 1.6f), (196f, 0.06f, 0.6f), (347f, 0.09f, 0.35f), (612f, 0.07f, 0.22f), (1043f, 0.05f, 0.12f), (1790f, 0.03f, 0.07f)], 0.35f);
+        Strike(output, 0, random, pitch, 1f, [(82f, 0.05f, 1.6f), (180f, 0.05f, 1.1f), (347f, 0.06f, 0.25f), (497f, 0.03f, 0.5f), (1043f, 0.05f, 0.12f), (1790f, 0.03f, 0.07f)], 0.35f);
         var toe = (int)((0.075f + random.NextSingle() * 0.03f) * Rate);
-        Strike(output, toe, random, pitch * 1.12f, 0.45f, [(96f, 0.04f, 1.2f), (228f, 0.05f, 0.6f), (415f, 0.06f, 0.4f), (870f, 0.04f, 0.2f)], 0.45f);
+        Strike(output, toe, random, pitch * 1.12f, 0.45f, [(96f, 0.04f, 1.2f), (196f, 0.045f, 0.8f), (541f, 0.03f, 0.35f), (870f, 0.04f, 0.2f)], 0.45f);
         return Finish(output, 0.85f);
     }
 

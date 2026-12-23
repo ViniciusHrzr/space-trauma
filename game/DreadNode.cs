@@ -201,7 +201,7 @@ public partial class DreadNode : Node3D
     private void BeginBlackout(DreadCue cue)
     {
         var center = LampOf(cue.Room);
-        var rooms = _main.Ship.Rooms.Select(room => room.Def.Id).OrderByDescending(id => LampOf(id).DistanceTo(center)).ToArray();
+        var rooms = _main.Ship.Rooms.Select(room => room.Def.Id).Where(id => id != RoomId.Dock).OrderByDescending(id => LampOf(id).DistanceTo(center)).ToArray();
         var on = _clock + cue.Seconds;
         for (var i = 0; i < rooms.Length; i++)
         {

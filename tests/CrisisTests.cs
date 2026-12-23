@@ -11,6 +11,8 @@ public class CrisisTests
     {
         var ship = new Ship(5);
         ship.Emergencies.Enabled = false;
+        ship.Depart();
+        ship.Step(Delta);
         return ship;
     }
 

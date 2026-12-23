@@ -16,10 +16,12 @@ public static class Controls
     public const string Use = "use";
     public const string Weld = "weld";
     public const string Grab = "grab";
+    public const string Halt = "halt";
     public const string Boots = "boots";
     public const string View = "view";
     public const string Schematic = "schematic";
     public const string Lantern = "lantern";
+    public const string Help = "help";
     public const string Meteor = "meteor";
     public const string Restart = "restart";
     public const string Release = "release";
@@ -36,10 +38,12 @@ public static class Controls
         Bind(RollLeft, Key.Z);
         Bind(RollRight, Key.X);
         Bind(Use, Key.E);
+        Bind(Halt, Key.Q);
         Bind(Boots, Key.B);
         Bind(View, Key.V);
         Bind(Schematic, Key.Tab);
         Bind(Lantern, Key.F);
+        Bind(Help, Key.H);
         Bind(Meteor, Key.F9);
         Bind(Restart, Key.R);
         Bind(Release, Key.Escape);

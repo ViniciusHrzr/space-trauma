@@ -11,8 +11,19 @@ public class ShipTests
     {
         var ship = new Ship(seed);
         ship.Emergencies.Enabled = false;
+        ship.Depart();
+        ship.Step(Delta);
         return ship;
     }
+
+    private static Ship Leaving(int seed)
+    {
+        var ship = new Ship(seed);
+        ship.Depart();
+        return ship;
+    }
+
+    private static Room[] Hull(Ship ship) => ship.Rooms.Take(ShipLayout.ShipRoomCount).ToArray();
 
     private static List<SimEvent> Run(Ship ship, float seconds)
     {
@@ -76,7 +87,7 @@ public class ShipTests
         SetDoors(ship, true);
         Puncture(ship, RoomId.Cargo);
         Run(ship, 60f);
-        var pressures = ship.Rooms.Select(room => room.Pressure).ToArray();
+        var pressures = Hull(ship).Select(room => room.Pressure).ToArray();
         Assert.True(pressures.Max() < 90_000f);
         Assert.True(pressures.Max() - pressures.Min() < 2_000f);
     }
@@ -91,11 +102,11 @@ public class ShipTests
         Run(ship, 20f);
         ship.Weld(breach, Tuning.WeldSeconds);
         SetDoors(ship, true);
-        var before = ship.Rooms.Sum(room => (double)room.Moles);
+        var before = Hull(ship).Sum(room => (double)room.Moles);
         Run(ship, 30f);
-        var after = ship.Rooms.Sum(room => (double)room.Moles);
+        var after = Hull(ship).Sum(room => (double)room.Moles);
         Assert.InRange(after / before, 0.999, 1.001);
-        Assert.True(ship.Rooms.Max(room => room.Pressure) - ship.Rooms.Min(room => room.Pressure) < 1_000f);
+        Assert.True(Hull(ship).Max(room => room.Pressure) - Hull(ship).Min(room => room.Pressure) < 1_000f);
     }
 
     [Fact]
@@ -139,7 +150,7 @@ public class ShipTests
         Assert.False(ship.Working(SystemKind.Engine));
         Assert.False(ship.Working(SystemKind.LifeSupport));
         Assert.False(ship.Working(SystemKind.Sensors));
-        Assert.All(ship.Rooms, room => Assert.Equal(Vector3.Zero, ship.GravityIn(room.Def.Id)));
+        Assert.All(Hull(ship), room => Assert.Equal(Vector3.Zero, ship.GravityIn(room.Def.Id)));
         ship.Repair(ship.Find(SystemKind.Reactor), Tuning.RepairSeconds);
         Assert.True(ship.Working(SystemKind.LifeSupport));
         Assert.True(ship.GravityIn(RoomId.Cargo).Y < -9f);
@@ -172,7 +183,7 @@ public class ShipTests
     [Fact]
     public void DirectorMixesEmergencies()
     {
-        var events = Enumerable.Range(1, 4).SelectMany(seed => Run(new Ship(seed), 400f)).ToArray();
+        var events = Enumerable.Range(1, 4).SelectMany(seed => Run(Leaving(seed), 400f)).ToArray();
         Assert.Contains(events, happened => happened is MeteorIncoming);
         Assert.Contains(events, happened => happened is FireStarted);
         Assert.Contains(events, happened => happened is PowerTripped or ReactorHot or GravityUpset);
@@ -181,8 +192,8 @@ public class ShipTests
     [Fact]
     public void SameSeedGivesTheSameStory()
     {
-        var first = Run(new Ship(42), 200f).Select(happened => happened.GetType()).ToArray();
-        var second = Run(new Ship(42), 200f).Select(happened => happened.GetType()).ToArray();
+        var first = Run(Leaving(42), 200f).Select(happened => happened.GetType()).ToArray();
+        var second = Run(Leaving(42), 200f).Select(happened => happened.GetType()).ToArray();
         Assert.NotEmpty(first);
         Assert.Equal(first, second);
     }
