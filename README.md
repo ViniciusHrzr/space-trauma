@@ -1,8 +1,8 @@
 # Space Trauma
 
-Jogo cooperativo de terror cósmico para 2 a 4 pessoas dentro de uma nave que fala com a tripulação. Godot 4.8 (versão .NET), C# e .NET 10.
+Jogo cooperativo de terror cósmico para 2 a 6 pessoas dentro de uma nave que fala com a tripulação. Godot 4.8 (versão .NET), C# e .NET 10.
 
-**Estado:** fases 1 a 7 de 8 construídas, com coop de até 4 jogadores. Veja o [roteiro](.planning/ROADMAP.md).
+**Estado:** fases 1 a 7 de 8 construídas, com coop de até 6 jogadores. Veja o [roteiro](.planning/ROADMAP.md).
 
 ## Baixar para Windows
 
@@ -39,7 +39,7 @@ Na escada, olhe para cima ou para a frente e ande para subir. Olhe bem para baix
 
 ## Jogar em grupo
 
-Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhem **Entrar**. Todos precisam da mesma versão do jogo.
+Uma pessoa escolhe **Hospedar**. As outras digitam o endereço IP dela e escolhem **Entrar**. As versões precisam ser compatíveis; o jogo avisa quando não são. O limite de 6 pessoas vale para quem hospeda na 0.1.1 ou mais nova.
 
 - Na mesma rede: use o IP local do anfitrião.
 - Pela internet: o anfitrião libera a porta UDP 24565 no roteador, ou o grupo usa uma rede privada virtual.

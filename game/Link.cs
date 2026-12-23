@@ -8,7 +8,7 @@ public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish, Ro
 public partial class Link : Node
 {
     public const int DefaultPort = 24565;
-    public const int MaximumPlayers = 4;
+    public const int MaximumPlayers = 6;
     public const int Protocol = 7;
     private const int TicksPerUpdate = 3;
     private const float JoinSeconds = 8f;
@@ -47,7 +47,7 @@ public partial class Link : Node
     public Error Host(string name, int port)
     {
         var peer = new ENetMultiplayerPeer();
-        var error = peer.CreateServer(port, MaximumPlayers - 1);
+        var error = peer.CreateServer(port, MaximumPlayers + 1);
         if (error != Error.Ok)
         {
             return error;
@@ -214,6 +214,11 @@ public partial class Link : Node
         if (protocol != Protocol)
         {
             RpcId(sender, MethodName.Refuse, "O anfitrião usa outra versão do jogo.");
+            return;
+        }
+        if (_avatars.Count >= MaximumPlayers - 1)
+        {
+            RpcId(sender, MethodName.Refuse, $"A nave já está cheia, com {MaximumPlayers} pessoas.");
             return;
         }
         var title = Clean(name);

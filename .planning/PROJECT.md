@@ -2,7 +2,7 @@
 
 ## What This Is
 
-Jogo cooperativo de 2 a 4 pessoas, em primeira ou terceira pessoa, no estilo de Barotrauma dentro de uma nave espacial. Ficção científica industrial com terror cósmico. A tripulação leva carga de uma estação a outra enquanto a nave quebra e fala com ela.
+Jogo cooperativo de 2 a 6 pessoas, em primeira ou terceira pessoa, no estilo de Barotrauma dentro de uma nave espacial. Ficção científica industrial com terror cósmico. A tripulação leva carga de uma estação a outra enquanto a nave quebra e fala com ela.
 
 ## Core Value
 

@@ -36,6 +36,6 @@ Progress: [█████████░] 87%
 
 ### Blockers/Concerns
 
-Coop testado só com quatro processos na mesma máquina, sem atraso de internet.
+Coop testado só com seis processos na mesma máquina, sem atraso de internet.
 
 Desempenho medido só em renderização por processador, sem placa de vídeo.

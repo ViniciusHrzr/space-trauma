@@ -6,11 +6,13 @@ namespace SpaceTrauma.Game;
 public partial class Probe : Node
 {
     private const int TestPort = 24599;
+    private static int Crowd => int.TryParse(OS.GetEnvironment("COOP_SIZE"), out var size) ? size : Link.MaximumPlayers;
     private static string TestHost => OS.GetEnvironment("COOP_HOST") is { Length: > 0 } host ? host : "127.0.0.1";
 
     private Main _main = null!;
     private string[] _arguments = [];
-    private int _failures;
+    private static bool _answered;
+    private static int _failures;
 
     public void Build(Main main, string[] arguments)
     {
@@ -45,6 +47,10 @@ public partial class Probe : Node
             else if (_arguments.Contains("--check-host"))
             {
                 await VerifyHost();
+            }
+            else if (_arguments.Contains("--check-full"))
+            {
+                await VerifyFull();
             }
             else if (_arguments.Contains("--check-guest"))
             {
@@ -292,8 +298,8 @@ public partial class Probe : Node
         Check("anfitrião abre a partida", _main.Link.Host("Anfitrião", TestPort) == Error.Ok);
         _main.Begin();
         GD.Print("HOST pronto");
-        await Until("três convidados entram", () => _main.Link.Avatars.Count == 3, 30f);
-        Check("tripulação tem quatro pessoas", ship.Crew.Count == 4);
+        await Until("todos os convidados entram", () => _main.Link.Avatars.Count == Crowd - 1, 30f);
+        Check("tripulação está completa", ship.Crew.Count == Crowd);
         _main.Dread.Announce(ship.Dread.Make(ship, DreadKind.Knock));
         _main.Dread.Announce(ship.Dread.Make(ship, DreadKind.Whisper, _main.Link.Avatars.Keys.Min()));
         Check("sussurro de outro tripulante não toca no anfitrião", _main.Dread.Heard == 1);
@@ -323,9 +329,24 @@ public partial class Probe : Node
         await Ticks(30);
         _main.Restart();
         await Ticks(10);
-        Check("reinício conserta a nave", ship.Breaches.Count == 0 && ship.Crew.Count == 4 && ship.Crew.All(member => !member.Down));
-        await Until("convidado que sai some da nave", () => _main.Link.Avatars.Count == 2 && ship.Crew.Count == 3, 20f);
+        Check("reinício conserta a nave", ship.Breaches.Count == 0 && ship.Crew.Count == Crowd && ship.Crew.All(member => !member.Down));
+        await Until("convidado que sai some da nave", () => _main.Link.Avatars.Count == Crowd - 2 && ship.Crew.Count == Crowd - 1, 20f);
         await Until("todos se despedem", () => _main.Link.Avatars.Count == 0, 20f);
+    }
+
+    private async Task VerifyFull()
+    {
+        if (_answered)
+        {
+            return;
+        }
+        _main.Link.Closed += reason =>
+        {
+            _answered = true;
+            Check($"nave cheia recusa mais um: {reason}", reason.Contains("cheia"));
+        };
+        Check("excedente procura o anfitrião", _main.Link.Join("Excedente", TestHost, TestPort) == Error.Ok);
+        await Until("excedente recebe resposta", () => false, 20f);
     }
 
     private async Task VerifyGuest(bool lead)
@@ -335,7 +356,7 @@ public partial class Probe : Node
         player.SetThirdPerson(false);
         Check("convidado procura o anfitrião", _main.Link.Join(lead ? "Líder" : "Convidado", TestHost, TestPort) == Error.Ok);
         await Until("convidado entra", () => _main.Running, 10f);
-        await Until("convidado vê os outros três", () => _main.Link.Avatars.Count == 3 && ship.Crew.Count == 4, 30f);
+        await Until("convidado vê todos os outros", () => _main.Link.Avatars.Count == Crowd - 1 && ship.Crew.Count == Crowd, 30f);
         Check("nomes chegam", _main.Link.Avatars[1].Title == "Anfitrião");
         await Ticks(30);
         if (lead)
@@ -392,7 +413,7 @@ public partial class Probe : Node
             await Ticks(120);
             return;
         }
-        await Until("saída do líder aparece", () => _main.Link.Avatars.Count == 2, 20f);
+        await Until("saída do líder aparece", () => _main.Link.Avatars.Count == Crowd - 2, 20f);
         await Ticks(120);
     }
 

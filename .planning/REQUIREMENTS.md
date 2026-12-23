@@ -51,7 +51,7 @@ Marcado significa construído e verificado por teste automático ou captura de t
 
 ### Coop
 
-- [x] **COP-01**: De 2 a 4 jogadores com um anfitrião
+- [x] **COP-01**: De 2 a 6 jogadores com um anfitrião
 
 ### Missão
 
