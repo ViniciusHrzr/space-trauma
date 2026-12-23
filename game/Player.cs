@@ -15,6 +15,7 @@ public partial class Player : CharacterBody3D
     private const float WindArea = 0.7f;
     private const float WindGain = 2f;
     private const float Mass = 80f;
+    private const float CrawlSpeed = 1.6f;
 
     private readonly Node3D _head = new();
     private readonly Camera3D _camera = new();
@@ -25,6 +26,9 @@ public partial class Player : CharacterBody3D
     private Ship _ship = null!;
     private Link _link = null!;
     private Crate? _carried;
+    private RigidBody3D? _held;
+    private RigidBody3D? _near;
+    private bool _gripped;
     private float _carryTime;
     private float _throttle;
     private float _course;
@@ -53,6 +57,8 @@ public partial class Player : CharacterBody3D
     public bool Climbing { get; private set; }
     public Stance Stance => Piloting ? Stance.Pilot : Grabbing ? Stance.Hold : Climbing ? Stance.Climb : Floating ? Stance.Float : Stance.Stand;
     public Figure Figure => _figure;
+    public Func<IEnumerable<RigidBody3D>> Loose { get; set; } = () => [];
+    public bool Holding => _carried is not null || _held is not null;
     public event Action? Stepped;
     public event Action<float>? Landed;
     public bool Welding => Work is WorkKind.Weld or WorkKind.Repair;
@@ -67,7 +73,7 @@ public partial class Player : CharacterBody3D
 
     public void Respawn(Vector3 position)
     {
-        _carried = null;
+        Drop();
         Velocity = Vector3.Zero;
         GlobalTransform = new Transform3D(Basis.Identity, position);
         MagneticBoots = false;
@@ -174,7 +180,7 @@ public partial class Player : CharacterBody3D
         _figure.Visible = !Controlled || (_thirdPerson && _arm.GetHitLength() > 1f);
         _hands.Visible = Controlled && !_thirdPerson && !Crew.Down;
         var local = GlobalBasis.Inverse() * Velocity;
-        var motion = new Motion(local, Stance, Work != WorkKind.None, _carried is not null, Crew.Down, _pitch);
+        var motion = new Motion(local, Stance, Work != WorkKind.None, Holding, Crew.Down, _pitch);
         _figure.Animate(motion, (float)delta);
         _hands.Animate(motion, _figure.Phase, _figure.Stride, (float)delta);
         _landing = Mathf.MoveToward(_landing, 0f, (float)delta * 0.9f);
@@ -204,7 +210,9 @@ public partial class Player : CharacterBody3D
         var active = present && !Piloting;
         var gravity = Room is { } room ? _ship.GravityIn(room).ToGodot() : Vector3.Zero;
         var wind = WindAcceleration();
-        Grabbing = active && Input.IsActionPressed(Controls.Grab) && NearSurface();
+        Grip(active);
+        var steady = IsOnFloor() && !gravity.IsZeroApprox() && wind.Length() < 1f;
+        Grabbing = active && !steady && !Holding && Input.IsActionPressed(Controls.Grab) && NearSurface();
         Climbing = active && !Grabbing && OnLadder();
         var surface = MagneticBoots && gravity.IsZeroApprox() ? BootSurface() : null;
         Floating = gravity.IsZeroApprox() && surface is null && !Climbing;
@@ -217,7 +225,7 @@ public partial class Player : CharacterBody3D
             : Vector2.Zero;
         if (Grabbing)
         {
-            Velocity = Velocity.MoveToward(Vector3.Zero, 30f * step);
+            Velocity = Velocity.MoveToward(Crawl(move), 30f * step);
         }
         else if (Piloting && Floating)
         {
@@ -248,6 +256,71 @@ public partial class Player : CharacterBody3D
         FindTarget();
         ChooseWork(active);
         CheckCarry(step);
+        MoveHeld();
+    }
+
+    private Vector3 Crawl(Vector2 move)
+    {
+        var look = _head.GlobalBasis;
+        var lift = GlobalBasis.Y * Input.GetAxis(Controls.Sink, Controls.Rise);
+        return (look.X * move.X + look.Z * move.Y + lift).LimitLength() * CrawlSpeed;
+    }
+
+    private void Grip(bool active)
+    {
+        if (active && !Holding && Input.IsActionJustPressed(Controls.Grab) && _near is { } body && IsInstanceValid(body))
+        {
+            Take(body);
+            _gripped = true;
+        }
+        else if (_gripped && (!active || !Input.IsActionPressed(Controls.Grab)))
+        {
+            Drop();
+        }
+    }
+
+    private void Take(RigidBody3D body)
+    {
+        AddCollisionExceptionWith(body);
+        if (body is Crate crate)
+        {
+            _carried = crate;
+            _carryTime = 0f;
+            return;
+        }
+        _held = body;
+        body.AddCollisionExceptionWith(this);
+    }
+
+    private void Drop()
+    {
+        _gripped = false;
+        if (_carried is not null)
+        {
+            RemoveCollisionExceptionWith(_carried);
+            _carried = null;
+        }
+        if (_held is not null && IsInstanceValid(_held))
+        {
+            RemoveCollisionExceptionWith(_held);
+            _held.RemoveCollisionExceptionWith(this);
+        }
+        _held = null;
+    }
+
+    private void MoveHeld()
+    {
+        if (_held is null)
+        {
+            return;
+        }
+        if (!IsInstanceValid(_held) || _held.Freeze || Crew.Down || _held.GlobalPosition.DistanceTo(HoldPoint) > 3f)
+        {
+            Drop();
+            return;
+        }
+        _held.LinearVelocity = ((HoldPoint - _held.GlobalPosition) * 14f).LimitLength(9f) + Velocity;
+        _held.AngularVelocity *= 0.85f;
     }
 
     private void Walk(Vector2 move, Vector3 gravity, Vector3? surface, Vector3 wind, bool active, float step)
@@ -401,11 +474,59 @@ public partial class Player : CharacterBody3D
     private void FindTarget()
     {
         var from = _head.GlobalPosition;
-        var query = PhysicsRayQueryParameters3D.Create(from, from - _head.GlobalBasis.Z * Reach, Shapes.WorldLayer | Shapes.TargetLayer);
+        var aim = Aim(from);
+        _near = Nearest(from, aim);
+        var query = PhysicsRayQueryParameters3D.Create(from, from + aim * Reach, Shapes.WorldLayer | Shapes.TargetLayer);
         query.CollideWithAreas = true;
         query.Exclude = _carried is null ? [GetRid()] : [GetRid(), _carried.GetRid()];
         var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         Target = hit.Count > 0 ? hit["collider"].AsGodotObject() : null;
+        if (_near is not null && Target is not (DoorNode or MachineNode or BreachNode or FireNode or ConsoleNode or Crate or Avatar))
+        {
+            Target = _near;
+        }
+    }
+
+    private Vector3 Aim(Vector3 from)
+    {
+        var forward = -_head.GlobalBasis.Z;
+        if (!_thirdPerson)
+        {
+            return forward;
+        }
+        var start = _camera.GlobalPosition + forward * (from - _camera.GlobalPosition).Dot(forward);
+        var query = PhysicsRayQueryParameters3D.Create(start, start + forward * 6f, Shapes.WorldLayer | Shapes.TargetLayer);
+        query.CollideWithAreas = true;
+        query.Exclude = [GetRid()];
+        var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        var point = hit.Count > 0 ? hit["position"].AsVector3() : start + forward * 6f;
+        return (point - from).Normalized();
+    }
+
+    private RigidBody3D? Nearest(Vector3 from, Vector3 aim)
+    {
+        RigidBody3D? best = null;
+        var least = 0.5f;
+        foreach (var body in Loose())
+        {
+            var offset = body.GlobalPosition - from;
+            if (offset.Length() > Reach || body == _carried)
+            {
+                continue;
+            }
+            var angle = aim.AngleTo(offset) * (body is Crate ? 0.7f : 1f);
+            if (angle >= least)
+            {
+                continue;
+            }
+            var query = PhysicsRayQueryParameters3D.Create(from, body.GlobalPosition, Shapes.WorldLayer);
+            if (GetWorld3D().DirectSpaceState.IntersectRay(query).Count == 0)
+            {
+                least = angle;
+                best = body;
+            }
+        }
+        return best;
     }
 
     public void Interact()
@@ -415,9 +536,9 @@ public partial class Player : CharacterBody3D
             Piloting = false;
             return;
         }
-        if (_carried is not null)
+        if (Holding)
         {
-            _carried = null;
+            Drop();
             return;
         }
         switch (Target)
@@ -426,8 +547,7 @@ public partial class Player : CharacterBody3D
                 _link.Request(RequestKind.Door, door.Door.Def.Id);
                 break;
             case Crate { Holder: 0 } crate:
-                _carried = crate;
-                _carryTime = 0f;
+                Take(crate);
                 break;
             case MachineNode { System: { Def.Kind: SystemKind.Helm, Integrity: > 0.25f } }:
                 Piloting = true;
@@ -473,7 +593,7 @@ public partial class Player : CharacterBody3D
         var refused = _carryTime > 0.6f && _carried.Holder != Peer;
         if (refused || Crew.Down || _carried.Lost || HoldPoint.DistanceTo(_carried.GlobalPosition) > 2.6f)
         {
-            _carried = null;
+            Drop();
         }
     }
 

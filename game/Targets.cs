@@ -469,6 +469,7 @@ public partial class Crate : RigidBody3D
 {
     public static readonly Vector3 Dimensions = Vector3.One * 0.6f;
 
+    private readonly StandardMaterial3D _tag = Shapes.Glow("ffb030", 1.6f);
     private Vector3 _goal;
     private Quaternion _turn = Quaternion.Identity;
     private Vector3 _home;
@@ -502,8 +503,19 @@ public partial class Crate : RigidBody3D
         }
         AddChild(Shapes.Stencil($"ST-{id + 1:00}", new Vector3(0f, 0.02f, 0.288f), Vector3.Zero, 34, "1a140a"));
         AddChild(Shapes.Stencil($"ST-{id + 1:00}", new Vector3(0.288f, 0.02f, 0f), new Vector3(0f, 90f, 0f), 34, "1a140a"));
+        foreach (var side in new[] { -0.302f, 0.302f })
+        {
+            AddChild(Shapes.Box(new Vector3(0.26f, 0.03f, 0.012f), new Vector3(0f, 0.268f, side), _tag));
+            AddChild(Shapes.Box(new Vector3(0.012f, 0.03f, 0.26f), new Vector3(side, 0.268f, 0f), _tag));
+        }
         AddChild(Shapes.Stencil("FRÁGIL", new Vector3(0f, -0.12f, 0.288f), Vector3.Zero, 20, "5a120a"));
         AddChild(Shapes.BoxCollider(Dimensions, Vector3.Zero));
+    }
+
+    public void Paint(Color color)
+    {
+        _tag.AlbedoColor = color;
+        _tag.Emission = color;
     }
 
     public void SetLost(bool lost)

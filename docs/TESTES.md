@@ -28,6 +28,8 @@ Coop com quatro processos na mesma máquina, em cerca de um minuto. Compile ante
 tests/coop.sh /caminho/do/godot
 ```
 
+Para testar por um endereço de rede em vez do endereço local, defina `COOP_HOST` com o IP da máquina antes do comando.
+
 Capturas de tela, com a pasta de destino em `SHOTS_DIR`:
 
 ```

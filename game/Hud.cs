@@ -6,8 +6,9 @@ namespace SpaceTrauma.Game;
 public partial class Hud : CanvasLayer
 {
     private const string Help =
-        "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar/apagar  Clique dir. agarrar\n" +
-        "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  G gravidade da sala  T gravidade da nave  F9 chamar meteorito  H esconder ajuda  Esc soltar mouse";
+        "WASD mover  Espaço pular/subir  C descer  Shift correr  E usar  Clique esq. soldar/consertar/apagar  Clique dir. pegar/agarrar\n" +
+        "B botas  V câmera  Tab planta da nave  F lanterna  Z/X girar  H esconder ajuda  Esc soltar mouse\n" +
+        "Testes: G gravidade da sala  T gravidade da nave  F9 chamar meteorito";
 
     private readonly Label _room = new();
     private readonly Label _body = new();
@@ -37,7 +38,7 @@ public partial class Hud : CanvasLayer
         Place(_body, Control.LayoutPreset.BottomLeft, new Vector2(34f, -76f), 15, "d8cfbc");
         Place(_voice, Control.LayoutPreset.CenterBottom, new Vector2(-400f, -170f), 25, "ff8a6b");
         Place(_prompt, Control.LayoutPreset.Center, new Vector2(-400f, 40f), 18, "ffffff");
-        Place(_help, Control.LayoutPreset.CenterBottom, new Vector2(-310f, -58f), 13, "93a09c");
+        Place(_help, Control.LayoutPreset.CenterBottom, new Vector2(-310f, -74f), 13, "93a09c");
         Place(_reticle, Control.LayoutPreset.Center, new Vector2(-400f, -14f), 20, "ffffff");
         Place(_goal, Control.LayoutPreset.CenterTop, new Vector2(-330f, 24f), 18, "9fe8c4");
         Place(_result, Control.LayoutPreset.Center, new Vector2(-400f, -190f), 34, "ffd2a0");
@@ -70,7 +71,7 @@ public partial class Hud : CanvasLayer
         _gauges.Breath = player.Crew.Oxygenation;
         _prompt.Text = player.Crew.Down ? Fallen(ship, hosting) : schematic || player.Piloting ? "" : Prompt(ship, player);
         _radar.Visible = player.Piloting && !schematic;
-        _goal.Text = Goal(ship);
+        _goal.Text = Goal(ship, aboard, total - lost - aboard, total - lost);
         _result.Text = ship.Voyage.Stage == Stage.Delivered
             ? $"Entrega encerrada\n{ship.Voyage.Delivered} de {total} volumes\n{(hosting ? "R para uma nova entrega" : "O anfitrião pode começar outra")}"
             : "";
@@ -112,12 +113,16 @@ public partial class Hud : CanvasLayer
                 _ => "zero"
             };
 
-    private static string Goal(Ship ship) => ship.Voyage.Stage switch
+    private static string Goal(Ship ship, int aboard, int landed, int left) => ship.Voyage.Stage switch
     {
-        Stage.Loading => "Leve os volumes da doca para a carga. Depois, solte a nave no leme.",
+        Stage.Loading => aboard < left
+            ? $"Leve os volumes da doca para a carga: {aboard} de {left}"
+            : "Tudo a bordo. Solte a nave no leme.",
         Stage.Travel when ship.Working(SystemKind.Sensors) => $"Destino a {ship.Voyage.Remaining / 1000f:0.0} km",
         Stage.Travel => "Destino sem sinal",
-        Stage.Unloading => "Leve os volumes para a doca e encerre no terminal azul.",
+        Stage.Unloading => landed < left
+            ? $"Leve os volumes para a doca: {landed} de {left}"
+            : "Tudo na doca. Encerre no terminal azul.",
         _ => ""
     };
 
@@ -130,7 +135,7 @@ public partial class Hud : CanvasLayer
         return hosting ? "Ninguém ficou de pé. R para recomeçar." : "Ninguém ficou de pé. O anfitrião pode recomeçar.";
     }
 
-    private static string Prompt(Ship ship, Player player) => player.Target switch
+    private static string Prompt(Ship ship, Player player) => player.CarriedCrate >= 0 ? "E soltar volume" : player.Holding ? "" : player.Target switch
     {
         BreachNode breach => $"Segure o clique esquerdo para soldar  {breach.Breach.WeldProgress * 100f:0}%",
         DoorNode { Door.Def.Id: ShipLayout.DockDoor } when !ship.Voyage.Docked => "Travada durante a viagem",
@@ -139,7 +144,8 @@ public partial class Hud : CanvasLayer
         MachineNode { System.Def.Kind: SystemKind.Reactor } when ship.Tripped => "E religar a energia",
         Avatar avatar when ship.FindCrew(avatar.Peer) is { Down: true } member =>
             $"{avatar.Title}: segure o clique esquerdo para reanimar  {member.ReviveProgress * 100f:0}%",
-        Crate { Holder: 0 } => "E pegar volume",
+        Crate { Holder: 0 } => "E ou clique direito: pegar volume",
+        RigidBody3D and not Crate => "Segure o clique direito para pegar",
         MachineNode machine when machine.System.Integrity < 0.95f =>
             $"{machine.Title}: segure o clique esquerdo para consertar  {machine.System.Integrity * 100f:0}%",
         MachineNode { System.Def.Kind: SystemKind.Gravity } => "E mudar a direção da gravidade",

@@ -18,6 +18,7 @@ public partial class Main : Node3D
     private readonly Soundscape _sound = new();
     private readonly Lens _lens = new();
     private readonly MiniMap _map = new();
+    private readonly Markers _markers = new();
     private readonly SpaceView _space = new();
     private readonly Menu _menu = new();
     private readonly Godot.Environment _environment = new();
@@ -31,6 +32,7 @@ public partial class Main : Node3D
     public Link Link { get; } = new() { Name = "Link" };
     public IReadOnlyList<Crate> Crates => _crates;
     public int SoundSkips => _sound.Skips;
+    public int MarkersShown => _markers.Shown;
     public int LostCrates => _crates.Count(crate => crate.Lost);
     public int CratesOnDock => _crates.Count(crate => !crate.Lost && ShipLayout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f));
     public bool Running { get; private set; }
@@ -78,6 +80,10 @@ public partial class Main : Node3D
         AddChild(_hud);
         _map.Build(Ship, Player, Link, () => _crates.Where(crate => !crate.Lost).Select(crate => crate.GlobalPosition));
         _hud.AddChild(_map);
+        _markers.Build(Ship, Player, _crates);
+        _hud.AddChild(_markers);
+        _hud.MoveChild(_markers, 0);
+        Player.Loose = () => _crates.Where(crate => !crate.Lost && crate.Holder == 0).Concat(Trinkets.Bodies);
         Player.Stepped += () => _sound.Step(0.8f);
         Player.Landed += strength => _sound.Step(1f + strength);
         AddChild(_sound);
@@ -267,6 +273,7 @@ public partial class Main : Node3D
         View.ShowSchematic(_schematic.Active, _schematic.Deck);
         _hud.Visible = Running;
         _map.Visible = !_schematic.Active;
+        _markers.Visible = !_schematic.Active;
         _lens.Refresh(Player, Player.Room is { } here ? Ship.Room(here) : null, Running && !_schematic.Active, (float)delta);
         _hud.Refresh(Ship, Player, _schematic.Active, _crates.Count - LostCrates - CratesOnDock, LostCrates, _crates.Count, Link.Hosting);
         if (Player.Room is not { } id)

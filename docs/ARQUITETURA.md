@@ -29,6 +29,7 @@
 - `Link`, `Avatar`, `Menu`: partida em rede, colegas e tela inicial.
 - `Figure`: corpo do tripulante e suas poses, calculadas a partir da velocidade.
 - `Hands`: braços vistos em primeira pessoa.
+- `Markers`: losangos na tela. Laranja é volume fora do lugar, verde é volume no lugar e azul é o próximo destino.
 - `MiniMap`: mapa isométrico no canto superior direito.
 - `Radar`, `SpaceView`: tela do leme e espaço visto pela janela.
 - `Lens`: vinheta, granulação, gelo e falta de ar sobre a imagem.
