@@ -59,7 +59,7 @@ public partial class SandboxPanel : CanvasLayer
         var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _plate.AddChild(scroll);
         _rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _rows.AddThemeConstantOverride("separation", 3);
+        _rows.AddThemeConstantOverride("separation", 1);
         scroll.AddChild(_rows);
         Write(_target, 15, "9fe8c4");
         _rows.AddChild(_target);
