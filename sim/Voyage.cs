@@ -343,6 +343,7 @@ public sealed partial class Ship
         }
         Voyage.Release();
         Doors[ShipLayout.DockDoor].Open = false;
+        AbandonCargo();
         AbandonCreatures();
         EndCombat();
         Room(RoomId.Dock).GravityMode = GravityMode.Down;
@@ -364,15 +365,15 @@ public sealed partial class Ship
         return true;
     }
 
-    public bool Finish(int delivered)
+    public bool Finish()
     {
         if (Voyage.Stage != Stage.Unloading || Sandbox)
         {
             return false;
         }
         Voyage.Stage = Stage.Delivered;
-        Voyage.Delivered = delivered;
-        _events.Add(new CargoDelivered(delivered));
+        Voyage.Delivered = CargoOnDock;
+        _events.Add(new CargoDelivered(Voyage.Delivered));
         return true;
     }
 

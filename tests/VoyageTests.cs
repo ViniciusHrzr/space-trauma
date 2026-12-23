@@ -65,8 +65,8 @@ public class VoyageTests
         Assert.Equal(Stage.Unloading, ship.Voyage.Stage);
         Assert.DoesNotContain(events, happened => happened is MeteorImpact);
         Assert.InRange(ship.Voyage.Elapsed, 540f, 720f);
-        Assert.True(ship.Finish(7));
-        Assert.Equal(7, ship.Voyage.Delivered);
+        Assert.True(ship.Finish());
+        Assert.Equal(0, ship.Voyage.Delivered);
     }
 
     [Theory]

@@ -51,6 +51,14 @@ Veja [Navegação](NAVEGACAO.md).
 
 Abaixo de 16 kPa de oxigênio, o fôlego cai. Sem fôlego, a saúde cai. Vácuo, frio e calor extremos também ferem. Os tempos foram escolhidos para dar chance de soldar, não para reproduzir fisiologia.
 
+## Volumes
+
+`Ship.Cargo` guarda lugar, dono e perda de cada volume. Um volume se perde quando fica na doca na partida, quando sai da nave ou quando chega solto perto de um rombo com menos de metade da solda. Quem está carregando segura o volume. Cada pessoa leva um. A entrega conta os que estão na doca. As regras estão em `sim/Cargo.cs`.
+
+## Alcance
+
+Soldar, consertar, apagar, queimar, reanimar, pilotar e pegar volumes exigem estar a menos de 3,6 m, ou 4,6 m para máquinas. As regras estão em `sim/Work.cs`.
+
 ## Voz da nave
 
 `ShipVoice` converte eventos em falas. Com os sensores quebrados, a nave sente o dano e não diz onde foi.

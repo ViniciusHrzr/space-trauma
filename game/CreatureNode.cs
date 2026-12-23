@@ -149,11 +149,7 @@ public partial class CreatureNode : CharacterBody3D
     private void Tumble(Vector3 gravity, Vector3 up, bool grounded, float step)
     {
         var place = GlobalPosition.ToSim();
-        var wind = _ship.WindAt(Creature.Room, place).ToGodot();
-        var relative = wind - Velocity;
-        var drag = wind.Length() < 0.5f
-            ? Vector3.Zero
-            : relative * (relative.Length() * 0.5f * _ship.Room(Creature.Room).Density * 1.2f / 45f);
+        var drag = _ship.DragAt(Creature.Room, place, Velocity.ToSim(), 1.2f).ToGodot() / 45f;
         Velocity += (gravity + drag + _ship.DriftAt(Creature.Room, place).ToGodot()) * step;
         if (grounded && !gravity.IsZeroApprox())
         {

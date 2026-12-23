@@ -19,7 +19,6 @@ public static class AudioSpace
 
     public static float Cutoff => _filter.CutoffHz;
     public static float ShipVolume => AudioServer.GetBusVolumeDb(AudioServer.GetBusIndex(ShipBus));
-    public static float Hush => _hush;
 
     public static void Setup()
     {

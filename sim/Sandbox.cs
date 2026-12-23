@@ -18,8 +18,7 @@ public sealed partial class Ship
     {
         var room = Layout.Room(id);
         var face = room.ExteriorFaces[_random.Next(room.ExteriorFaces.Length)];
-        var point = ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f));
-        return OpenBreach(id, face, Layout.AwayFromGlass(room, face, point), Between(0.3f, 0.5f));
+        return OpenBreach(id, face, HullPoint(room, face), Between(0.3f, 0.5f));
     }
 
     public void SealHull(RoomId id)
@@ -106,6 +105,12 @@ public sealed partial class Ship
         {
             JamDoor(door.Def.Id);
         }
+    }
+
+    public void RecoverCargo(int id)
+    {
+        Cargo[id].Lost = false;
+        Cargo[id].Holder = 0;
     }
 
     public void DestroyHostiles()

@@ -187,8 +187,8 @@ public partial class SandboxPanel : CanvasLayer
         Row("Tripulação", Switch("Tripulação", "Imortal", on => Ship.Immortal = on, () => Ship.Immortal),
             Press("Tripulação", "Curar", Ship.HealCrew),
             Press("Tripulação", "Me apagar", () => Ship.Harm(_main.Player.Crew, 1f), () => !Ship.Immortal && !_main.Player.Crew.Down));
-        Row("Volumes", Press("Volumes", "Na doca", () => MoveCrates(crate => crate.ReturnHome()), () => Ship.Voyage.Docked),
-            Press("Volumes", "Na carga", () => MoveCrates(Stow)),
+        Row("Volumes", Press("Volumes", "Na doca", () => MoveCrates(crate => Ship.Layout.DockSpots[crate.Id].ToGodot()), () => Ship.Voyage.Docked),
+            Press("Volumes", "Na carga", () => MoveCrates(crate => Ship.Layout.CargoSpots[crate.Id].ToGodot())),
             Press("Volumes", "Trazer um", Bring, () => Nearest() is not null));
     }
 
@@ -218,7 +218,7 @@ public partial class SandboxPanel : CanvasLayer
         }
         else
         {
-            Ship.Room(Target).GravityMode = mode;
+            Ship.SetGravity(Target, mode);
         }
         var stuck = _wholeShip ? !Ship.Powered : !Ship.Working(Ship.GravityGenerator(Target));
         if (stuck && mode != GravityMode.Zero)
@@ -242,18 +242,18 @@ public partial class SandboxPanel : CanvasLayer
         _main.Dread.Clear();
     }
 
-    private void MoveCrates(Action<Crate> move)
+    private void MoveCrates(Func<Crate, Vector3> place)
     {
         foreach (var crate in _main.Crates.Where(crate => crate.Holder == 0))
         {
-            move(crate);
+            Recover(crate, place(crate));
         }
     }
 
-    private void Stow(Crate crate)
+    private void Recover(Crate crate, Vector3 place)
     {
-        crate.ReturnHome();
-        crate.GlobalPosition = Ship.Layout.CargoSpots[crate.Id].ToGodot();
+        Ship.RecoverCargo(crate.Id);
+        crate.Place(place);
     }
 
     private Crate? Nearest() => _main.Crates.Where(crate => crate.Holder == 0)
@@ -271,11 +271,9 @@ public partial class SandboxPanel : CanvasLayer
         var place = player.GlobalPosition - player.GlobalBasis.Z * 1.2f + player.GlobalBasis.Y * 0.3f;
         if (Ship.Layout.RoomAt(player.GlobalPosition.ToSim()) is { } room)
         {
-            var margin = Vector3.One * 0.4f;
-            place = place.Clamp(room.Min.ToGodot() + margin, room.Max.ToGodot() - margin);
+            place = room.Within(place);
         }
-        crate.ReturnHome();
-        crate.GlobalPosition = place;
+        Recover(crate, place);
     }
 
     private void Notify(string text)

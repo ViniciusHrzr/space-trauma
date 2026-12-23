@@ -15,7 +15,7 @@ public partial class Probe
         await Ticks(30);
         var panel = _main.Sandbox!;
         Check("menu abre o painel", ship.Sandbox && panel is { Opened: true } && _main.Running);
-        Check("teste começa na Arraia", ship.Layout == ShipLayout.Manta && player.IsOnFloor() && _main.CratesOnDock == 10);
+        Check("teste começa na Arraia", ship.Layout == ShipLayout.Manta && player.IsOnFloor() && _main.Ship.CargoOnDock == 10);
         Check("onde estou é a sala do jogador", panel.Target == RoomId.Corridor);
         Tap(panel, "Sala Motores");
         Check("painel troca a sala alvo", panel.Target == RoomId.Engine);
@@ -65,7 +65,7 @@ public partial class Probe
         Check("consertar tudo limpa a nave", ship.Powered && !ship.Troubled && ship.Creatures.Count == 0 && _main.Nest.Nodes.Count == 0 && player.IsOnFloor());
         Tap(panel, "Volumes Na carga");
         await Ticks(60);
-        Check("volumes vão para a carga", _main.CratesOnDock == 0 && _main.LostCrates == 0);
+        Check("volumes vão para a carga", _main.Ship.CargoOnDock == 0 && _main.Ship.CargoLost == 0);
         Tap(panel, "Volumes Trazer um");
         await Ticks(30);
         Check("volume chega perto do jogador", _main.Crates.Count(crate => crate.GlobalPosition.DistanceTo(player.GlobalPosition) < 2.5f) == 1);
@@ -85,7 +85,7 @@ public partial class Probe
         Check("jogador levanta", !player.Crew.Down);
         Tap(panel, "Tudo Recomeçar");
         await Ticks(5);
-        Check("recomeçar mantém o modo de testes", ship.Sandbox && _main.CratesOnDock == 10 && !ship.Emergencies.Enabled);
+        Check("recomeçar mantém o modo de testes", ship.Sandbox && _main.Ship.CargoOnDock == 10 && !ship.Emergencies.Enabled);
         await VerifyWalk(player);
         player.Respawn(_main.SpawnPoint);
         await Ticks(5);
@@ -99,14 +99,14 @@ public partial class Probe
         Tap(panel, "Nave Cargueiro");
         await Ticks(40);
         panel = _main.Sandbox!;
-        Check("painel troca para o cargueiro", ship.Layout == ShipLayout.Freighter && ship.Sandbox && player.Room == RoomId.Quarters && player.IsOnFloor() && _main.CratesOnDock == 10);
+        Check("painel troca para o cargueiro", ship.Layout == ShipLayout.Freighter && ship.Sandbox && player.Room == RoomId.Quarters && player.IsOnFloor() && _main.Ship.CargoOnDock == 10);
         Tap(panel, "Sala Alojamento");
         Tap(panel, "Casco Abrir rombo");
         await Ticks(5);
         Tap(panel, "Nave Arraia");
         await Ticks(40);
         panel = _main.Sandbox!;
-        Check("painel volta para a Arraia sem restos", ship.Layout == ShipLayout.Manta && _main.View.Breaches.Count == 0 && player.Room == RoomId.Corridor && player.IsOnFloor() && _main.CratesOnDock == 10);
+        Check("painel volta para a Arraia sem restos", ship.Layout == ShipLayout.Manta && _main.View.Breaches.Count == 0 && player.Room == RoomId.Corridor && player.IsOnFloor() && _main.Ship.CargoOnDock == 10);
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.F1, Pressed = true });
         await Ticks(5);
         Check("F1 fecha o painel", !panel.Opened);
@@ -116,7 +116,7 @@ public partial class Probe
     {
         foreach (var door in _main.Ship.Doors)
         {
-            door.Open = true;
+            _main.Ship.SetDoor(door.Def.Id, true);
         }
         var hub = new Vector3(0f, 0.95f, 0f);
         var stern = new Vector3(0f, 0.95f, 7.2f);
@@ -172,8 +172,8 @@ public partial class Probe
         await Until("gravidade do painel chega", () => ship.Room(RoomId.Engine).GravityMode == GravityMode.Up, 5f);
         await Until("conserto geral chega", () => _main.View.Breaches.Count == 0 && ship.Room(RoomId.Engine).GravityMode == GravityMode.Down, 15f);
         await Until("susto do painel chega", () => _main.Dread.Heard == 1, 15f);
-        await Until("volumes do painel chegam", () => _main.CratesOnDock == 0, 5f);
-        _main.Link.Request(RequestKind.RoomGravity, (int)RoomId.Bridge);
+        await Until("volumes do painel chegam", () => _main.Ship.CargoOnDock == 0, 5f);
+        _main.Link.Request(RequestKind.Gravity, (int)RoomId.Bridge);
         await Ticks(90);
     }
 

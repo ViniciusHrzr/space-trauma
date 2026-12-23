@@ -92,14 +92,12 @@ public partial class Radar : Control
         var title = voyage.Gate < voyage.Course.Gates.Count ? "anel" : "estação";
         if (behind || !area.HasPoint(point))
         {
-            var direction = new Vector2(local.X, -local.Y);
-            direction = direction.LengthSquared() < 0.0001f ? Vector2.Down : direction.Normalized();
-            var reach = Mathf.Min(area.Size.X * 0.5f / Mathf.Max(0.001f, Mathf.Abs(direction.X)), area.Size.Y * 0.5f / Mathf.Max(0.001f, Mathf.Abs(direction.Y)));
-            point = center + direction * reach;
-            DrawColoredPolygon([point + direction * 20f, point + direction * 9f + direction.Orthogonal() * 8f, point + direction * 9f - direction.Orthogonal() * 8f], Amber);
+            var heading = Overlay.Heading(local);
+            point = Overlay.Rim(area, heading);
+            this.Arrow(point, heading, 20f, 9f, 8f, Amber);
         }
-        DrawPolyline([point + Vector2.Up * 6f, point + Vector2.Right * 6f, point + Vector2.Down * 6f, point + Vector2.Left * 6f, point + Vector2.Up * 6f], Amber, 1.6f, true);
-        Write(point + new Vector2(12f, 5f), $"{title} {distance:0} m", 13, Amber);
+        DrawPolyline(Overlay.Diamond(point, 6f), Amber, 1.6f, true);
+        this.Write(point + new Vector2(12f, 5f), $"{title} {distance:0} m", 13, Amber);
         GateMarked = true;
     }
 
@@ -113,7 +111,7 @@ public partial class Radar : Control
         DrawColoredPolygon([center + new Vector2(0f, -7f), center + new Vector2(4f, 5f), center + new Vector2(-4f, 5f)], Green);
         if (!sensors)
         {
-            Write(center + new Vector2(-42f, 34f), "SEM SINAL", 16, Alarm);
+            this.Write(center + new Vector2(-42f, 34f), "SEM SINAL", 16, Alarm);
             return;
         }
         var voyage = _ship.Voyage;
@@ -141,13 +139,13 @@ public partial class Radar : Control
         var voyage = _ship.Voyage;
         var at = new Vector2(34f, Size.Y - 262f);
         var bar = new Rect2(at + new Vector2(0f, -8f), new Vector2(170f, 9f));
-        Write(at + new Vector2(0f, -16f), $"POTÊNCIA {voyage.Throttle * 100f:0}%   {voyage.Speed:0} m/s", 15, Text);
+        this.Write(at + new Vector2(0f, -16f), $"POTÊNCIA {voyage.Throttle * 100f:0}%   {voyage.Speed:0} m/s", 15, Text);
         DrawRect(bar, new Color(0f, 0f, 0f, 0.6f));
         DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Mathf.Clamp(Mathf.Abs(voyage.Throttle), 0f, 1f), bar.Size.Y)), voyage.Throttle < 0f ? Alarm : Green);
-        Write(at + new Vector2(0f, 20f), sensors ? $"DESTINO {voyage.Remaining / 1000f:0.0} km" : "DESTINO sem sinal", 15, Text);
-        Write(at + new Vector2(0f, 40f), $"TEMPO {(int)voyage.Elapsed / 60}:{(int)voyage.Elapsed % 60:00}", 15, Text);
+        this.Write(at + new Vector2(0f, 20f), sensors ? $"DESTINO {voyage.Remaining / 1000f:0.0} km" : "DESTINO sem sinal", 15, Text);
+        this.Write(at + new Vector2(0f, 40f), $"TEMPO {(int)voyage.Elapsed / 60}:{(int)voyage.Elapsed % 60:00}", 15, Text);
         var trouble = !_ship.Working(SystemKind.Helm) ? "LEME NÃO RESPONDE" : !_ship.Working(SystemKind.Engine) ? "MOTOR PARADO" : voyage.Turbulence > 0.05f ? "TURBULÊNCIA" : "";
-        Write(at + new Vector2(0f, 60f), trouble, 15, Alarm);
+        this.Write(at + new Vector2(0f, 60f), trouble, 15, Alarm);
         var action = voyage.Stage switch
         {
             Stage.Loading when _ship.CanDepart => "Espaço: soltar a nave",
@@ -156,17 +154,7 @@ public partial class Radar : Control
             Stage.Travel => "E: devolver à nave",
             _ => "Atracada"
         };
-        Write(at + new Vector2(0f, 82f), action, 15, Amber);
-    }
-
-    private void Write(Vector2 place, string text, int size, Color color)
-    {
-        if (text.Length == 0)
-        {
-            return;
-        }
-        DrawStringOutline(ThemeDB.FallbackFont, place, text, HorizontalAlignment.Left, -1f, size, 5, Colors.Black);
-        DrawString(ThemeDB.FallbackFont, place, text, HorizontalAlignment.Left, -1f, size, color);
+        this.Write(at + new Vector2(0f, 82f), action, 15, Amber);
     }
 
     private static Vector2 OnDisc(System.Numerics.Vector3 local) => new Vector2(local.X, local.Z) / Range * Radius;

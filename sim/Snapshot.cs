@@ -46,6 +46,13 @@ public static class Snapshot
         {
             writer.Write(system.Integrity);
         }
+        foreach (var cargo in ship.Cargo)
+        {
+            Write(writer, cargo.Position);
+            Write(writer, cargo.Turn);
+            writer.Write(cargo.Holder);
+            writer.Write(cargo.Lost);
+        }
         writer.Write((byte)ship.Crew.Count);
         foreach (var member in ship.Crew)
         {
@@ -137,6 +144,13 @@ public static class Snapshot
         foreach (var system in ship.Systems)
         {
             system.Integrity = reader.ReadSingle();
+        }
+        foreach (var cargo in ship.Cargo)
+        {
+            cargo.Position = ReadVector(reader);
+            cargo.Turn = ReadTurn(reader);
+            cargo.Holder = reader.ReadInt32();
+            cargo.Lost = reader.ReadBoolean();
         }
         ReadCrew(ship, reader);
         ReadBreaches(ship, reader);

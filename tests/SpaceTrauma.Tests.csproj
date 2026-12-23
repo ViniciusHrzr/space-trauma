@@ -13,5 +13,6 @@
     <ProjectReference Include="../sim/SpaceTrauma.Sim.csproj" />
     <Compile Include="../game/AmbientSynth.cs" Link="AmbientSynth.cs" />
     <Compile Include="../game/Synth.cs" Link="Synth.cs" />
+    <Compile Include="../game/Installation.cs" Link="Installation.cs" />
   </ItemGroup>
 </Project>

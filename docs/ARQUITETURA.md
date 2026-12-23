@@ -23,7 +23,7 @@ Esta parte é interpretação nossa. O diagrama não diz como organizar um jogo;
 | Parte | No jogo | Regra |
 |---|---|---|
 | Scene | nós de `game/`, como `ShipView`, `Player` e `Hud` | mostra o estado e recolhe comandos; não decide regra da nave |
-| Servers | `Ship` e as regras de `sim/`: ar, crises, viagem, criatura | dona do estado; não conhece cena, tela nem Godot |
+| Servers | `Ship` e as regras de `sim/`: ar, crises, viagem, criatura, volumes, alcance do trabalho | dona do estado; não conhece cena, tela nem Godot |
 | Drivers | o próprio Godot e, na borda do jogo, `Link` (rede), `AudioSpace` (canais de áudio), `Updates`, `Installer` e `Installation` (internet, arquivos e processos) | só essas classes falam com rede, canais de áudio, internet e arquivos do computador |
 | Core | tipos comuns de `sim/`: `Layout`, `Tuning`, `State`, `Events`, `Snapshot` | não dependem das outras partes |
 | Main | `game/Main.cs` | monta tudo, chama `Ship.Step` e entrega os eventos |
@@ -35,7 +35,13 @@ Regras para código novo:
 3. Regra de jogo nova entra em `sim/` com teste, e só depois ganha visual.
 4. Prefira os nós do Godot. Use um servidor do motor direto só quando o nó não resolver.
 
-O código atual ainda não foi conferido por inteiro contra essas regras. `Installation` mexe em arquivos e hoje mora em `sim/`; a revisão decide se fica lá. A revisão vem quando as frentes em andamento terminarem.
+O código foi conferido contra essas regras na [fase 7.1](../.planning/phases/07.1-arquitetura/07.1-01-SUMMARY.md). Portas, gravidade, perda e dono de um volume não têm escrita pública: a compilação reprova quem tentar mudar pela cena.
+
+Ficam três exceções, de propósito:
+
+- **Corpos.** Quem calcula queda e colisão é a física do Godot. A cena informa a `Ship` o lugar de tripulantes, volumes e criatura, e a `Ship` decide o que acontece com eles.
+- **Criatura.** `CreatureNode` escreve posição, velocidade e apoio em `Creature`, pelo mesmo motivo.
+- **Arma de mão.** O acerto depende dos corpos da cena, então `Range` calcula, e `Link` confere distância e cadência do pedido do convidado.
 
 ## Pastas
 
@@ -50,7 +56,7 @@ O código atual ainda não foi conferido por inteiro contra essas regras. `Insta
 
 `Main` chama `Ship.Step` a cada passo de física. A nave avança a simulação e devolve uma lista de eventos, como `HullBreached`. `Main` transforma os eventos em visual, som, tranco e fala.
 
-`Ship` é a única dona do estado. O restante lê esse estado e pede mudanças por métodos como `Weld`, `Repair` e `LaunchMeteor`. No coop, só o anfitrião roda `Ship.Step`, e os outros jogadores recebem o estado pronto. Veja [Rede](REDE.md).
+`Ship` é a única dona do estado. O restante lê esse estado e pede mudanças por métodos como `Work`, `Carry`, `ToggleDoor` e `LaunchMeteor`. No coop, só o anfitrião roda `Ship.Step`, e os outros jogadores recebem o estado pronto. Veja [Rede](REDE.md).
 
 ## Planta da nave
 
@@ -77,13 +83,14 @@ Para levar a Arraia à missão, `new Ship(semente, ShipLayout.Manta)` em `Main` 
 - `Lamp`: painel de luz pendurado, que balança com gravidade, vento e tranco, e sinalizador de alarme.
 - `Trinkets`: canecas, chaves, papéis e destroços soltos.
 - `Shapes`: peças básicas, materiais e camadas de colisão.
-- `Targets`: portas, máquinas, rombos e volumes.
+- `Targets`: portas, máquinas, rombos e volumes. `Crate` é o corpo do volume; o estado é `Cargo`, em `Ship`.
 - `Player`: andar, flutuar, escada, botas, agarrar, carregar e soldar.
 - `Link`, `Avatar`, `Menu`: partida em rede, colegas e tela inicial.
 - `Updates`, `Installer`: atualização automática, descrita em [Atualizar](ATUALIZAR.md).
 - `Figure`: corpo do tripulante e suas poses, calculadas a partir da velocidade.
 - `Hands`: braços vistos em primeira pessoa.
 - `Markers`: losangos na tela. Laranja é volume fora do lugar, verde é volume no lugar e azul é o próximo destino.
+- `Overlay`: setas, losangos, textos e molduras desenhados sobre a tela.
 - `MiniMap`: mapa isométrico no canto superior direito.
 - `Radar`: painel de quem pilota.
 - `SpaceView`: tudo o que há fora da nave. `HullView`: casco visto de fora. Veja [Navegação](NAVEGACAO.md).

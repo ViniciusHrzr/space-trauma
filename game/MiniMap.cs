@@ -43,13 +43,7 @@ public partial class MiniMap : Control
         }
         var font = ThemeDB.FallbackFont;
         var sensors = _ship.Working(SystemKind.Sensors);
-        DrawRect(new Rect2(Vector2.Zero, Frame), new Color(0.02f, 0.035f, 0.03f, 0.82f));
-        DrawRect(new Rect2(Vector2.Zero, Frame), new Color("3f525e"), false, 3f);
-        DrawRect(new Rect2(Vector2.One * 5f, Frame - Vector2.One * 10f), new Color("22302a"), false, 1f);
-        foreach (var corner in new[] { new Vector2(9f, 9f), new Vector2(Frame.X - 9f, 9f), new Vector2(9f, Frame.Y - 9f), Frame - Vector2.One * 9f })
-        {
-            DrawCircle(corner, 2.6f, new Color("7d95a3"));
-        }
+        this.Plate(new Rect2(Vector2.Zero, Frame), new Color(0.02f, 0.035f, 0.03f, 0.82f), new Color("3f525e"));
         for (var y = 8f; y < Frame.Y - 6f; y += 4f)
         {
             DrawLine(new Vector2(7f, y), new Vector2(Frame.X - 7f, y), new Color(0.3f, 0.8f, 0.6f, 0.025f), 1f);

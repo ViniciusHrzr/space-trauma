@@ -1,4 +1,5 @@
 using Godot;
+using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
@@ -227,6 +228,12 @@ public static class Shapes
             Width = 64,
             Height = 64
         };
+    }
+
+    public static Vector3 Within(this RoomDef room, Vector3 place)
+    {
+        var margin = Vector3.One * 0.4f;
+        return place.Clamp(room.Min.ToGodot() + margin, room.Max.ToGodot() - margin);
     }
 
     public static Basis Facing(Vector3 up)

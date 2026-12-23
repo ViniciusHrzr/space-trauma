@@ -10,11 +10,11 @@ public partial class Probe
         var ship = _main.Ship;
         var player = _main.Player;
         await Ticks(30);
-        ship.Doors[4].Open = true;
+        ship.SetDoor(4, true);
         _main.Link.Request(RequestKind.Creature, 0);
         Check("tecla de teste chama a criatura", ship.Creatures.Count == 1);
         ship.Restart(7);
-        ship.Doors[4].Open = true;
+        ship.SetDoor(4, true);
         await Ticks(2);
 
         var creature = ship.SummonCreature(RoomId.Engine)!;
@@ -38,14 +38,14 @@ public partial class Probe
         Input.ActionRelease(Controls.Weld);
         Check("maçarico fere a criatura e ela foge", creature.Mood == CreatureMood.Fleeing);
 
-        ship.Room(RoomId.Quarters).GravityMode = GravityMode.Down;
+        ship.SetGravity(RoomId.Quarters, GravityMode.Down);
         await Until("criatura volta a caçar", () => creature.Mood == CreatureMood.Stalking, 15f);
 
         await Restage(RoomId.Reactor, new Vector3(0f, 0.95f, -3f), RoomId.LifeSupport);
         creature = ship.Creatures[0];
         node = _main.Nest.Nodes[creature.Id];
-        ship.Doors[2].Open = false;
-        ship.Doors[3].Open = false;
+        ship.SetDoor(2, false);
+        ship.SetDoor(3, false);
         await Until("porta fechada segura a criatura, que bate nela", () => creature.Mood == CreatureMood.Pounding, 15f);
         await Until("criatura ataca as máquinas da sala", () => creature.Mood == CreatureMood.Gnawing, 15f);
         await Until("máquina perde integridade", () => ship.Systems.Any(system => system.Def.Room == RoomId.Reactor && system.Integrity < 0.95f), 10f);
@@ -66,7 +66,7 @@ public partial class Probe
         await Ticks(3);
         Check("volume arremessado atordoa a criatura", creature.Mood == CreatureMood.Stunned && creature.Health < 1f);
 
-        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Zero;
+        ship.SetGravity(RoomId.Cargo, GravityMode.Zero);
         await Ticks(100);
         var crawled = 0;
         for (var i = 0; i < 300; i++)
@@ -76,7 +76,7 @@ public partial class Probe
             await Ticks(1);
         }
         Check("garras prendem a criatura sem gravidade", crawled > 60);
-        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Left;
+        ship.SetGravity(RoomId.Cargo, GravityMode.Left);
         var bites = creature.Bites;
         for (var i = 0; i < 60 * 12 && creature.Bites == bites; i++)
         {
@@ -84,7 +84,7 @@ public partial class Probe
             await Ticks(1);
         }
         Check("criatura caça com a gravidade virada", creature.Bites > bites);
-        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Down;
+        ship.SetGravity(RoomId.Cargo, GravityMode.Down);
         await Ticks(90);
         ship.Burn(creature, 10f);
         await Ticks(60);
@@ -112,7 +112,7 @@ public partial class Probe
                 ship.Restart(100 + seed * 10 + i);
                 foreach (var door in ship.Doors)
                 {
-                    door.Open = door.Def.Id != ShipLayout.DockDoor;
+                    ship.SetDoor(door.Def.Id, door.Def.Id != ShipLayout.DockDoor);
                 }
                 var away = layout == ShipLayout.Manta
                     ? seed % 2 == 0 ? new Vector3(-6f, 0.95f, 1f) : new Vector3(6f, 0.95f, 5f)
@@ -139,7 +139,7 @@ public partial class Probe
         ship.Restart(9);
         foreach (var door in ship.Doors)
         {
-            door.Open = !door.Def.IsHatch;
+            ship.SetDoor(door.Def.Id, !door.Def.IsHatch);
         }
         _main.Player.Respawn(place);
         await Ticks(5);

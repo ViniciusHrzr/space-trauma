@@ -135,6 +135,9 @@ public static class Tuning
     public const float CreatureGnawRate = 0.05f;
     public const float CreatureCorpseSeconds = 60f;
 
+    public const float Reach = 3.6f;
+    public const float MachineReach = Reach + 1f;
+
     public const float HypoxiaPressure = 16_000f;
     public const float VacuumPressure = 6_000f;
     public const float ColdLimit = 263f;

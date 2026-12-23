@@ -45,11 +45,19 @@ public sealed partial class Ship
 
     public bool Working(SystemKind kind) => Working(Find(kind));
 
-    public void TurnGravity(RoomId id)
+    public void ToggleDoor(int id)
     {
-        var room = Room(id);
-        room.GravityMode = After(room.GravityMode);
+        if (id >= 0 && id < Doors.Length && (id != ShipLayout.DockDoor || Voyage.Docked))
+        {
+            SetDoor(id, !Doors[id].Open);
+        }
     }
+
+    public void SetDoor(int id, bool open) => Doors[id].Open = open;
+
+    public void TurnGravity(RoomId id) => SetGravity(id, After(Room(id).GravityMode));
+
+    public void SetGravity(RoomId id, GravityMode mode) => Room(id).GravityMode = mode;
 
     public void TurnAllGravity(GravityMode mode)
     {
@@ -74,6 +82,17 @@ public sealed partial class Ship
     }
 
     public Vector3 WindAt(RoomId room, Vector3 point) => Atmosphere.WindAt(this, room, point);
+
+    public Vector3 DragAt(RoomId room, Vector3 point, Vector3 velocity, float area, float calm = 0.5f)
+    {
+        var wind = WindAt(room, point);
+        if (wind.Length() < calm)
+        {
+            return Vector3.Zero;
+        }
+        var relative = wind - velocity;
+        return relative * (relative.Length() * 0.5f * Room(room).Density * area);
+    }
 
     public Crew AddCrew(int id = 1)
     {
@@ -135,7 +154,6 @@ public sealed partial class Ship
     {
         var crew = _crew.Select(member => member.Id).ToArray();
         Snapshot.Apply(this, Snapshot.Write(new Ship(seed, Layout)));
-        _meteors.Clear();
         EndCombat();
         _events.Clear();
         Array.Fill(_pressureWarned, false);
@@ -149,13 +167,14 @@ public sealed partial class Ship
         }
     }
 
-    [MemberNotNull(nameof(Layout), nameof(Rooms), nameof(Doors), nameof(Systems))]
+    [MemberNotNull(nameof(Layout), nameof(Rooms), nameof(Doors), nameof(Systems), nameof(Cargo))]
     private void Assemble(ShipLayout layout)
     {
         Layout = layout;
         Rooms = layout.Rooms.Select(def => new Room(def)).ToArray();
         Doors = layout.Doors.Select(def => new Door(def)).ToArray();
         Systems = layout.Systems.Select(def => new ShipSystem(def)).ToArray();
+        Cargo = layout.DockSpots.Select((spot, id) => new Cargo(id, spot)).ToArray();
         _pressureWarned = new bool[Rooms.Length];
         _systemWorking = Enumerable.Repeat(true, Systems.Length).ToArray();
         _jammed = new float[Doors.Length];
@@ -171,7 +190,7 @@ public sealed partial class Ship
     {
         var room = target is { } id ? Room(id).Def : Layout.Rooms[_random.Next(Layout.ShipRoomCount)];
         var face = room.ExteriorFaces[_random.Next(room.ExteriorFaces.Length)];
-        var point = Layout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
+        var point = HullPoint(room, face);
         var meteor = new Meteor(room.Id, face, point, Between(0.5f, 6f), Between(2000f, 6000f))
         {
             Remaining = Between(5f, 9f)
@@ -237,6 +256,7 @@ public sealed partial class Ship
         StepCrises(delta);
         StepCreatures(delta);
         Atmosphere.Step(this, delta);
+        StepCargo();
         StepHeat(delta);
         StepLifeSupport(delta);
         StepCrew(delta);
@@ -402,6 +422,13 @@ public sealed partial class Ship
             }
         }
     }
+
+    private bool Swallows(RoomId room, Vector3 point, float reach) =>
+        Room(room).Pressure > 8_000f && _breaches.Any(breach =>
+            breach.Room == room && breach.WeldProgress < 0.5f && Vector3.Distance(breach.Position, point) < breach.Radius + reach);
+
+    private Vector3 HullPoint(RoomDef room, Face face) =>
+        Layout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f)));
 
     private float Between(float minimum, float maximum) => float.Lerp(minimum, maximum, _random.NextSingle());
 }

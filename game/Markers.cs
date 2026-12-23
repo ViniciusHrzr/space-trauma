@@ -14,8 +14,6 @@ public partial class Markers : Control
     private Player _player = null!;
     private IReadOnlyList<Crate> _crates = [];
 
-    public int Shown { get; private set; }
-
     public void Build(Ship ship, Player player, IReadOnlyList<Crate> crates)
     {
         _ship = ship;
@@ -36,7 +34,6 @@ public partial class Markers : Control
 
     public override void _Draw()
     {
-        Shown = 0;
         if (_player.Seated || _player.Crew.Down || GetViewport().GetCamera3D() is not { } camera)
         {
             return;
@@ -101,24 +98,19 @@ public partial class Markers : Control
             {
                 return;
             }
-            var direction = new Vector2(local.X, -local.Y);
-            direction = direction.LengthSquared() < 0.0001f ? Vector2.Down : direction.Normalized();
-            var reach = Mathf.Min(area.Size.X * 0.5f / Mathf.Max(0.001f, Mathf.Abs(direction.X)), area.Size.Y * 0.5f / Mathf.Max(0.001f, Mathf.Abs(direction.Y)));
-            point = center + direction * reach;
-            DrawColoredPolygon([point + direction * 20f, point + direction * 11f + direction.Orthogonal() * 8f, point + direction * 11f - direction.Orthogonal() * 8f], color);
+            var heading = Overlay.Heading(local);
+            point = Overlay.Rim(area, heading);
+            this.Arrow(point, heading, 20f, 11f, 8f, color);
         }
-        Shown++;
-        Vector2[] diamond = [point + Vector2.Up * size, point + Vector2.Right * size, point + Vector2.Down * size, point + Vector2.Left * size];
-        DrawColoredPolygon(diamond, color with { A = 0.55f });
-        DrawPolyline([.. diamond, diamond[0]], color, 1.5f, true);
+        var diamond = Overlay.Diamond(point, size);
+        DrawColoredPolygon(diamond[..4], color with { A = 0.55f });
+        DrawPolyline(diamond, color, 1.5f, true);
         if (text.Length == 0)
         {
             return;
         }
-        var font = ThemeDB.FallbackFont;
-        var width = font.GetStringSize(text, HorizontalAlignment.Left, -1f, 14).X;
+        var width = ThemeDB.FallbackFont.GetStringSize(text, HorizontalAlignment.Left, -1f, 14).X;
         var start = new Vector2(Mathf.Clamp(point.X - width * 0.5f, 12f, Size.X - width - 12f), point.Y - size - 8f);
-        DrawStringOutline(font, start, text, HorizontalAlignment.Left, -1f, 14, 5, Colors.Black);
-        DrawString(font, start, text, HorizontalAlignment.Left, -1f, 14, color);
+        this.Write(start, text, 14, color);
     }
 }

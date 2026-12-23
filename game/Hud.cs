@@ -195,6 +195,7 @@ public partial class Hud : CanvasLayer
 
 public partial class Gauges : Control
 {
+    private static readonly Color Back = new(0.03f, 0.04f, 0.035f, 0.78f);
     private static readonly Color Edge = new("3f525e");
 
     public bool Compact { get; set; }
@@ -213,23 +214,12 @@ public partial class Gauges : Control
     {
         if (!Compact)
         {
-            Plate(new Rect2(16f, 16f, 226f, 222f));
+            this.Plate(new Rect2(16f, 16f, 226f, 222f), Back, Edge);
         }
         var low = Size.Y - 16f;
-        Plate(new Rect2(16f, low - 126f, 312f, 126f));
+        this.Plate(new Rect2(16f, low - 126f, 312f, 126f), Back, Edge);
         Bar(new Vector2(34f, low - 112f), "SAÚDE", Health, new Color("b83a24"));
         Bar(new Vector2(34f, low - 88f), "FÔLEGO", Breath, new Color("4a9ab0"));
-    }
-
-    private void Plate(Rect2 area)
-    {
-        DrawRect(area, new Color(0.03f, 0.04f, 0.035f, 0.78f));
-        DrawRect(area, Edge, false, 3f);
-        DrawRect(area.Grow(-5f), new Color("22302a"), false, 1f);
-        foreach (var corner in new[] { new Vector2(9f, 9f), new Vector2(area.Size.X - 9f, 9f), new Vector2(9f, area.Size.Y - 9f), area.Size - Vector2.One * 9f })
-        {
-            DrawCircle(area.Position + corner, 2.6f, new Color("7d95a3"));
-        }
     }
 
     private void Bar(Vector2 place, string title, float amount, Color color)

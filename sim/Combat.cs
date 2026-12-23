@@ -286,7 +286,7 @@ public sealed partial class Ship
         var (room, face) = Layout.Rooms.Take(Layout.ShipRoomCount)
             .SelectMany(room => room.ExteriorFaces.Select(face => (room, face)))
             .MinBy(pair => Vector3.DistanceSquared(ShipLayout.PointOnFace(pair.room, pair.face, 0.5f, 0.5f), contact));
-        return (room, face, Layout.AwayFromGlass(room, face, ShipLayout.PointOnFace(room, face, Between(0.15f, 0.85f), Between(0.2f, 0.7f))));
+        return (room, face, HullPoint(room, face));
     }
 
     private Vector3 Outward(Vector3 local) => Vector3.Transform(local, Voyage.Attitude);

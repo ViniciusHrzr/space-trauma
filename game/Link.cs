@@ -3,13 +3,13 @@ using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
-public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish, RoomGravity, ShipGravity, Creature, Hostile }
+public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish, ShipGravity, Creature, Hostile }
 
 public partial class Link : Node
 {
     public const int DefaultPort = 24565;
     public const int MaximumPlayers = 6;
-    public const int Protocol = 10;
+    public const int Protocol = 11;
     private const int TicksPerUpdate = 3;
     private const float JoinSeconds = 8f;
 
@@ -183,6 +183,28 @@ public partial class Link : Node
         }
     }
 
+    public void Stir(DreadCue cue)
+    {
+        if (!cue.Personal || cue.CrewId == _main.Player.Peer)
+        {
+            _main.Dread.Begin(cue);
+        }
+        if (!Online || !Hosting)
+        {
+            return;
+        }
+        foreach (var peer in _avatars.Keys.Where(peer => !cue.Personal || cue.CrewId == peer))
+        {
+            RpcId(peer, MethodName.Stirred, (int)cue.Kind, cue.CrewId, (int)cue.Room, cue.Position.ToGodot(), cue.Seconds, cue.Seed);
+        }
+    }
+
+    public static string[] Addresses() => IP.GetLocalAddresses()
+        .Where(address => address.Contains('.') && !address.StartsWith("127.") && !address.StartsWith("169.254."))
+        .Select(address => address.StartsWith("26.") ? $"{address}  (Radmin)" : address)
+        .OrderByDescending(address => address.EndsWith(')'))
+        .ToArray();
+
     public void RestartEveryone()
     {
         _main.Respawn();
@@ -222,10 +244,9 @@ public partial class Link : Node
             return;
         }
         var ship = Snapshot.Write(_main.Ship);
-        var crates = PackCrates();
         foreach (var target in _avatars.Keys)
         {
-            RpcId(target, MethodName.Receive, ship, crates);
+            RpcId(target, MethodName.Receive, ship);
             SendState(target, MethodName.Mirror, 1, own);
             foreach (var (peer, avatar) in _avatars)
             {
@@ -264,16 +285,16 @@ public partial class Link : Node
         }
         AddAvatar(sender, title);
         _main.Ship.AddCrew(sender);
-        RpcId(sender, MethodName.Welcome, Snapshot.Write(_main.Ship), PackCrates());
+        RpcId(sender, MethodName.Welcome, Snapshot.Write(_main.Ship));
         Announce($"{title} entrou em mim.");
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void Welcome(byte[] ship, float[] crates)
+    private void Welcome(byte[] ship)
     {
         _main.Player.Assign(Multiplayer.GetUniqueId());
         Settled = true;
-        Receive(ship, crates);
+        Receive(ship);
         _main.Joined();
     }
 
@@ -287,7 +308,7 @@ public partial class Link : Node
     private void Part(int peer) => RemoveAvatar(peer);
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
-    private void Receive(byte[] ship, float[] crates)
+    private void Receive(byte[] ship)
     {
         if (!Settled)
         {
@@ -295,15 +316,6 @@ public partial class Link : Node
         }
         Snapshot.Apply(_main.Ship, ship);
         _main.Fit();
-        for (var i = 0; i < _main.Crates.Count && (i + 1) * 9 <= crates.Length; i++)
-        {
-            var at = i * 9;
-            _main.Crates[i].Mirror(
-                new Vector3(crates[at], crates[at + 1], crates[at + 2]),
-                new Quaternion(crates[at + 3], crates[at + 4], crates[at + 5], crates[at + 6]).Normalized(),
-                BitConverter.SingleToInt32Bits(crates[at + 7]),
-                crates[at + 8] > 0.5f);
-        }
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 1)]
@@ -377,6 +389,15 @@ public partial class Link : Node
     private void Struck(Vector3 push) => _main.Struck(push);
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void Stirred(int kind, int crew, int room, Vector3 position, float seconds, int seed)
+    {
+        if (Settled && Enum.IsDefined((DreadKind)kind) && _main.Ship.Layout.Has((RoomId)room))
+        {
+            _main.Dread.Begin(new DreadCue((DreadKind)kind, crew, (RoomId)room, position.ToSim(), seconds, seed));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Respawn() => _main.Respawn();
 
     private void OnFailed() => Close("Não consegui conectar ao anfitrião.");
@@ -443,17 +464,6 @@ public partial class Link : Node
             RpcId(target, method, state.Position, state.Turn, state.Pitch, state.Flags, (int)state.Work, state.WorkTarget, state.Carried, state.Hold);
         }
     }
-
-    private float[] PackCrates() => _main.Crates.SelectMany(crate =>
-    {
-        var turn = crate.GlobalBasis.GetRotationQuaternion();
-        var place = crate.GlobalPosition;
-        return new[]
-        {
-            place.X, place.Y, place.Z, turn.X, turn.Y, turn.Z, turn.W,
-            BitConverter.Int32BitsToSingle(crate.Holder), crate.Lost ? 1f : 0f
-        };
-    }).ToArray();
 
     private static string Clean(string name)
     {

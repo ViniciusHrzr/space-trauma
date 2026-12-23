@@ -46,7 +46,7 @@ Pistola de rebites. A tecla 1 saca e guarda. Com ela na mão, o clique esquerdo 
 
 ## Rede
 
-O anfitrião decide tudo. O artilheiro manda a direção da mira e se está atirando. Quem atira com a arma manda origem e direção; o anfitrião confere distância, cadência e se a pessoa está de pé, calcula o acerto e avisa todos. Inimigas e tiros vão no estado da nave. `Link.Protocol` subiu para 9 com o combate e para 10 com a troca de nave.
+O anfitrião decide tudo. O artilheiro manda a direção da mira e se está atirando. Quem atira com a arma manda origem e direção; o anfitrião confere distância, cadência e se a pessoa está de pé, calcula o acerto e avisa todos. Inimigas e tiros vão no estado da nave.
 
 ## Código
 

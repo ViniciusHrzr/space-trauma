@@ -52,7 +52,7 @@ As teclas G, T, F8, F9 e F10 funcionam como no jogo normal.
 
 ## Em grupo
 
-Só quem hospeda tem o painel. Os convidados veem todos os efeitos e recebem um aviso da nave ao entrar. O texto de objetivo deles ainda é o da entrega, porque o formato da rede não mudou.
+Só quem hospeda tem o painel. Os convidados veem todos os efeitos e recebem um aviso da nave ao entrar. O texto de objetivo deles ainda é o da entrega, porque o modo não vai no estado enviado.
 
 ## Código
 

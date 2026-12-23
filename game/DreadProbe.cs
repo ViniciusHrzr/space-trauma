@@ -74,7 +74,7 @@ public partial class DreadProbe : Node
         var quarters = _main.Ship.Layout.Room(RoomId.Quarters);
         foreach (var door in _main.Ship.Doors)
         {
-            door.Open = false;
+            _main.Ship.SetDoor(door.Def.Id, false);
         }
         for (var i = 0; i < 4; i++)
         {
@@ -143,7 +143,7 @@ public partial class DreadProbe : Node
     }
 
     private void Stir(DreadKind kind) =>
-        _main.Dread.Announce(_main.Ship.Dread.Make(_main.Ship, kind,
+        _main.Link.Stir(_main.Ship.Dread.Make(_main.Ship, kind,
             kind is DreadKind.Whisper or DreadKind.Footsteps ? _main.Player.Peer : DreadCue.Everyone, _main.Player.Room));
 
     private IEnumerable<AudioStreamPlayer3D> Voices() => _main.Dread.GetChildren().OfType<AudioStreamPlayer3D>().Where(voice => voice.Playing);

@@ -3,8 +3,6 @@ using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
-public enum WorkKind { None, Weld, Repair, Revive, Extinguish, Burn }
-
 public readonly record struct PlayerState(
     Vector3 Position,
     Quaternion Turn,

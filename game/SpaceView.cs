@@ -106,7 +106,7 @@ public partial class SpaceView : Node3D
     private void Follow(Voyage voyage, float delta)
     {
         var place = voyage.Position.ToGodot();
-        var turn = new Quaternion(voyage.Attitude.X, voyage.Attitude.Y, voyage.Attitude.Z, voyage.Attitude.W);
+        var turn = voyage.Attitude.ToGodot();
         if (_stage == Stage.Travel && voyage.Stage == Stage.Unloading)
         {
             (_arrivalPosition, _arrivalAttitude, _arrival) = (_position, _attitude, 0f);

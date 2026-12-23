@@ -593,19 +593,9 @@ public partial class Player : CharacterBody3D
             Mathf.Abs(GlobalPosition.Z - door.Def.Center.Z) < 0.75f);
     }
 
-    private Vector3 WindAcceleration()
-    {
-        if (Room is not { } id)
-        {
-            return Vector3.Zero;
-        }
-        var wind = _ship.WindAt(id, GlobalPosition.ToSim()).ToGodot() - Velocity;
-        if (_ship.WindAt(id, GlobalPosition.ToSim()).Length() < 0.5f)
-        {
-            return Vector3.Zero;
-        }
-        return wind * (wind.Length() * 0.5f * _ship.Room(id).Density * WindArea * WindGain / Mass);
-    }
+    private Vector3 WindAcceleration() => Room is { } id
+        ? _ship.DragAt(id, GlobalPosition.ToSim(), Velocity.ToSim(), WindArea).ToGodot() * (WindGain / Mass)
+        : Vector3.Zero;
 
     private bool NearSurface()
     {

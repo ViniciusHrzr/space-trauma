@@ -42,7 +42,7 @@ public partial class Menu : CanvasLayer
         column.AddChild(_address);
         column.AddChild(Action("Entrar", () => Joined?.Invoke(_name.Text, _address.Text.Trim())));
         column.AddChild(_message);
-        var addresses = Addresses();
+        var addresses = Link.Addresses();
         column.AddChild(new Label
         {
             Text = addresses.Length == 0 ? "Nenhuma rede encontrada" : $"Seu IP, para quem for entrar:\n{string.Join("\n", addresses)}",
@@ -56,12 +56,6 @@ public partial class Menu : CanvasLayer
             Modulate = new Color(1f, 1f, 1f, 0.5f)
         });
     }
-
-    private static string[] Addresses() => IP.GetLocalAddresses()
-        .Where(address => address.Contains('.') && !address.StartsWith("127.") && !address.StartsWith("169.254."))
-        .Select(address => address.StartsWith("26.") ? $"{address}  (Radmin)" : address)
-        .OrderByDescending(address => address.EndsWith(')'))
-        .ToArray();
 
     public void Show(string message, bool waiting = false)
     {

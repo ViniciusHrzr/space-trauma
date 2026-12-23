@@ -37,25 +37,6 @@ public partial class DreadNode : Node3D
         DreadSounds.Prepare();
     }
 
-    public void Announce(DreadCue cue)
-    {
-        if (!cue.Personal || cue.CrewId == _main.Player.Peer)
-        {
-            Begin(cue);
-        }
-        if (!_main.Link.Online || !_main.Link.Hosting)
-        {
-            return;
-        }
-        foreach (var peer in _main.Link.Avatars.Keys)
-        {
-            if (!cue.Personal || cue.CrewId == peer)
-            {
-                RpcId(peer, MethodName.Stir, (int)cue.Kind, cue.CrewId, (int)cue.Room, cue.Position.ToGodot(), cue.Seconds, cue.Seed);
-            }
-        }
-    }
-
     private void BreakSilence()
     {
         _silenceEnd = 0f;
@@ -76,7 +57,7 @@ public partial class DreadNode : Node3D
 
     public float LightFactor(RoomId room)
     {
-        if (Troubled())
+        if (_main.Ship.Troubled)
         {
             return 1f;
         }
@@ -88,7 +69,7 @@ public partial class DreadNode : Node3D
     {
         var step = (float)delta;
         _clock += step;
-        if (Troubled())
+        if (_main.Ship.Troubled)
         {
             Clear();
         }
@@ -109,18 +90,7 @@ public partial class DreadNode : Node3D
         Beat();
     }
 
-    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void Stir(int kind, int crew, int room, Vector3 position, float seconds, int seed)
-    {
-        if (_main.Link.Settled && Enum.IsDefined((DreadKind)kind) && _main.Ship.Layout.Has((RoomId)room))
-        {
-            Begin(new DreadCue((DreadKind)kind, crew, (RoomId)room, position.ToSim(), seconds, seed));
-        }
-    }
-
-    private bool Troubled() => _main.Ship.Breaches.Count > 0 || _main.Ship.Fires.Count > 0;
-
-    private void Begin(DreadCue cue)
+    public void Begin(DreadCue cue)
     {
         Heard++;
         LastCue = cue;
@@ -220,7 +190,7 @@ public partial class DreadNode : Node3D
         }
         var up = _main.Player.GlobalBasis.Y;
         var back = ears.Basis.Z.Slide(up).Normalized();
-        _stalker = Inside(id, Victim(ears) + back * (4f + random.NextSingle() * 1.5f));
+        _stalker = _main.Ship.Layout.Room(id).Within(Victim(ears) + back * (4f + random.NextSingle() * 1.5f));
         if (Seen(ears))
         {
             return;
@@ -256,7 +226,7 @@ public partial class DreadNode : Node3D
             return;
         }
         var hurried = distance > 4.5f;
-        _stalker = Inside(id, _stalker + offset.Normalized() * Mathf.Min(distance - StalkNear, hurried ? 1.7f : 0.48f));
+        _stalker = _main.Ship.Layout.Room(id).Within(_stalker + offset.Normalized() * Mathf.Min(distance - StalkNear, hurried ? 1.7f : 0.48f));
         var ground = _stalker - player.GlobalBasis.Y * 0.85f;
         Play(DreadSound.Step, _stalkRandom.Next(), ground, 2f, 5f, pitch: 0.9f + _stalkRandom.NextSingle() * 0.1f);
         StepsPlayed++;
@@ -330,13 +300,6 @@ public partial class DreadNode : Node3D
 
     private bool Seen(Transform3D ears) =>
         (-ears.Basis.Z).Dot((_stalker - ears.Origin).Normalized()) > LookLimit;
-
-    private Vector3 Inside(RoomId room, Vector3 place)
-    {
-        var def = _main.Ship.Layout.Room(room);
-        var margin = Vector3.One * 0.4f;
-        return place.Clamp(def.Min.ToGodot() + margin, def.Max.ToGodot() - margin);
-    }
 
     private Vector3 LampOf(RoomId room)
     {

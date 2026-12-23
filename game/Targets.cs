@@ -510,27 +510,26 @@ public partial class Crate : RigidBody3D
     public static readonly Vector3 Dimensions = Vector3.One * 0.6f;
 
     private readonly StandardMaterial3D _tag = Shapes.Glow("ffb030", 1.6f);
-    private Vector3 _goal;
-    private Quaternion _turn = Quaternion.Identity;
-    private Vector3 _home;
+    private Ship _ship = null!;
+    private PhysicsBody3D? _carrier;
 
     public int Id { get; private set; }
-    public int Holder { get; set; }
-    public bool Lost { get; private set; }
+    public int Holder => Cargo.Holder;
+    public bool Lost => Cargo.Lost;
+    private Cargo Cargo => _ship.Cargo[Id];
 
-    public void Build(int id, Vector3 position)
+    public void Build(Ship ship, int id)
     {
+        _ship = ship;
         Id = id;
-        _home = position;
-        _goal = position;
-        Position = position;
+        Position = Cargo.Position.ToGodot();
         Mass = 15f;
         GravityScale = 0f;
         CanSleep = false;
         ContinuousCd = true;
         LinearDamp = 0.05f;
         AngularDamp = 0.2f;
-        SetLost(false);
+        ShowLost();
         PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.35f, Bounce = 0.1f };
         var coat = Shapes.Steel(id % 2 == 0 ? "b0682c" : "8a918c", 0.3f, 5f, 5f, anchored: false, rivets: false, metal: 0.25f);
         var frame = Shapes.Steel("343b3e", 0.35f, 5f, 5f, anchored: false, rivets: false);
@@ -558,32 +557,34 @@ public partial class Crate : RigidBody3D
         _tag.Emission = color;
     }
 
-    public void SetLost(bool lost)
+    public void Report()
     {
-        Lost = lost;
-        Visible = !lost;
-        CollisionLayer = lost ? 0 : Shapes.LooseLayer | Shapes.TargetLayer;
-        CollisionMask = lost ? 0 : Shapes.Hard | Shapes.LooseLayer | Shapes.PlayerLayer | Shapes.DebrisLayer;
-        if (lost)
+        Cargo.Position = GlobalPosition.ToSim();
+        Cargo.Turn = GlobalBasis.GetRotationQuaternion().ToSim();
+    }
+
+    public void Follow(PhysicsBody3D? carrier)
+    {
+        if (_carrier == carrier)
         {
-            Holder = 0;
-            LinearVelocity = Vector3.Zero;
-            AngularVelocity = Vector3.Zero;
+            return;
+        }
+        if (IsInstanceValid(_carrier))
+        {
+            RemoveCollisionExceptionWith(_carrier);
+        }
+        _carrier = carrier;
+        if (carrier is not null)
+        {
+            AddCollisionExceptionWith(carrier);
         }
     }
 
-    public void Settle(Vector3 home)
-    {
-        _home = home;
-        ReturnHome();
-        _goal = home;
-    }
+    public void ReturnHome() => Place(_ship.Layout.DockSpots[Id].ToGodot());
 
-    public void ReturnHome()
+    public void Place(Vector3 position)
     {
-        SetLost(false);
-        Holder = 0;
-        GlobalTransform = new Transform3D(Basis.Identity, _home);
+        GlobalTransform = new Transform3D(Basis.Identity, position);
         LinearVelocity = Vector3.Zero;
         AngularVelocity = Vector3.Zero;
     }
@@ -594,26 +595,32 @@ public partial class Crate : RigidBody3D
         Freeze = true;
     }
 
-    public void Mirror(Vector3 position, Quaternion turn, int holder, bool lost)
+    private void ShowLost()
     {
-        _goal = position;
-        _turn = turn;
-        Holder = holder;
-        if (lost != Lost)
+        Visible = !Lost;
+        CollisionLayer = Lost ? 0 : Shapes.LooseLayer | Shapes.TargetLayer;
+        CollisionMask = Lost ? 0 : Shapes.Hard | Shapes.LooseLayer | Shapes.PlayerLayer | Shapes.DebrisLayer;
+        if (Lost)
         {
-            SetLost(lost);
+            LinearVelocity = Vector3.Zero;
+            AngularVelocity = Vector3.Zero;
         }
     }
 
     public override void _PhysicsProcess(double delta)
     {
+        if (Visible == Lost)
+        {
+            ShowLost();
+        }
         if (!Freeze || Lost)
         {
             return;
         }
-        var weight = GlobalPosition.DistanceTo(_goal) > 3f ? 1f : Mathf.Min(1f, (float)delta * 18f);
+        var goal = Cargo.Position.ToGodot();
+        var weight = GlobalPosition.DistanceTo(goal) > 3f ? 1f : Mathf.Min(1f, (float)delta * 18f);
         GlobalTransform = new Transform3D(
-            new Basis(GlobalBasis.GetRotationQuaternion().Slerp(_turn, weight)),
-            GlobalPosition.Lerp(_goal, weight));
+            new Basis(GlobalBasis.GetRotationQuaternion().Slerp(Cargo.Turn.ToGodot(), weight)),
+            GlobalPosition.Lerp(goal, weight));
     }
 }

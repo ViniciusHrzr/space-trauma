@@ -14,7 +14,7 @@ public partial class Probe
         var ship = _main.Ship;
         foreach (var door in ship.Doors)
         {
-            door.Open = true;
+            ship.SetDoor(door.Def.Id, true);
         }
         var lens = new Camera3D { Fov = 78f };
         _main.AddChild(lens);

@@ -410,9 +410,7 @@ public sealed partial class Ship
     }
 
     private bool Swallowed(Creature creature) =>
-        creature.Loose && _breaches.Any(breach =>
-            breach.Room == creature.Room && breach.WeldProgress < 0.5f && Room(breach.Room).Pressure > 8_000f &&
-            Vector3.Distance(breach.Position, creature.Position) < breach.Radius + 0.45f);
+        creature.Loose && Swallows(creature.Room, creature.Position, 0.45f);
 
     private Crew? NearestPrey(Creature creature)
     {

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace SpaceTrauma.Sim;
+namespace SpaceTrauma.Game;
 
 public static class Installation
 {

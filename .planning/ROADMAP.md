@@ -16,6 +16,7 @@ Da nave habitável até a entrega completa em grupo. A rede vem antes dos sistem
 - [x] **Phase 5.3: Arraia (INSERTED)** - Nave nova no modo de testes, com mapa trocável
 - [x] **Phase 6: Criatura** - Uma criatura entra e caça a tripulação
 - [x] **Phase 7: Terror** - O som e a luz deixam a tripulação insegura
+- [x] **Phase 7.1: Arquitetura (INSERTED)** - Camadas do diagrama, sem código duplicado nem morto
 - [ ] **Phase 8: Construção** - A visão isométrica serve para montar a nave
 
 ## Phase Details
@@ -148,6 +149,18 @@ Plans:
 Plans:
 - [x] 07-01: O som e a luz deixam a tripulação insegura
 
+### Phase 7.1: Arquitetura (INSERTED)
+**Goal**: O código segue as camadas de `docs/ARQUITETURA.md` antes da 0.2.0
+**Depends on**: Phase 7
+**Requirements**: nenhum novo
+**Success Criteria** (what must be TRUE):
+  1. A cena não muda o estado da nave por fora de `Ship`
+  2. Todas as verificações de `docs/TESTES.md` passam
+**Plans**: 1 plan
+
+Plans:
+- [x] 07.1-01: Camadas, código duplicado e código morto
+
 ### Phase 8: Construção
 **Goal**: A visão isométrica serve para montar a nave
 **Depends on**: Phase 7
@@ -170,4 +183,5 @@ Plans:
 | 5.3. Arraia | 1/1 | Complete | 2026-12-23 |
 | 6. Criatura | 1/1 | Complete | 2026-12-23 |
 | 7. Terror | 1/1 | Complete | 2026-12-23 |
+| 7.1. Arquitetura | 1/1 | Complete | 2026-12-23 |
 | 8. Construção | 0/TBD | Not started | - |

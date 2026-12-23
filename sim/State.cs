@@ -12,7 +12,7 @@ public sealed class Room(RoomDef def)
     public float Temperature { get; internal set; } = Tuning.StandardTemperature;
     public float WallTemperature { get; internal set; } = Tuning.StandardTemperature;
     public float HullIntegrity { get; internal set; } = 1f;
-    public GravityMode GravityMode { get; set; } = GravityMode.Down;
+    public GravityMode GravityMode { get; internal set; } = GravityMode.Down;
     internal bool GravityFaulty { get; set; }
 
     public float Moles => Oxygen + Inert;
@@ -50,7 +50,7 @@ public sealed class Room(RoomDef def)
 public sealed class Door(DoorDef def)
 {
     public DoorDef Def { get; } = def;
-    public bool Open { get; set; } = !def.IsHatch;
+    public bool Open { get; internal set; } = !def.IsHatch;
     public float Flow { get; internal set; }
 }
 
@@ -79,15 +79,24 @@ public sealed class Crew(int id)
 {
     public int Id { get; } = id;
     public RoomId? Room { get; set; }
-    public System.Numerics.Vector3? Position { get; set; }
+    public Vector3? Position { get; set; }
     public float Oxygenation { get; internal set; } = 1f;
     public float Health { get; internal set; } = 1f;
     public float ReviveProgress { get; internal set; }
     public bool Down => Health <= 0f;
 }
 
+public sealed class Cargo(int id, Vector3 position)
+{
+    public int Id { get; } = id;
+    public Vector3 Position { get; set; } = position;
+    public Quaternion Turn { get; set; } = Quaternion.Identity;
+    public int Holder { get; internal set; }
+    public bool Lost { get; internal set; }
+}
+
 public sealed record Meteor(RoomId Room, Face Face, Vector3 Target, float Mass, float Speed)
 {
-    public float Remaining { get; set; }
+    public float Remaining { get; internal set; }
     public float EnergyMegajoules => 0.5f * Mass * Speed * Speed / 1_000_000f;
 }

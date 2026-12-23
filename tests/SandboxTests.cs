@@ -53,7 +53,7 @@ public class SandboxTests
         ship.Depart();
         ship.Teleport(Tuning.RouteLength - 20f);
         Assert.True(ship.Dock());
-        Assert.False(ship.Finish(5));
+        Assert.False(ship.Finish());
         Assert.Equal(Stage.Unloading, ship.Voyage.Stage);
         ship.ReturnToDock();
         Assert.Equal(Stage.Loading, ship.Voyage.Stage);

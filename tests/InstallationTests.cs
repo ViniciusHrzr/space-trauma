@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using SpaceTrauma.Sim;
+using SpaceTrauma.Game;
 using Xunit;
 
 namespace SpaceTrauma.Tests;

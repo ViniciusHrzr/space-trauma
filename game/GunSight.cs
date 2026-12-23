@@ -57,9 +57,9 @@ public partial class GunSight : Control
         DrawArc(center, 10f, 0f, Mathf.Tau, 28, ready ? Teal : Red, 1.8f, true);
         DrawCircle(center, 1.8f, ready ? Teal : Red);
         var at = new Vector2(34f, Size.Y - 222f);
-        Write(at, $"INIMIGOS {(_ship.Working(SystemKind.Sensors) ? _ship.Hostiles.Count(hostile => hostile.Alive) : "sem sinal")}", 15, Teal);
-        Write(at + new Vector2(0f, 20f), ready ? "CANHÃO PRONTO" : "SEM ENERGIA", 15, ready ? Teal : Red);
-        Write(at + new Vector2(0f, 42f), "E: sair do canhão", 15, Amber);
+        this.Write(at, $"INIMIGOS {(_ship.Working(SystemKind.Sensors) ? _ship.Hostiles.Count(hostile => hostile.Alive) : "sem sinal")}", 15, Teal);
+        this.Write(at + new Vector2(0f, 20f), ready ? "CANHÃO PRONTO" : "SEM ENERGIA", 15, ready ? Teal : Red);
+        this.Write(at + new Vector2(0f, 42f), "E: sair do canhão", 15, Amber);
     }
 
     private void Mark(Camera3D camera, Vector2 center, Hostile hostile)
@@ -70,15 +70,13 @@ public partial class GunSight : Control
         var local = camera.GlobalTransform.AffineInverse() * seen;
         if (local.Z > -0.1f || !new Rect2(Vector2.Zero, Size).Grow(-20f).HasPoint(camera.UnprojectPosition(seen)))
         {
-            var direction = new Vector2(local.X, -local.Y);
-            direction = direction.LengthSquared() < 0.0001f ? Vector2.Down : direction.Normalized();
-            var tip = center + direction * ArrowRadius;
-            DrawColoredPolygon([tip + direction * 9f, tip + direction.Orthogonal() * 6f, tip - direction.Orthogonal() * 6f], Red);
+            var heading = Overlay.Heading(local);
+            this.Arrow(center + heading * ArrowRadius, heading, 9f, 0f, 6f, Red);
             return;
         }
         var point = camera.UnprojectPosition(seen);
-        DrawPolyline([point + Vector2.Up * 8f, point + Vector2.Right * 8f, point + Vector2.Down * 8f, point + Vector2.Left * 8f, point + Vector2.Up * 8f], Red, 1.6f, true);
-        Write(point + new Vector2(13f, 5f), $"{System.Numerics.Vector3.Distance(hostile.Position, _ship.Voyage.Position):0} m", 13, Red);
+        DrawPolyline(Overlay.Diamond(point, 8f), Red, 1.6f, true);
+        this.Write(point + new Vector2(13f, 5f), $"{System.Numerics.Vector3.Distance(hostile.Position, _ship.Voyage.Position):0} m", 13, Red);
         DrawRect(new Rect2(point + new Vector2(-14f, 13f), new Vector2(28f * hostile.Health, 3f)), Red);
         if (!_player.Gunning)
         {
@@ -92,11 +90,5 @@ public partial class GunSight : Control
         {
             DrawArc(camera.UnprojectPosition(ahead), 7f, 0f, Mathf.Tau, 22, Red, 1.8f, true);
         }
-    }
-
-    private void Write(Vector2 place, string text, int size, Color color)
-    {
-        DrawStringOutline(ThemeDB.FallbackFont, place, text, HorizontalAlignment.Left, -1f, size, 5, Colors.Black);
-        DrawString(ThemeDB.FallbackFont, place, text, HorizontalAlignment.Left, -1f, size, color);
     }
 }

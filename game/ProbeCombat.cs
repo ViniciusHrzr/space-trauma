@@ -40,7 +40,7 @@ public partial class Probe
         Check("jogador sai do canhão", !player.Gunning && ship.Turret.Gunner == 0);
 
         ship.MendEverything();
-        ship.Doors[4].Open = true;
+        ship.SetDoor(4, true);
         await Press(Controls.Weapon);
         await Ticks(10);
         Check("jogador saca a arma", player.Armed);
@@ -59,7 +59,7 @@ public partial class Probe
         await Until("arma recarrega sozinha", () => player.Rivets == Tuning.RivetClip, 3f);
 
         var crate = _main.Crates[0];
-        crate.SetLost(false);
+        ship.RecoverCargo(crate.Id);
         player.GlobalPosition = new Vector3(1.6f, ShipLayout.UpperFloor + 0.95f, -5.5f);
         player.Velocity = Vector3.Zero;
         crate.GlobalPosition = new Vector3(1.6f, ShipLayout.UpperFloor + 0.35f, -8f);

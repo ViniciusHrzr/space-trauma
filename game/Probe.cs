@@ -117,8 +117,8 @@ public partial class Probe : Node
         var ship = _main.Ship;
         await Ticks(60);
         Check("jogador fica de pé no alojamento", player.IsOnFloor() && player.Room == RoomId.Quarters);
-        Check("volumes começam na doca", _main.CratesOnDock == 10);
-        ship.Doors[ShipLayout.DockDoor].Open = false;
+        Check("volumes começam na doca", _main.Ship.CargoOnDock == 10);
+        ship.SetDoor(ShipLayout.DockDoor, false);
         Stow();
         await Ticks(60);
         Check("volumes ficam na carga", _main.Crates.Count == 10 && _main.Crates.All(crate => crate.LinearVelocity.Length() < 0.2f));
@@ -129,19 +129,19 @@ public partial class Probe : Node
 
         player.GlobalPosition = new Vector3(0f, 0.95f, -10f);
         player.Velocity = Vector3.Zero;
-        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Left;
+        ship.SetGravity(RoomId.Cargo, GravityMode.Left);
         await Ticks(150);
         Check("gravidade lateral vira o chão", player.IsOnFloor() && player.GlobalBasis.Y.X > 0.95f && player.GlobalPosition.X < -2.8f);
         Check("volumes caem para o lado", _main.Crates.All(crate => crate.GlobalPosition.X < 1.5f));
 
-        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Zero;
+        ship.SetGravity(RoomId.Cargo, GravityMode.Zero);
         await Ticks(5);
         Check("gravidade zero faz flutuar", player.Floating);
         player.ToggleBoots();
         await Ticks(30);
         Check("botas prendem sem gravidade", !player.Floating);
         player.ToggleBoots();
-        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Down;
+        ship.SetGravity(RoomId.Cargo, GravityMode.Down);
         await Ticks(150);
         Check("gravidade normal devolve o chão", player.IsOnFloor() && player.GlobalBasis.Y.Y > 0.95f);
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.G, Pressed = true });
@@ -194,14 +194,14 @@ public partial class Probe : Node
         ship.OpenBreach(RoomId.Cargo, Face.Right, ShipLayout.PointOnFace(room, Face.Right, 0.25f, 0.25f), 0.5f);
         await Ticks(1);
         var breach = ship.Breaches.Single();
-        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Zero;
+        ship.SetGravity(RoomId.Cargo, GravityMode.Zero);
         await Ticks(240);
         Check("rombo aparece na nave", _main.View.Breaches.Count == 1);
-        Check("rombo suga volumes soltos", _main.LostCrates > 0);
+        Check("rombo suga volumes soltos", _main.Ship.CargoLost > 0);
         Check("ar da carga cai", ship.Room(RoomId.Cargo).Pressure < 90_000f);
         Check("sala isolada mantém o ar", ship.Room(RoomId.LifeSupport).Pressure > 95_000f);
 
-        ship.Room(RoomId.Cargo).GravityMode = GravityMode.Down;
+        ship.SetGravity(RoomId.Cargo, GravityMode.Down);
         player.GlobalPosition = breach.Position.ToGodot() + new Vector3(-1.5f, 0.2f, 0f);
         player.Velocity = Vector3.Zero;
         player.ToggleBoots();
@@ -266,8 +266,8 @@ public partial class Probe : Node
         for (var i = 0; i < _main.Crates.Count; i++)
         {
             var crate = _main.Crates[i];
-            crate.ReturnHome();
-            crate.GlobalPosition = _main.Ship.Layout.CargoSpots[i].ToGodot();
+            _main.Ship.RecoverCargo(i);
+            crate.Place(_main.Ship.Layout.CargoSpots[i].ToGodot());
         }
     }
 
@@ -293,7 +293,7 @@ public partial class Probe : Node
         await Hold(Controls.Rise, 3);
         await Ticks(5);
         Check("nave solta", ship.Voyage.Stage == Stage.Travel);
-        Check("volume esquecido na doca fica para trás", _main.LostCrates == 1);
+        Check("volume esquecido na doca fica para trás", _main.Ship.CargoLost == 1);
         await Ticks(330);
         await Hold(Controls.Forward, 90);
         Check("anel seguinte aparece marcado", _main.GateMarked);
@@ -323,7 +323,7 @@ public partial class Probe : Node
         Check("casco fica parado enquanto o espaço anda", _main.View.GlobalTransform.IsEqualApprox(Transform3D.Identity) && player.GlobalPosition.DistanceTo(new Vector3(0f, player.GlobalPosition.Y, -10.6f)) < 0.4f);
         ship.Teleport(Tuning.RouteLength - 120f);
         await Until("nave atraca sozinha", () => ship.Voyage.Stage == Stage.Unloading, 40f);
-        ship.Doors[ShipLayout.DockDoor].Open = true;
+        ship.SetDoor(ShipLayout.DockDoor, true);
         for (var i = 0; i < 4; i++)
         {
             _main.Crates[i].GlobalPosition = new Vector3(-2f + i, 0.4f, -21f);
@@ -341,7 +341,7 @@ public partial class Probe : Node
         Check("entrega conta os volumes", ship.Voyage.Stage == Stage.Delivered && ship.Voyage.Delivered == 4);
         _main.Restart();
         await Ticks(5);
-        Check("nova entrega começa na doca", ship.Voyage.Stage == Stage.Loading && _main.CratesOnDock == 10);
+        Check("nova entrega começa na doca", ship.Voyage.Stage == Stage.Loading && _main.Ship.CargoOnDock == 10);
     }
 
     private async Task VerifyHost()
@@ -354,12 +354,12 @@ public partial class Probe : Node
         GD.Print("HOST pronto");
         await Until("todos os convidados entram", () => _main.Link.Avatars.Count == Crowd - 1, 30f);
         Check("tripulação está completa", ship.Crew.Count == Crowd);
-        _main.Dread.Announce(ship.Dread.Make(ship, DreadKind.Knock));
-        _main.Dread.Announce(ship.Dread.Make(ship, DreadKind.Whisper, _main.Link.Avatars.Keys.Min()));
+        _main.Link.Stir(ship.Dread.Make(ship, DreadKind.Knock));
+        _main.Link.Stir(ship.Dread.Make(ship, DreadKind.Whisper, _main.Link.Avatars.Keys.Min()));
         Check("sussurro de outro tripulante não toca no anfitrião", _main.Dread.Heard == 1);
         await Until("convidado abre a escotilha", () => ship.Doors[4].Open, 15f);
         await Until("convidado muda a gravidade", () => ship.Room(RoomId.Quarters).GravityMode != GravityMode.Down, 15f);
-        ship.Room(RoomId.Quarters).GravityMode = GravityMode.Down;
+        ship.SetGravity(RoomId.Quarters, GravityMode.Down);
         await Until("convidado carrega um volume", () => _main.Crates.Any(crate => crate.Holder > 1 && crate.GlobalPosition.Y > 0.7f), 20f);
         await Until("convidado solta o volume", () => _main.Crates.All(crate => crate.Holder == 0), 15f);
         ship.OpenBreach(RoomId.Quarters, Face.Left,
@@ -630,11 +630,11 @@ public partial class Probe : Node
         await Hold(Controls.Forward, 28);
         await Save("9-correndo");
         Input.ActionRelease(Controls.Sprint);
-        _main.Ship.Room(RoomId.Quarters).GravityMode = GravityMode.Zero;
+        _main.Ship.SetGravity(RoomId.Quarters, GravityMode.Zero);
         _main.Feel(RoomId.Quarters, new Vector3(1.2f, 0f, 0.6f));
         await Ticks(50);
         await Save("10-sem-gravidade");
-        _main.Ship.Room(RoomId.Quarters).GravityMode = GravityMode.Down;
+        _main.Ship.SetGravity(RoomId.Quarters, GravityMode.Down);
         player.Velocity = Vector3.Zero;
         camera.QueueFree();
         player.MakeCurrent();
@@ -650,13 +650,13 @@ public partial class Probe : Node
         await Save("1-ponte");
         await Ticks(2);
         Stow();
-        ship.Doors[ShipLayout.DockDoor].Open = false;
+        ship.SetDoor(ShipLayout.DockDoor, false);
         await Ticks(20);
         await Portrait();
         player.GlobalPosition = new Vector3(-0.6f, 0.95f, -9.6f);
         player.Velocity = Vector3.Zero;
         player.LookAlong(new Vector3(0.45f, -0.2f, -1f));
-        ship.Doors[ShipLayout.DockDoor].Open = true;
+        ship.SetDoor(ShipLayout.DockDoor, true);
         _main.Crates[0].GlobalPosition = new Vector3(-1f, 0.31f, -20f);
         _main.Crates[1].GlobalPosition = new Vector3(0.6f, 0.31f, -22f);
         await Ticks(30);
@@ -669,7 +669,7 @@ public partial class Probe : Node
         await Save("12-carregando");
         Input.ActionRelease(Controls.Grab);
         Stow();
-        ship.Doors[ShipLayout.DockDoor].Open = false;
+        ship.SetDoor(ShipLayout.DockDoor, false);
         await Ticks(20);
         ship.Depart();
         ship.Teleport(2400f);
@@ -697,7 +697,7 @@ public partial class Probe : Node
         player.LookAlong(new Vector3(1f, -0.05f, -0.6f));
         await Ticks(20);
         await Save("4-primeira-pessoa");
-        ship.Room(RoomId.LifeSupport).GravityMode = GravityMode.Down;
+        ship.SetGravity(RoomId.LifeSupport, GravityMode.Down);
         player.GlobalPosition = new Vector3(1.5f, 0.95f, -0.8f);
         player.LookAlong(new Vector3(-0.5f, -0.15f, -1f));
         ship.Ignite(RoomId.LifeSupport, new System.Numerics.Vector3(0f, 0f, -4f));

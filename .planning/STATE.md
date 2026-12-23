@@ -23,7 +23,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 8 of 8 (Construção)
 Plan: 0 of TBD in current phase
 Status: Ready to plan
-Last activity: 2026-12-23 — nave Arraia no modo de testes e mapa trocável
+Last activity: 2026-12-23 — revisão de arquitetura antes da 0.2.0
 
 Progress: [█████████░] 87%
 
