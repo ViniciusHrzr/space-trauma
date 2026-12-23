@@ -28,6 +28,7 @@ public static class Controls
     public const string ShipGravity = "ship_gravity";
     public const string Restart = "restart";
     public const string Release = "release";
+    public const string Sandbox = "sandbox";
 
     public static void Register()
     {
@@ -53,6 +54,7 @@ public static class Controls
         Bind(ShipGravity, Key.T);
         Bind(Restart, Key.R);
         Bind(Release, Key.Escape);
+        Bind(Sandbox, Key.F1);
         Add(Weld, new InputEventMouseButton { ButtonIndex = MouseButton.Left });
         Add(Grab, new InputEventMouseButton { ButtonIndex = MouseButton.Right });
     }

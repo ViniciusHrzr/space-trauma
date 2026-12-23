@@ -121,6 +121,7 @@ public partial class Hud : CanvasLayer
 
     private static string Goal(Ship ship, int aboard, int landed, int left) => ship.Voyage.Stage switch
     {
+        _ when ship.Sandbox => "Modo de testes. F1 abre e fecha o painel.",
         Stage.Loading => aboard < left
             ? $"Leve os volumes da doca para a carga: {aboard} de {left}"
             : "Tudo a bordo. Solte a nave no leme.",

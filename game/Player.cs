@@ -58,6 +58,7 @@ public partial class Player : CharacterBody3D
     public float Pitch => _pitch;
     public bool LanternOn => _lantern.Visible;
     public bool Controlled { get; set; } = true;
+    public bool Distracted { get; set; }
     public bool Piloting { get; private set; }
     public bool Outside => Piloting && _outside;
     public Vector2 Cursor => _aim;
@@ -651,7 +652,7 @@ public partial class Player : CharacterBody3D
     private void ChooseWork(bool active)
     {
         Work = WorkKind.None;
-        if (!active || !Input.IsActionPressed(Controls.Weld))
+        if (!active || Distracted || !Input.IsActionPressed(Controls.Weld))
         {
             return;
         }

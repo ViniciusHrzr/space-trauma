@@ -39,6 +39,8 @@ public partial class Main : Node3D
     public int MarkersShown => _markers.Shown;
     public int LostCrates => _crates.Count(crate => crate.Lost);
     public int CratesOnDock => _crates.Count(crate => !crate.Lost && ShipLayout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f));
+    public SandboxPanel? Sandbox { get; private set; }
+    public bool Plan => _schematic.Active;
     public bool Running { get; private set; }
     public string LastLine { get; private set; } = "";
     public int Shakes { get; private set; }
@@ -125,6 +127,14 @@ public partial class Main : Node3D
         Running = true;
         _menu.Visible = false;
         SetSchematic(false);
+    }
+
+    public void OpenSandbox()
+    {
+        Ship.StartSandbox();
+        Sandbox = new SandboxPanel();
+        Sandbox.Build(this);
+        AddChild(Sandbox);
     }
 
     public void Joined()
@@ -218,9 +228,9 @@ public partial class Main : Node3D
         Trinkets.ReturnHome();
     }
 
-    public void Restart()
+    public void Restart(bool forced = false)
     {
-        if (!Link.Hosting || (Ship.Voyage.Stage != Stage.Delivered && !Ship.Crew.All(member => member.Down)))
+        if (!Link.Hosting || (!forced && Ship.Voyage.Stage != Stage.Delivered && !Ship.Crew.All(member => member.Down)))
         {
             return;
         }
@@ -241,6 +251,10 @@ public partial class Main : Node3D
         if (input.IsActionPressed(Controls.Schematic))
         {
             SetSchematic(!_schematic.Active);
+        }
+        else if (input.IsActionPressed(Controls.Sandbox))
+        {
+            Sandbox?.Toggle();
         }
         else if (input.IsActionPressed(Controls.Meteor))
         {
@@ -298,7 +312,7 @@ public partial class Main : Node3D
         _hud.Visible = Running;
         _hull.Canopy = Player.Piloting && !Player.Outside;
         _environment.VolumetricFogEnabled = !_schematic.Active && !Player.Piloting;
-        _map.Visible = !_schematic.Active;
+        _map.Visible = !_schematic.Active && Sandbox is not { Opened: true };
         _markers.Visible = !_schematic.Active;
         _lens.Refresh(Player, Player.Room is { } here ? Ship.Room(here) : null, Running && !_schematic.Active, (float)delta);
         _hud.Refresh(Ship, Player, _schematic.Active, _crates.Count - LostCrates - CratesOnDock, LostCrates, _crates.Count, Link.Hosting);
@@ -536,6 +550,10 @@ public partial class Main : Node3D
         {
             Begin();
             Hear("Você acordou. Eu nunca dormi.");
+            if (_menu.Sandbox)
+            {
+                OpenSandbox();
+            }
         };
         _menu.Hosted += name =>
         {
@@ -547,6 +565,10 @@ public partial class Main : Node3D
             }
             Begin();
             Hear("Vocês acordaram. Eu nunca dormi.");
+            if (_menu.Sandbox)
+            {
+                OpenSandbox();
+            }
         };
         _menu.Joined += (name, address) =>
         {

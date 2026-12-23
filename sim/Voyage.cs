@@ -346,7 +346,7 @@ public sealed partial class Ship
 
     public bool Finish(int delivered)
     {
-        if (Voyage.Stage != Stage.Unloading)
+        if (Voyage.Stage != Stage.Unloading || Sandbox)
         {
             return false;
         }

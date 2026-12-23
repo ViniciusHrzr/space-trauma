@@ -7,7 +7,10 @@ public partial class Menu : CanvasLayer
     private readonly LineEdit _name = new() { PlaceholderText = "Seu nome", MaxLength = 20 };
     private readonly LineEdit _address = new() { PlaceholderText = "Endereço do anfitrião", Text = "127.0.0.1" };
     private readonly Label _message = new() { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+    private readonly CheckButton _sandbox = new() { Text = "Modo de testes (sandbox)", Alignment = HorizontalAlignment.Center };
     private readonly List<Button> _buttons = [];
+
+    public bool Sandbox => _sandbox.ButtonPressed;
 
     public event Action? Alone;
     public event Action<string>? Hosted;
@@ -31,6 +34,7 @@ public partial class Menu : CanvasLayer
         column.AddChild(title);
         column.AddChild(new Updates());
         column.AddChild(_name);
+        column.AddChild(_sandbox);
         column.AddChild(Action("Jogar sem companhia", () => Alone?.Invoke()));
         column.AddChild(Action("Hospedar", () => Hosted?.Invoke(_name.Text)));
         column.AddChild(new HSeparator());
