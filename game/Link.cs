@@ -3,13 +3,13 @@ using SpaceTrauma.Sim;
 
 namespace SpaceTrauma.Game;
 
-public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish, RoomGravity, ShipGravity }
+public enum RequestKind { Door, Gravity, Meteor, Power, Depart, Dock, Finish, RoomGravity, ShipGravity, Creature }
 
 public partial class Link : Node
 {
     public const int DefaultPort = 24565;
     public const int MaximumPlayers = 4;
-    public const int Protocol = 6;
+    public const int Protocol = 7;
     private const int TicksPerUpdate = 3;
     private const float JoinSeconds = 8f;
 
@@ -134,6 +134,18 @@ public partial class Link : Node
         if (Online && Hosting)
         {
             Rpc(MethodName.Feel, (int)room, jolt);
+        }
+    }
+
+    public void Strike(int peer, Vector3 push)
+    {
+        if (peer == _main.Player.Peer)
+        {
+            _main.Struck(push);
+        }
+        else if (Online && Hosting && _avatars.ContainsKey(peer))
+        {
+            RpcId(peer, MethodName.Struck, push);
         }
     }
 
@@ -290,6 +302,9 @@ public partial class Link : Node
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Feel(int room, Vector3 jolt) => _main.Feel((RoomId)room, jolt);
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void Struck(Vector3 push) => _main.Struck(push);
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Respawn() => _main.Respawn();

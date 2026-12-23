@@ -199,6 +199,7 @@ public sealed partial class Ship
         }
         StepMeteors(delta);
         StepCrises(delta);
+        StepCreatures(delta);
         Atmosphere.Step(this, delta);
         StepHeat(delta);
         StepLifeSupport(delta);

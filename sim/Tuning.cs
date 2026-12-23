@@ -62,6 +62,23 @@ public static class Tuning
     public const float ShipMass = 200_000f;
     public const float JoltGain = 6f;
 
+    public const float CreatureApproachSeconds = 9f;
+    public const float CreatureEmergeSeconds = 1.8f;
+    public const float CreatureHoleRadius = 0.4f;
+    public const float CreatureLeapRange = 4.2f;
+    public const float CreatureLeapSpeed = 8f;
+    public const float CreatureLeapSeconds = 1.6f;
+    public const float CreatureCrouchSeconds = 0.6f;
+    public const float CreatureBiteReach = 1.15f;
+    public const float CreatureBiteDamage = 0.22f;
+    public const float CreatureBitePush = 5f;
+    public const float CreatureBurnSeconds = 5f;
+    public const float CreatureFleeSeconds = 8f;
+    public const float CreaturePoundSeconds = 8f;
+    public const float CreatureGnawSeconds = 12f;
+    public const float CreatureGnawRate = 0.05f;
+    public const float CreatureCorpseSeconds = 60f;
+
     public const float HypoxiaPressure = 16_000f;
     public const float VacuumPressure = 6_000f;
     public const float ColdLimit = 263f;

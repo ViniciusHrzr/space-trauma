@@ -21,7 +21,7 @@ Os sustos pessoais não aparecem para os outros. É de propósito: cada um preci
 
 - O primeiro susto coletivo vem depois de 25 a 45 segundos de calma. Os seguintes, a cada 28 a 65 segundos.
 - Cada pessoa tem o próprio relógio, de 45 a 100 segundos. Ele corre até 2,5 vezes mais rápido para quem está sozinho na sala, no escuro, ferido ou sem fôlego.
-- Com rombo, fogo, meteorito a caminho ou reator quente, nada é sorteado. Rombo e fogo também cortam o susto em andamento, para não esconder o alarme.
+- Com rombo, fogo, meteorito a caminho, criatura viva ou reator quente, nada é sorteado. Rombo e fogo também cortam o susto em andamento, para não esconder o alarme.
 - Sem energia, os sustos de luz saem do sorteio. Quem está na doca não recebe sustos. Sem gravidade ou com pouco ar, os passos viram sussurro.
 
 Os tempos são uma primeira proposta. Precisam de gente jogando.

@@ -40,7 +40,7 @@ Marcado significa construído e verificado por teste automático ou captura de t
 - [x] **CRI-04**: Falta de energia
 - [x] **CRI-05**: Gravidade em pane
 - [x] **CRI-06**: Temperatura extrema
-- [ ] **CRI-07**: Um tipo de criatura, estilo mudraptor
+- [x] **CRI-07**: Um tipo de criatura, estilo mudraptor
 
 ### Reparo
 
@@ -95,7 +95,7 @@ Marcado significa construído e verificado por teste automático ou captura de t
 | CRI-04 | Phase 4 | Complete |
 | CRI-05 | Phase 4 | Complete |
 | CRI-06 | Phase 4 | Complete |
-| CRI-07 | Phase 6 | Pending |
+| CRI-07 | Phase 6 | Complete |
 | REP-01 | Phase 2 | Complete |
 | REP-02 | Phase 2 | Complete |
 | REP-03 | Phase 4 | Complete |

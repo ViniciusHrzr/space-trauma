@@ -68,6 +68,8 @@ public partial class DoorNode : StaticBody3D
         _leaf.Position = _leaf.Position.MoveToward(Door.Open ? _slide : Vector3.Zero, (float)delta * 4f);
     }
 
+    public void Shudder(Vector3 push) => _leaf.Position += push;
+
     private void ApplyCollision() =>
         CollisionLayer = Door.Open ? Shapes.TargetLayer : Shapes.WorldLayer | Shapes.TargetLayer;
 }

@@ -102,7 +102,8 @@ public sealed class DreadDirector(int seed)
             return cues;
         }
         _sinceSilence += delta;
-        var trouble = ship.Breaches.Count > 0 || ship.Fires.Count > 0 || ship.ReactorHeat > 0.35f || ship.Meteors.Count > 0;
+        var trouble = ship.Breaches.Count > 0 || ship.Fires.Count > 0 || ship.ReactorHeat > 0.35f || ship.Meteors.Count > 0 ||
+                      ship.Creatures.Any(creature => creature.Alive);
         _calm = trouble ? 0f : _calm + delta;
         if (trouble)
         {

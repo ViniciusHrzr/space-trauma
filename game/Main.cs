@@ -25,6 +25,7 @@ public partial class Main : Node3D
 
     public Ship Ship { get; private set; } = null!;
     public ShipView View { get; } = new();
+    public Nest Nest { get; } = new();
     public Trinkets Trinkets { get; } = new();
     public Player Player { get; } = new();
     public DreadNode Dread { get; } = new() { Name = "Dread" };
@@ -56,6 +57,8 @@ public partial class Main : Node3D
         AddChild(Dread);
         Ambience.Build(this);
         AddChild(Ambience);
+        Nest.Build(this);
+        AddChild(Nest);
         AddChild(Trinkets);
         Trinkets.Build(Ship);
         View.Torn += node =>
@@ -173,6 +176,9 @@ public partial class Main : Node3D
             case RequestKind.Meteor:
                 Ship.LaunchMeteor();
                 break;
+            case RequestKind.Creature:
+                Ship.SummonCreature();
+                break;
         }
     }
 
@@ -189,6 +195,13 @@ public partial class Main : Node3D
         Trinkets.Kick(jolt);
         View.Kick(room, jolt);
         _sound.Impact(room == Player.Room ? 1f : 0.55f);
+    }
+
+    public void Struck(Vector3 push)
+    {
+        Player.Jolt(-push);
+        Nest.Flash();
+        _sound.Impact(0.7f);
     }
 
     public void Respawn()
@@ -226,6 +239,10 @@ public partial class Main : Node3D
         else if (input.IsActionPressed(Controls.Meteor))
         {
             Link.Request(RequestKind.Meteor, 0);
+        }
+        else if (input.IsActionPressed(Controls.Creature))
+        {
+            Link.Request(RequestKind.Creature, 0);
         }
         else if (input.IsActionPressed(Controls.RoomGravity) && Player.Room is { } here)
         {
@@ -332,6 +349,10 @@ public partial class Main : Node3D
                                           && fire.Position.ToGodot().DistanceTo(state.Position) < WorkReach:
                 Ship.Extinguish(fire, delta);
                 break;
+            case WorkKind.Burn when Ship.Creatures.FirstOrDefault(creature => creature.Id == state.WorkTarget) is { } creature
+                                    && creature.Position.ToGodot().DistanceTo(state.Position) < WorkReach:
+                Ship.Burn(creature, delta);
+                break;
             case WorkKind.Revive when PlaceOf(state.WorkTarget) is { } place && place.DistanceTo(state.Position) < WorkReach:
                 Ship.Revive(Ship.AddCrew(state.WorkTarget), delta);
                 break;
@@ -356,6 +377,10 @@ public partial class Main : Node3D
         {
             fire.ShowFoam();
         }
+        else if (state.Work == WorkKind.Burn && Nest.Nodes.TryGetValue(state.WorkTarget, out var creature))
+        {
+            creature.ShowBurn();
+        }
     }
 
     private void React(SimEvent happened)
@@ -364,6 +389,7 @@ public partial class Main : Node3D
         {
             Dread.Announce(stirred.Cue);
         }
+        Nest.React(happened);
         if (happened is Departed)
         {
             foreach (var crate in _crates.Where(crate => !crate.Lost && ShipLayout.Room(RoomId.Dock).Contains(crate.GlobalPosition.ToSim(), 0.1f)))

@@ -37,14 +37,15 @@
 - `Soundscape`: som que reage ao jogo, gerado por código; não há arquivos de áudio.
 - `Ambience`, `AmbientSynth`: som ambiente contínuo por sala.
 - `AudioSpace`, `DreadNode`, `DreadSounds`, `Synth`: canais de áudio e sustos. Veja [Terror](TERROR.md).
-- `Probe`: verificação automática dentro do Godot.
+- `Nest`, `CreatureNode`, `CreatureBody`, `CreatureSounds`, `Feeler`: criatura. Veja [Criatura](CRIATURA.md).
+- `Probe`, `ProbeCreature`: verificação automática dentro do Godot.
 
 ## Camadas de colisão
 
 | Camada | Uso |
 |---|---|
 | `WorldLayer` | casco, portas e máquinas |
-| `LooseLayer` | volumes |
+| `LooseLayer` | volumes e criatura |
 | `PlayerLayer` | tripulantes |
 | `TargetLayer` | o que a mira encontra |
 | `DebrisLayer` | objetos soltos |

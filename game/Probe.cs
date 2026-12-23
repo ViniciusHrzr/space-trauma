@@ -27,6 +27,21 @@ public partial class Probe : Node
                 _main.Begin();
                 await Photograph();
             }
+            else if (_arguments.Contains("--check-creature"))
+            {
+                _main.Begin();
+                await VerifyCreature();
+            }
+            else if (_arguments.Contains("--check-creature-entries"))
+            {
+                _main.Begin();
+                await VerifyEntries();
+            }
+            else if (_arguments.Contains("--check-creature-shots"))
+            {
+                _main.Begin();
+                await PhotographCreature();
+            }
             else if (_arguments.Contains("--check-host"))
             {
                 await VerifyHost();
@@ -297,6 +312,10 @@ public partial class Probe : Node
         ship.LaunchMeteor(RoomId.Engine);
         await Until("meteorito atinge a nave", () => ship.Breaches.Count == 1, 15f);
         await Ticks(60);
+        var creature = ship.SummonCreature(RoomId.Engine)!;
+        await Until("convidado queima a criatura", () => creature.Health < 0.97f, 45f);
+        await Until("criatura morde alguém", () => creature.Bites > 0, 20f);
+        await Ticks(30);
         foreach (var member in ship.Crew)
         {
             ship.Harm(member, 1f);
@@ -358,6 +377,14 @@ public partial class Probe : Node
         await Until("reanimação aparece para todos", () => ship.FindCrew(1) is { Down: false }, 30f);
         await Until("tranco do meteorito chega", () => _main.Shakes > 0, 20f);
         await Until("novo rombo aparece", () => ship.Breaches.Count == 1, 10f);
+        await Until("criatura aparece para todos", () => _main.Nest.Nodes.Values.Any(node => node.Visible), 20f);
+        var hunter = _main.Nest.Nodes.Values.First();
+        if (lead)
+        {
+            await WorkOn(() => hunter.GlobalPosition, () => hunter.Creature.Health < 0.97f, 45f);
+        }
+        await Until("mordida aparece para todos", () => hunter.Creature.Bites > 0, 60f);
+        Check("criatura está no mesmo lugar para todos", hunter.GlobalPosition.DistanceTo(hunter.Creature.Position.ToGodot()) < 1.2f);
         await Until("todos apagam", () => ship.Crew.All(member => member.Down), 10f);
         await Until("reinício chega", () => ship.Breaches.Count == 0 && !player.Crew.Down, 10f);
         if (lead)

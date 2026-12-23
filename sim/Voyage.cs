@@ -133,6 +133,7 @@ public sealed partial class Ship
         }
         Voyage.Stage = Stage.Travel;
         Doors[ShipLayout.DockDoor].Open = false;
+        AbandonCreatures();
         Room(RoomId.Dock).GravityMode = GravityMode.Down;
         _events.Add(new Departed());
         return true;

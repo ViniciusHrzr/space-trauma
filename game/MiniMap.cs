@@ -73,6 +73,12 @@ public partial class MiniMap : Control
                 Mark(Flat(fire.Position.ToGodot()), blink ? new Color("ffb030") : new Color("a0480c"), "^");
             }
         }
+        foreach (var creature in _ship.Creatures.Where(creature => sensors && creature.Inside && creature.Alive))
+        {
+            var spot = Flat(creature.Position.ToGodot());
+            DrawCircle(spot, 7f + 2f * Mathf.Sin((float)_time * 8f), new Color(1f, 0.2f, 0.1f, 0.3f));
+            DrawCircle(spot, 4f, new Color("ff3a20"));
+        }
         foreach (var avatar in _link.Avatars.Values)
         {
             var down = _ship.FindCrew(avatar.Peer) is { Down: true };

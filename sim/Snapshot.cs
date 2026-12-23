@@ -74,6 +74,7 @@ public static class Snapshot
             writer.Write(fire.Position.Z);
             writer.Write(fire.Intensity);
         }
+        WriteCreatures(ship, writer);
         writer.Flush();
         return stream.ToArray();
     }
@@ -117,7 +118,70 @@ public static class Snapshot
         ReadCrew(ship, reader);
         ReadBreaches(ship, reader);
         ReadFires(ship, reader);
+        ReadCreatures(ship, reader);
     }
+
+    private static void WriteCreatures(Ship ship, BinaryWriter writer)
+    {
+        writer.Write((byte)ship.Creatures.Count);
+        foreach (var creature in ship.Creatures)
+        {
+            writer.Write(creature.Id);
+            writer.Write((byte)creature.Room);
+            writer.Write((byte)creature.EntryFace);
+            writer.Write((byte)creature.Mood);
+            writer.Write(creature.Grounded);
+            writer.Write(creature.Timer);
+            writer.Write(creature.Health);
+            writer.Write(creature.Bites);
+            Write(writer, creature.Entry);
+            Write(writer, creature.Position);
+            Write(writer, creature.Velocity);
+            Write(writer, creature.Goal);
+            writer.Write(creature.Turn.X);
+            writer.Write(creature.Turn.Y);
+            writer.Write(creature.Turn.Z);
+            writer.Write(creature.Turn.W);
+        }
+    }
+
+    private static void ReadCreatures(Ship ship, BinaryReader reader)
+    {
+        var known = ship.Creatures.ToDictionary(creature => creature.Id);
+        var current = new List<Creature>();
+        var count = reader.ReadByte();
+        for (var i = 0; i < count; i++)
+        {
+            var id = reader.ReadInt32();
+            var room = (RoomId)reader.ReadByte();
+            var face = (Face)reader.ReadByte();
+            var creature = known.GetValueOrDefault(id) ?? new Creature(id, room, face, Vector3.Zero);
+            creature.Room = room;
+            creature.EntryFace = face;
+            creature.Mood = (CreatureMood)reader.ReadByte();
+            creature.Grounded = reader.ReadBoolean();
+            creature.Timer = reader.ReadSingle();
+            creature.Health = reader.ReadSingle();
+            creature.Bites = reader.ReadInt32();
+            creature.Entry = ReadVector(reader);
+            creature.Position = ReadVector(reader);
+            creature.Velocity = ReadVector(reader);
+            creature.Goal = ReadVector(reader);
+            creature.Turn = new Quaternion(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+            current.Add(creature);
+        }
+        ship.ReplaceCreatures(current);
+    }
+
+    private static void Write(BinaryWriter writer, Vector3 value)
+    {
+        writer.Write(value.X);
+        writer.Write(value.Y);
+        writer.Write(value.Z);
+    }
+
+    private static Vector3 ReadVector(BinaryReader reader) =>
+        new(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 
     private static void ReadFires(Ship ship, BinaryReader reader)
     {

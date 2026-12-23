@@ -22,6 +22,15 @@ Sustos, som e luz, com a mesma saída `PROBE failures=0`:
 godot --headless --path . --fixed-fps 60 -- --check-dread
 ```
 
+Criatura, no mesmo formato:
+
+```
+godot --headless --path . --fixed-fps 60 -- --check-creature
+godot --headless --path . --fixed-fps 60 -- --check-creature-entries
+```
+
+A segunda solta a criatura em cada sala, quatro vezes, e confere se ela alcança o jogador.
+
 Coop com quatro processos na mesma máquina, em cerca de um minuto. Compile antes com `dotnet build SpaceTrauma.csproj`:
 
 ```
@@ -34,4 +43,5 @@ Capturas de tela, com a pasta de destino em `SHOTS_DIR`:
 
 ```
 godot --path . --fixed-fps 60 -- --shots
+godot --path . --fixed-fps 60 -- --check-creature-shots
 ```
